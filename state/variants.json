@@ -79,13 +79,13 @@
         "stop_atr": 3.0,
         "market_filter": false,
         "vix_mode": "stress_only",
-        "vix_level": 25
+        "vix_level": 20
       },
       "role": "challenger",
       "created": "2026-11-07",
       "paper_start": "auto",
       "origin": "prośba właściciela – filtr VIX (Nagel 2012: odbicia najsilniejsze przy wysokim VIX)",
-      "changes": "vix_mode: off → stress_only (VIX ≥ 25)"
+      "changes": "vix_mode: off → stress_only (VIX ≥ 20)"
     },
     {
       "id": "B2",
