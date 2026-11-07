@@ -1,7 +1,7 @@
 # Trading bot – sygnały swingowe GPW + USA (na niby)
 
 Bot co rano (pon–pt) analizuje WIG20 i kilkanaście dużych spółek z USA, prowadzi **wirtualne
-portfele po 500 zł** i wysyła na Telegram plan na dzisiejszą sesję: co kupić (limit, stop loss,
+portfele po 1000 zł** i wysyła na Telegram plan na dzisiejszą sesję: co kupić (limit, stop loss,
 kwota), co sprzedać i jak radzą sobie poszczególne wersje strategii. Niczego nie kupuje naprawdę.
 
 Co tydzień sam się poprawia: testuje nowe wersje strategii (pretendentów) obok obecnych (mistrzów)
@@ -20,8 +20,8 @@ i podmienia mistrza dopiero wtedy, gdy pretendent wyraźnie wygrywa na transakcj
 Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższą relacją średnich 21/200.
 
 ## Zasady ryzyka (zablokowane, `config/risk.yaml`)
-- 500 zł wirtualnego kapitału na każdy portfel,
-- max 2% kapitału (10 zł) straty na transakcję – wielkość pozycji wynika z odległości do stopu,
+- 1000 zł wirtualnego kapitału na każdy portfel,
+- max 2% kapitału (20 zł) straty na transakcję – wielkość pozycji wynika z odległości do stopu,
 - max 3 pozycje naraz, pojedyncza pozycja max 50% kapitału.
 
 ## Jak symulacja odwzorowuje rzeczywistość

@@ -114,12 +114,12 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
         out.append("⚠️ Kontrola danych:")
         out += [f"  • {i}" for i in data_issues[:8]]
         out.append("")
-    out.append("Wyniki na niby (start 500 zł):")
+    out.append(f"Wyniki na niby (start {risk['start_capital_pln']:.0f} zł):")
     for v in V.active(reg):
         res = results[v["id"]]
         s = summary(res.trades, res.equity, risk["start_capital_pln"])
         tag = "👑" if v["role"] == "champion" else "🥊"
-        out.append(f"  {tag} {v['id']} ({v['strategy'][0]}): {s.get('final_equity', 500):.0f} zł "
+        out.append(f"  {tag} {v['id']} ({v['strategy'][0]}): {s.get('final_equity', risk['start_capital_pln']):.0f} zł "
                    f"({s.get('return_pct', 0):+.1f}%), transakcji: {s['trades']}, od {v['paper_start']}")
     out.append("")
     out.append("To sygnały z reguł, nie porada inwestycyjna. Limit = cena zamknięcia z ostatniej sesji.")

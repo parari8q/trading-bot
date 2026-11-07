@@ -6,7 +6,7 @@ Właściciel, który świadomie zmienia zasady, aktualizuje też wartości poni�
 from bot.data import load_config
 
 EXPECTED = {
-    "start_capital_pln": 500,
+    "start_capital_pln": 1000,
     "risk_per_trade": 0.02,
     "max_positions": 3,
     "max_position_pct": 0.5,

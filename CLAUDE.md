@@ -1,7 +1,7 @@
 # Instrukcje dla Claude (cotygodniowe sesje rozwoju bota)
 
 Właściciel zgodził się, żeby Claude samodzielnie wprowadzał zmiany w tym repozytorium
-i informował o nich przez Telegram. Projekt działa wyłącznie **na niby** (wirtualne 500 zł).
+i informował o nich przez Telegram. Projekt działa wyłącznie **na niby** (wirtualne 1000 zł).
 Te zasady obowiązują w każdej sesji.
 
 ## Jak przebiega sesja
