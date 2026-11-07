@@ -129,18 +129,37 @@ def save_cached(key: str, df: pd.DataFrame) -> None:
     out.to_csv(_path(key))
 
 
+MIN_FULL_ROWS = 260
+
+
+def _best_fetch(inst: Instrument, start: pd.Timestamp | None) -> pd.DataFrame | None:
+    """Próbuje wszystkich źródeł. Przy pełnym pobraniu wybiera najdłuższą historię."""
+    best = None
+    for sym in inst.yahoo:
+        df = fetch_yahoo(sym, start)
+        if df is None or df.empty:
+            continue
+        if start is not None:
+            return df
+        if best is None or len(df) > len(best):
+            best = df
+        if len(best) >= MIN_FULL_ROWS:
+            return best
+    if inst.stooq and (best is None or (start is None and len(best) < MIN_FULL_ROWS)):
+        df = fetch_stooq(inst.stooq)
+        if df is not None and not df.empty and (best is None or len(df) > len(best)):
+            best = df
+    return best
+
+
 def update_instrument(inst: Instrument) -> pd.DataFrame | None:
     cached = read_cached(inst.key)
+    if cached is not None and len(cached) < MIN_FULL_ROWS:
+        cached = None  # za krótka historia (np. błąd źródła) – pobierz całość od nowa
     start = None
     if cached is not None and len(cached) > 0:
         start = cached.index[-1] - pd.Timedelta(days=10)
-    new = None
-    for sym in inst.yahoo:
-        new = fetch_yahoo(sym, start)
-        if new is not None and len(new) > 0:
-            break
-    if (new is None or new.empty) and inst.stooq:
-        new = fetch_stooq(inst.stooq)
+    new = _best_fetch(inst, start)
     if new is None or new.empty:
         if cached is None:
             log.warning("Brak danych dla %s", inst.key)
