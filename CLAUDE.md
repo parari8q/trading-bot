@@ -44,3 +44,9 @@ Te zasady obowiązują w każdej sesji.
 - B: bliskość 52-tyg. szczytu (George i Hwang 2004, JF), relacja średnich 21/200 (Avramov i in. 2021),
   filtr rynku przeciw krachom momentum (Daniel i Moskowitz 2016, JFE), stop kroczący.
 - Ostrożnie z wynikami historycznymi: data snooping (Park i Irwin 2007), przeuczenie (Bailey i in.).
+
+## Pomysły na później (nie wdrażać bez zgody właściciela)
+- **Strategia CFD (na niby):** np. trend na indeksach (WIG20, DAX, S&P 500) z możliwością shortu,
+  z uczciwie liczonymi swapami i spreadami, jako pretendent. Właściciel chce wrócić do tematu,
+  gdy obecne strategie zbiorą 2–3 miesiące wyników na niby (ok. luty 2027) – wtedy w podsumowaniu
+  sesji zaproponuj mu to, z krótkim researchem i wynikami dotychczasowych strategii.
