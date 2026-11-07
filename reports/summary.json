@@ -1,0 +1,41 @@
+{
+  "data_until": "2026-11-06",
+  "variants": {
+    "A1": {
+      "strategy": "A_reversal",
+      "role": "champion",
+      "paper_start": "2026-11-06",
+      "trades": 0,
+      "final_equity": 500.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "sharpe": 0.0,
+      "open_positions": [],
+      "signals_next_session": []
+    },
+    "A2": {
+      "strategy": "A_reversal",
+      "role": "challenger",
+      "paper_start": "2026-11-06",
+      "trades": 0,
+      "final_equity": 500.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "sharpe": 0.0,
+      "open_positions": [],
+      "signals_next_session": []
+    },
+    "B1": {
+      "strategy": "B_breakout",
+      "role": "champion",
+      "paper_start": "2026-11-06",
+      "trades": 0,
+      "final_equity": 500.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "sharpe": 0.0,
+      "open_positions": [],
+      "signals_next_session": []
+    }
+  }
+}
