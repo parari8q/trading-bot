@@ -33,6 +33,7 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - **Dane:** usuwane są „sztuczne” sesje w dni wolne GPW (Yahoo), indeks WIG20 (ETF od 2019) jest wcześniej uzupełniany indeksem liczonym ze spółek.
 - **Kontrola danych przed każdym raportem:** spółki bez świeżych notowań (np. zawieszony obrót) są pomijane i wypisane w raporcie, podejrzane ruchy >25% są oznaczane do sprawdzenia.
 - **Zamrożony test na niby:** każda wersja ma swój stan portfela (`state/portfolios/`) i dziennik transakcji (`state/ledger/`), do którego codziennie dopisywane są tylko nowe sesje. Późniejsze zmiany kodu czy korekty danych nie przepisują już wykonanych transakcji, a awans pretendenta opiera się wyłącznie na tych zapisach.
+- **Prawie sygnały:** raport pokazuje do 3 spółek najbliższych spełnienia warunków (czego brakuje), szansę na sygnał w 5 sesji i wynik podobnych sygnałów z 12 lat historii (w tym samym rynku i stanie VIX). Każda prognoza trafia do `state/forecasts.csv`, a raport tygodniowy porównuje zapowiadane szanse z tym, co się wydarzyło (kalibracja). Tylko informacyjnie – nie trafiają do portfeli.
 - **Przy sygnałach kupna:** ostrzeżenie o zbliżających się wynikach kwartalnych (USA, 10 dni) i najnowsze nagłówki o spółce.
 
 ## Samodoskonalenie

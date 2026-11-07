@@ -47,8 +47,21 @@ def cmd_daily(args):
     results = {v["id"]: portfolio.advance(md, v, risk, costs) for v in V.active(reg)}
     from . import news
 
+    from . import scenarios
+
+    champs = [V.champion(reg, st) for st in STRATEGIES if V.champion(reg, st)]
+    busy = {s.symbol for c in champs for s in results[c["id"]].pending_entries} | \
+           {p.symbol for c in champs for p in results[c["id"]].positions}
+    try:
+        scen = scenarios.near_misses(md, champs, costs, exclude=busy,
+                                     max_price_gpw=risk["start_capital_pln"] * risk["max_position_pct"])
+        scenarios.log_forecasts(scen, md.last_date)
+        extra = scenarios.format_lines(scen)
+    except Exception as e:  # noqa: BLE001 – dodatek informacyjny nie może zablokować raportu
+        logging.exception("Prawie sygnały: %s", e)
+        extra = []
     online = not args.no_fetch
-    msg = report.daily_message(md, reg, results, risk,
+    msg = report.daily_message(md, reg, results, risk, extra_lines=extra,
                                news_fn=news.headlines if online else None,
                                earnings_fn=news.earnings_warning if online else None,
                                data_issues=data.health(md))
@@ -77,7 +90,15 @@ def cmd_weekly(args):
     for v in V.active(reg):
         _, s, _ = optimizer.evaluate_history(md, v["strategy"], V.full_params(v), 5, risk, costs)
         hist[v["id"]] = s
-    text = report.weekly_report(md, reg, paper, hist, changes, risk)
+    from . import scenarios
+
+    champs = [V.champion(reg, st) for st in STRATEGIES if V.champion(reg, st)]
+    try:
+        calib = scenarios.calibration(md, champs, costs)
+    except Exception as e:  # noqa: BLE001
+        logging.exception("Kalibracja: %s", e)
+        calib = []
+    text = report.weekly_report(md, reg, paper, hist, changes, risk, extra_lines=calib)
     V.pop_notifications()  # zmiany są już w raporcie tygodniowym
     print(text)
     if not args.no_send:

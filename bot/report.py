@@ -90,7 +90,8 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
 
 
 def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, news_fn=None,
-                  earnings_fn=None, data_issues: list[str] | None = None) -> str:
+                  earnings_fn=None, data_issues: list[str] | None = None,
+                  extra_lines: list[str] | None = None) -> str:
     last = md.last_date
     out = [f"📊 Bot tradingowy – plan na {next_session(last):%d.%m.%Y} (dane do {last:%d.%m})"]
     mood = market_mood(md)
@@ -105,6 +106,9 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
         out.append(f"Strategia {NAMES.get(strategy, strategy)} (mistrz {champ['id']}):")
         out += variant_block(champ, results[champ["id"]], md, risk, with_signals=True, news_fn=news_fn,
                              names=names, earnings_fn=earnings_fn)
+        out.append("")
+    if extra_lines:
+        out += extra_lines
         out.append("")
     if data_issues:
         out.append("⚠️ Kontrola danych:")
@@ -146,7 +150,8 @@ def write_daily(md: MarketData, reg: dict, results: dict[str, Result], risk: dic
     (REPORTS / "summary.json").write_text(json.dumps(summ, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def weekly_report(md: MarketData, reg: dict, paper: dict[str, Result], hist: dict[str, dict], changes: list[str], risk: dict) -> str:
+def weekly_report(md: MarketData, reg: dict, paper: dict[str, Result], hist: dict[str, dict], changes: list[str], risk: dict,
+                  extra_lines: list[str] | None = None) -> str:
     day = md.last_date.strftime("%Y-%m-%d")
     out = [f"🗓 Raport tygodniowy ({day})", ""]
     if changes:
@@ -163,6 +168,9 @@ def weekly_report(md: MarketData, reg: dict, paper: dict[str, Result], hist: dic
         out.append(f"  {tag} {v['id']} {v['strategy']}: {s.get('return_pct', 0):+.1f}% ({s['trades']} tr.) | "
                    f"{h.get('return_pct', 0):+.1f}% (po podatku {h.get('return_after_tax_pct', 0):+.1f}%), "
                    f"{h.get('trades', 0)} tr., śr. R {h.get('avg_r', 0)}, maks. spadek {h.get('max_drawdown_pct', 0)}%")
+    if extra_lines:
+        out.append("")
+        out += extra_lines
     out.append("")
     out.append("Uwaga: historia liczona na dzisiejszym składzie spółek (bez tych, które wypadły z indeksów),")
     out.append("więc wyniki historyczne są raczej zawyżone. Liczą się transakcje na niby.")
