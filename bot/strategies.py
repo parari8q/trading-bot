@@ -57,6 +57,23 @@ class Strategy:
         raise NotImplementedError
 
 
+def vix_ok(vix: pd.Series | None, dates: pd.Index, p: dict) -> pd.Series:
+    """Filtr nerwowości rynku na podstawie VIX z dnia sygnału.
+
+    calm_only   – wejścia tylko, gdy VIX < vix_level (spokojny rynek),
+    stress_only – wejścia tylko, gdy VIX >= vix_level (nerwowy rynek; Nagel 2012:
+                  odbicia są wtedy najsilniejsze).
+    Brak danych VIX = filtr przepuszcza sygnały.
+    """
+    mode = p.get("vix_mode", "off")
+    if mode == "off" or vix is None:
+        return pd.Series(True, index=dates)
+    v = vix.reindex(vix.index.union(dates)).ffill().reindex(dates)
+    level = float(p.get("vix_level", 25))
+    ok = v < level if mode == "calm_only" else v >= level
+    return ok.where(v.notna(), True).astype(bool)
+
+
 def _market_ok(index_df: pd.DataFrame, dates: pd.Index, length: int = 200) -> pd.Series:
     c = index_df["Close"]
     ok = (c > ind.sma(c, length)).reindex(dates).ffill()
@@ -114,6 +131,8 @@ STRATEGIES: dict[str, Strategy] = {
             "max_days": Param(10, 5, 15, 1),
             "stop_atr": Param(3.0, 2.0, 4.0, 0.5),
             "market_filter": Param(False, choices=[False, True]),
+            "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
+            "vix_level": Param(25, 15, 35, 5),
         },
     ),
     "B_breakout": Breakout52w(
@@ -129,6 +148,8 @@ STRATEGIES: dict[str, Strategy] = {
             "trail_atr": Param(3.0, 2.0, 5.0, 0.5),
             "max_days": Param(20, 10, 30, 5),
             "market_filter": Param(True, choices=[True, False]),
+            "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
+            "vix_level": Param(25, 15, 35, 5),
         },
     ),
 }

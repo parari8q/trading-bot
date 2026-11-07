@@ -45,7 +45,9 @@ def cmd_daily(args):
     md, reg = _prepare(not args.no_fetch)
     risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
     results = {v["id"]: optimizer.paper_result(md, v, risk, costs) for v in V.active(reg)}
-    msg = report.daily_message(md, reg, results, risk)
+    from . import news
+
+    msg = report.daily_message(md, reg, results, risk, news_fn=None if args.no_fetch else news.headlines)
     report.write_daily(md, reg, results, risk, msg)
     notes = V.pop_notifications()
     if notes:

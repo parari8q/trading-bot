@@ -67,3 +67,11 @@ def test_us_trades_pay_fx_fee(md, risk, costs):
     b = Simulator(md, s, s.params({"markets": ["US"]}), risk, no_fee).run("2015-06-01")
     if len(a.trades):
         assert a.equity.iloc[-1] < b.equity.iloc[-1]
+
+
+def test_gpw_whole_shares_only(md, risk, costs):
+    s = STRATEGIES["A_reversal"]
+    res = Simulator(md, s, s.params(), risk, costs).run("2015-06-01")
+    gpw = res.trades[res.trades.market == "GPW"]
+    assert len(gpw) > 0
+    assert (gpw.shares == gpw.shares.round()).all()

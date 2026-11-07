@@ -59,3 +59,32 @@ fx:
   USDPLN:
     yahoo: ["PLN=X", "USDPLN=X"]
     stooq: "usdpln"
+
+# Indeks strachu (zmienność S&P 500) – filtr "nerwowości rynku".
+vix:
+  yahoo: ["^VIX"]
+  stooq: null
+
+# Nazwy spółek do wyszukiwania wiadomości.
+names:
+  PKO.WA: PKO BP
+  PKN.WA: Orlen
+  PZU.WA: PZU
+  PEO.WA: Pekao
+  KGH.WA: KGHM
+  DNP.WA: Dino Polska
+  LPP.WA: LPP
+  ALE.WA: Allegro
+  CDR.WA: CD Projekt
+  SPL.WA: Santander Bank Polska
+  MBK.WA: mBank
+  PCO.WA: Pepco
+  KRU.WA: Kruk
+  OPL.WA: Orange Polska
+  CPS.WA: Cyfrowy Polsat
+  ALR.WA: Alior Bank
+  BDX.WA: Budimex
+  PGE.WA: PGE
+  KTY.WA: Grupa Kęty
+  ZAB.WA: Żabka
+  TPE.WA: Tauron

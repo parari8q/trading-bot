@@ -63,10 +63,57 @@
       "paper_start": "2026-11-06",
       "origin": "start – wersja z researchu",
       "changes": "-"
+    },
+    {
+      "id": "A3",
+      "strategy": "A_reversal",
+      "params": {
+        "markets": [
+          "GPW"
+        ],
+        "trend_len": 200,
+        "lookback": 5,
+        "z_entry": 1.5,
+        "exit_sma": 5,
+        "max_days": 10,
+        "stop_atr": 3.0,
+        "market_filter": false,
+        "vix_mode": "stress_only",
+        "vix_level": 25
+      },
+      "role": "challenger",
+      "created": "2026-11-07",
+      "paper_start": "auto",
+      "origin": "prośba właściciela – filtr VIX (Nagel 2012: odbicia najsilniejsze przy wysokim VIX)",
+      "changes": "vix_mode: off → stress_only (VIX ≥ 25)"
+    },
+    {
+      "id": "B2",
+      "strategy": "B_breakout",
+      "params": {
+        "markets": [
+          "GPW",
+          "US"
+        ],
+        "lookback": 252,
+        "vol_mult": 1.5,
+        "mad_min": 1.05,
+        "stop_atr": 2.5,
+        "trail_atr": 3.0,
+        "max_days": 20,
+        "market_filter": true,
+        "vix_mode": "calm_only",
+        "vix_level": 25
+      },
+      "role": "challenger",
+      "created": "2026-11-07",
+      "paper_start": "auto",
+      "origin": "prośba właściciela – filtr VIX (Daniel i Moskowitz 2016: krachy momentum przy wysokiej zmienności)",
+      "changes": "vix_mode: off → calm_only (VIX < 25)"
     }
   ],
   "next_id": {
-    "A": 3,
-    "B": 2
+    "A": 4,
+    "B": 3
   }
 }

@@ -52,6 +52,9 @@ def instruments(universe: dict | None = None) -> list[Instrument]:
             out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock"))
     fx = universe["fx"]["USDPLN"]
     out.append(Instrument("USDPLN", "FX", list(fx["yahoo"]), fx.get("stooq"), "fx"))
+    if "vix" in universe:
+        v = universe["vix"]
+        out.append(Instrument("VIX", "FX", list(v["yahoo"]), v.get("stooq"), "vix"))
     return out
 
 
@@ -198,6 +201,7 @@ class MarketData:
     market_of: dict[str, str]            # symbol -> "GPW"/"US"
     index: dict[str, pd.DataFrame]       # market -> notowania indeksu
     usdpln: pd.Series                    # kurs USD/PLN (Close)
+    vix: pd.Series | None = None         # indeks strachu VIX (Close)
 
     @property
     def last_date(self) -> pd.Timestamp:
@@ -242,4 +246,8 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
         usdpln = pd.Series(4.0, index=pd.DatetimeIndex(all_dates))
     else:
         usdpln = fx["Close"]
-    return MarketData(prices, market_of, index, usdpln)
+    vix_df = raw.get("VIX")
+    vix = vix_df["Close"] if vix_df is not None and len(vix_df) >= min_rows else None
+    if vix is None:
+        log.warning("Brak danych VIX – filtr nerwowości rynku będzie przepuszczał wszystkie sygnały")
+    return MarketData(prices, market_of, index, usdpln, vix)

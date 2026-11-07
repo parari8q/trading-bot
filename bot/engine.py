@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .data import MarketData
-from .strategies import Strategy
+from .strategies import Strategy, vix_ok
 
 
 @dataclass
@@ -68,6 +68,7 @@ class Simulator:
             if m not in markets or m not in md.index:
                 continue
             f = strategy.prepare(df, md.index[m], params)
+            f["entry"] = f["entry"] & vix_ok(md.vix, f.index, params)
             f = f.join(df[["Open", "High", "Low", "Close"]])
             self.features[sym] = f
 
@@ -156,7 +157,11 @@ class Simulator:
                 if value > cap:
                     shares *= cap / value
                     value = cap
-                if value < float(risk["min_position_pln"]):
+                if m == "GPW":
+                    # Na GPW tylko całe akcje (ułamki w XTB dotyczą rynków zagranicznych).
+                    shares = float(np.floor(shares))
+                    value = shares * fill * fxr
+                if shares <= 0 or value < float(risk["min_position_pln"]):
                     continue
                 cost = value * (1 + fee) * (1 + costs["commission_pct"])
                 cash -= cost

@@ -6,7 +6,7 @@ import json
 import pandas as pd
 
 from . import variants as V
-from .data import ROOT, MarketData
+from .data import ROOT, MarketData, load_config
 from .engine import Result
 from .metrics import summary
 from .strategies import STRATEGIES
@@ -35,10 +35,22 @@ def suggested_size(res: Result, md: MarketData, close: float, stop: float, marke
         return 0.0, 0.0
     value = risk_pln / per_share * close * fx
     value = min(value, risk["max_position_pct"] * equity, max(cash, 0))
+    if market == "GPW":
+        value = (value // close) * close  # tylko całe akcje
     return value, value / (close * fx) * per_share
 
 
-def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals: bool) -> list[str]:
+def market_mood(md: MarketData) -> str | None:
+    if md.vix is None or md.vix.empty:
+        return None
+    v = float(md.vix.iloc[-1])
+    chg = (v / float(md.vix.iloc[-6]) - 1) * 100 if len(md.vix) > 6 else 0.0
+    mood = "spokojnie" if v < 20 else "lekka nerwowość" if v < 25 else "nerwowo" if v < 35 else "panika"
+    return f"🌡 Nastroje rynku (VIX): {v:.1f} – {mood} ({chg:+.0f}% w tydzień)"
+
+
+def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals: bool,
+                  news_fn=None, names: dict | None = None) -> list[str]:
     lines = []
     if with_signals:
         if res.pending_entries:
@@ -47,8 +59,16 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
                 if value < risk["min_position_pln"]:
                     continue
                 pct = (s.stop / s.close - 1) * 100
+                qty = f"{int(round(value / s.close))} szt. = " if s.market == "GPW" else ""
                 lines.append(f"  🟢 KUP {s.symbol}: limit ok. {_fmt_price(s.close, s.market)}, "
-                             f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), kwota ~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
+                             f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), {qty}~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
+                if news_fn is not None:
+                    heads = news_fn(s.symbol, s.market, (names or {}).get(s.symbol))
+                    if heads:
+                        lines.append("     📰 Ostatnie wiadomości (sprawdź przed kupnem):")
+                        lines += [f"       – {h}" for h in heads]
+                    else:
+                        lines.append("     📰 Brak świeżych wiadomości o spółce.")
         for p in res.positions:
             if p.pending_exit:
                 why = {"signal": "cel osiągnięty (odbicie)", "time": "limit czasu"}.get(p.pending_exit, p.pending_exit)
@@ -65,15 +85,20 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
     return lines
 
 
-def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: dict) -> str:
+def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, news_fn=None) -> str:
     last = md.last_date
-    out = [f"📊 Bot tradingowy – plan na {next_session(last):%d.%m.%Y} (dane do {last:%d.%m})", ""]
+    out = [f"📊 Bot tradingowy – plan na {next_session(last):%d.%m.%Y} (dane do {last:%d.%m})"]
+    mood = market_mood(md)
+    if mood:
+        out.append(mood)
+    out.append("")
+    names = load_config("universe.yaml").get("names", {}) if news_fn is not None else {}
     for strategy in STRATEGIES:
         champ = V.champion(reg, strategy)
         if champ is None:
             continue
         out.append(f"Strategia {NAMES.get(strategy, strategy)} (mistrz {champ['id']}):")
-        out += variant_block(champ, results[champ["id"]], md, risk, with_signals=True)
+        out += variant_block(champ, results[champ["id"]], md, risk, with_signals=True, news_fn=news_fn, names=names)
         out.append("")
     out.append("Wyniki na niby (start 500 zł):")
     for v in V.active(reg):
