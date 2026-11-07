@@ -31,3 +31,23 @@ def test_holiday_flat_bars_removed():
     df.loc[d, "Volume"] = 0.0
     out = data._normalize(df)
     assert d not in out.index and len(out) == 9
+
+
+def test_incremental_update_sticks_to_same_source(tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "PRICES_DIR", tmp_path)
+    inst = data.Instrument("INDEX_GPW", "GPW", ["IDX", "ETF"], None, "index")
+    etf = make_series(600, 5, start=100.0)
+    idx_short = make_series(1, 6, start=4000.0)  # inny poziom cen, krótka historia
+
+    def fake_yahoo(sym, start):
+        if sym == "IDX":
+            return idx_short
+        return etf if start is None else etf[etf.index >= start]
+
+    monkeypatch.setattr(data, "fetch_yahoo", fake_yahoo)
+    monkeypatch.setattr(data, "fetch_stooq", lambda s: None)
+    first = data.update_instrument(inst)          # pełne pobranie -> ETF (najdłuższa historia)
+    assert len(first) == 600 and data._sources()["INDEX_GPW"] == "yahoo:ETF"
+    data.save_cached(inst.key, etf.iloc[:-5])     # symulujemy brak 5 ostatnich dni
+    again = data.update_instrument(inst)          # dociąganie – nadal z ETF, nie z IDX
+    assert len(again) == 600 and abs(again["Close"].iloc[-1] - etf["Close"].iloc[-1]) < 1e-9

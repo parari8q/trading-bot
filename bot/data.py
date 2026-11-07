@@ -139,55 +139,73 @@ def save_cached(key: str, df: pd.DataFrame) -> None:
 MIN_FULL_ROWS = 260
 
 
-def _best_fetch(inst: Instrument, start: pd.Timestamp | None) -> pd.DataFrame | None:
-    """Próbuje wszystkich źródeł. Przy pełnym pobraniu wybiera najdłuższą historię."""
-    best = None
+SOURCES_FILE = "_sources.json"
+
+
+def _sources() -> dict:
+    import json
+    f = PRICES_DIR / SOURCES_FILE
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def _set_source(key: str, source: str) -> None:
+    import json
+    src = _sources()
+    src[key] = source
+    PRICES_DIR.mkdir(parents=True, exist_ok=True)
+    (PRICES_DIR / SOURCES_FILE).write_text(json.dumps(src, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _best_fetch(inst: Instrument, start: pd.Timestamp | None = None) -> tuple[pd.DataFrame | None, str | None]:
+    """Pełne pobranie: próbuje wszystkich źródeł i wybiera najdłuższą historię."""
+    best, best_src = None, None
     for sym in inst.yahoo:
         df = fetch_yahoo(sym, start)
-        if df is None or df.empty:
-            continue
-        if start is not None:
-            return df
-        if best is None or len(df) > len(best):
-            best = df
-        if len(best) >= MIN_FULL_ROWS:
-            return best
-    if inst.stooq and (best is None or (start is None and len(best) < MIN_FULL_ROWS)):
+        if df is not None and not df.empty and (best is None or len(df) > len(best)):
+            best, best_src = df, f"yahoo:{sym}"
+        if best is not None and len(best) >= MIN_FULL_ROWS:
+            return best, best_src
+    if inst.stooq:
         df = fetch_stooq(inst.stooq)
         if df is not None and not df.empty and (best is None or len(df) > len(best)):
-            best = df
-    return best
+            best, best_src = df, f"stooq:{inst.stooq}"
+    return best, best_src
+
+
+def _fetch_from(source: str, start: pd.Timestamp | None) -> pd.DataFrame | None:
+    kind, sym = source.split(":", 1)
+    return fetch_yahoo(sym, start) if kind == "yahoo" else fetch_stooq(sym)
 
 
 def update_instrument(inst: Instrument) -> pd.DataFrame | None:
+    """Dociąga nowe notowania. Zawsze z TEGO SAMEGO źródła co zapisana historia
+    (np. indeks WIG20 i ETF na WIG20 mają zupełnie inne poziomy cen – nie wolno ich mieszać)."""
     cached = read_cached(inst.key)
-    if cached is not None and len(cached) < MIN_FULL_ROWS:
-        cached = None  # za krótka historia (np. błąd źródła) – pobierz całość od nowa
-    start = None
-    if cached is not None and len(cached) > 0:
-        start = cached.index[-1] - pd.Timedelta(days=10)
-    new = _best_fetch(inst, start)
-    if new is None or new.empty:
-        if cached is None:
-            log.warning("Brak danych dla %s", inst.key)
-        return cached
+    source = _sources().get(inst.key)
+    if cached is not None and (len(cached) < MIN_FULL_ROWS or source is None):
+        cached = None  # za krótka historia albo nieznane źródło – pobierz całość od nowa
+    new = None
     if cached is not None:
-        # Jeśli dane zostały skorygowane wstecz (dywidenda/split), pobierz całość od nowa.
-        overlap = cached.index.intersection(new.index)
-        if len(overlap) > 0:
-            d = overlap[0]
-            if abs(cached.loc[d, "Close"] / new.loc[d, "Close"] - 1) > 0.002:
-                full = None
-                for sym in inst.yahoo:
-                    full = fetch_yahoo(sym, None)
-                    if full is not None and not full.empty:
-                        break
-                if full is not None and not full.empty:
-                    new, cached = full, None
-        if cached is not None:
+        new = _fetch_from(source, cached.index[-1] - pd.Timedelta(days=10))
+        if new is not None and not new.empty:
+            overlap = cached.index.intersection(new.index)
+            if len(overlap) > 0 and abs(cached.loc[overlap[0], "Close"] / new.loc[overlap[0], "Close"] - 1) > 0.002:
+                # Korekta wsteczna (dywidenda/split) – pobierz całą historię z tego samego źródła.
+                full = _fetch_from(source, None)
+                if full is not None and len(full) >= MIN_FULL_ROWS:
+                    save_cached(inst.key, full)
+                    return full
             new = pd.concat([cached[~cached.index.isin(new.index)], new]).sort_index()
-    save_cached(inst.key, new)
-    return new
+            save_cached(inst.key, new)
+            return new
+        return cached
+    full, src = _best_fetch(inst)
+    if full is None or full.empty:
+        log.warning("Brak danych dla %s", inst.key)
+        return None
+    save_cached(inst.key, full)
+    _set_source(inst.key, src)
+    return full
 
 
 def update_all() -> dict[str, pd.DataFrame]:
