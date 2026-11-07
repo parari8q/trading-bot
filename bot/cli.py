@@ -17,7 +17,7 @@ from datetime import date
 
 import pandas as pd
 
-from . import data, optimizer, report, telegram
+from . import data, optimizer, portfolio, report, telegram
 from . import variants as V
 from .engine import Simulator
 from .metrics import summary
@@ -44,10 +44,14 @@ def _prepare(fetch: bool):
 def cmd_daily(args):
     md, reg = _prepare(not args.no_fetch)
     risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
-    results = {v["id"]: optimizer.paper_result(md, v, risk, costs) for v in V.active(reg)}
+    results = {v["id"]: portfolio.advance(md, v, risk, costs) for v in V.active(reg)}
     from . import news
 
-    msg = report.daily_message(md, reg, results, risk, news_fn=None if args.no_fetch else news.headlines)
+    online = not args.no_fetch
+    msg = report.daily_message(md, reg, results, risk,
+                               news_fn=news.headlines if online else None,
+                               earnings_fn=news.earnings_warning if online else None,
+                               data_issues=data.health(md))
     report.write_daily(md, reg, results, risk, msg)
     notes = V.pop_notifications()
     if notes:
@@ -60,9 +64,15 @@ def cmd_daily(args):
 def cmd_weekly(args):
     md, reg = _prepare(not args.no_fetch)
     risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
+    for v in V.active(reg):
+        portfolio.advance(md, v, risk, costs)  # najpierw dopisz ostatnie sesje do dzienników
     reg, changes = optimizer.weekly(md, reg, today=date.today().isoformat())
     V.save(reg)
-    paper = {v["id"]: optimizer.paper_result(md, v, risk, costs) for v in V.active(reg)}
+    for v in V.active(reg):
+        if v.get("paper_start") == "auto":
+            v["paper_start"] = md.last_date.strftime("%Y-%m-%d")
+    V.save(reg)
+    paper = {v["id"]: portfolio.advance(md, v, risk, costs) for v in V.active(reg)}
     hist = {}
     for v in V.active(reg):
         _, s, _ = optimizer.evaluate_history(md, v["strategy"], V.full_params(v), 5, risk, costs)

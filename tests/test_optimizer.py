@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 def tmp_state(tmp_path, monkeypatch):
     monkeypatch.setattr(V, "CHANGELOG", tmp_path / "changelog.md")
     monkeypatch.setattr(V, "PENDING_NOTES", tmp_path / "pending.json")
+    from bot import portfolio
+    monkeypatch.setattr(portfolio, "PORTFOLIO_DIR", tmp_path / "portfolios")
+    monkeypatch.setattr(portfolio, "LEDGER_DIR", tmp_path / "ledger")
     reg = json.loads((ROOT / "state" / "variants.json").read_text())
     for v in reg["variants"]:
         v["paper_start"] = "2018-01-02"

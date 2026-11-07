@@ -19,7 +19,7 @@ markets:
       - LPP.WA   # LPP
       - ALE.WA   # Allegro
       - CDR.WA   # CD Projekt
-      - SPL.WA   # Santander Bank Polska
+      - EBP.WA   # Erste Bank Polska (dawniej Santander Bank Polska)
       - MBK.WA   # mBank
       - PCO.WA   # Pepco
       - KRU.WA   # Kruk
@@ -76,7 +76,7 @@ names:
   LPP.WA: LPP
   ALE.WA: Allegro
   CDR.WA: CD Projekt
-  SPL.WA: Santander Bank Polska
+  EBP.WA: Erste Bank Polska
   MBK.WA: mBank
   PCO.WA: Pepco
   KRU.WA: Kruk

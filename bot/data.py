@@ -275,3 +275,22 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
     if vix is None:
         log.warning("Brak danych VIX – filtr nerwowości rynku będzie przepuszczał wszystkie sygnały")
     return MarketData(prices, market_of, index, usdpln, vix)
+
+
+def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
+    """Kontrola jakości danych przed wysłaniem sygnałów."""
+    issues = []
+    for market in sorted(set(md.market_of.values())):
+        syms = [s for s, m in md.market_of.items() if m == market]
+        last = max(md.prices[s].index[-1] for s in syms)
+        stale = [s for s in syms if md.prices[s].index[-1] < last]
+        if stale:
+            issues.append(f"{market}: brak świeżych notowań dla {', '.join(sorted(stale))} (pomijane dziś)")
+        for s in syms:
+            r = md.prices[s]["Close"].pct_change().iloc[-lookback:]
+            big = r[r.abs() > jump]
+            for d, x in big.items():
+                issues.append(f"{s}: ruch {x:+.0%} w dniu {d:%d.%m} – sprawdź, czy to nie błąd danych")
+    if md.vix is None:
+        issues.append("brak danych VIX – filtr nerwowości nieaktywny")
+    return issues

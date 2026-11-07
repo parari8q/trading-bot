@@ -52,6 +52,8 @@ class Result:
     positions: list[Position]
     pending_entries: list[Signal]
     candidates_last_day: list[Signal] = field(default_factory=list)
+    cash: float = 0.0
+    last_date: pd.Timestamp | None = None
 
 
 TRADE_COLS = ["symbol", "market", "entry_date", "entry_price", "exit_date", "exit_price",
@@ -75,13 +77,25 @@ class Simulator:
     def _fx(self, fx: pd.Series, d) -> float:
         return float(fx.loc[d])
 
-    def run(self, start: str | pd.Timestamp | None = None, end: str | pd.Timestamp | None = None) -> Result:
+    def run(self, start: str | pd.Timestamp | None = None, end: str | pd.Timestamp | None = None,
+            state: dict | None = None) -> Result:
+        """Symulacja od `start` (pusty portfel) albo kontynuacja od zapisanego stanu (`state`).
+
+        state = {"cash", "equity", "last_date", "positions": [Position], "pending": [Signal]}
+        – przetwarzane są wtedy tylko sesje po state["last_date"].
+        """
         risk, costs, p = self.risk, self.costs, self.p
         start = pd.Timestamp(start) if start is not None else None
         end = pd.Timestamp(end) if end is not None else None
+        after = pd.Timestamp(state["last_date"]) if state else None
 
         dates = sorted(set().union(*[set(f.index) for f in self.features.values()])) if self.features else []
-        dates = [d for d in dates if (start is None or d >= start) and (end is None or d <= end)]
+        dates = [d for d in dates if (start is None or d >= start) and (end is None or d <= end)
+                 and (after is None or d > after)]
+        if not dates:
+            return Result(pd.DataFrame(columns=TRADE_COLS), pd.Series(dtype=float),
+                          list(state["positions"]) if state else [], list(state["pending"]) if state else [],
+                          [], float(state["cash"]) if state else float(risk["start_capital_pln"]), after)
         fx = self.md.usdpln.reindex(pd.DatetimeIndex(dates).union(self.md.usdpln.index)).sort_index().ffill().bfill()
 
         # Szybki dostęp do wierszy: symbol -> {data: krotka wartości}
@@ -90,10 +104,10 @@ class Simulator:
             sub = f.loc[(f.index >= dates[0]) & (f.index <= dates[-1])] if dates else f.iloc[0:0]
             rows[sym] = {d: r for d, r in zip(sub.index, sub[["Open", "High", "Low", "Close", "entry", "exit", "score", "atr"]].itertuples(index=False, name=None))}
 
-        cash = float(risk["start_capital_pln"])
-        equity_now = cash
-        positions: dict[str, Position] = {}
-        pending: list[Signal] = []
+        cash = float(state["cash"]) if state else float(risk["start_capital_pln"])
+        equity_now = float(state["equity"]) if state else cash
+        positions: dict[str, Position] = {ps.symbol: ps for ps in state["positions"]} if state else {}
+        pending: list[Signal] = list(state["pending"]) if state else []
         trades: list[dict] = []
         equity_curve: list[tuple] = []
         candidates_last: list[Signal] = []
@@ -121,7 +135,7 @@ class Simulator:
         for d in dates:
             # 1) Wyjścia na otwarciu / stopy
             for sym in list(positions):
-                r = rows[sym].get(d)
+                r = rows.get(sym, {}).get(d)
                 if r is None:
                     continue
                 o, h, l, c = r[0], r[1], r[2], r[3]
@@ -134,7 +148,7 @@ class Simulator:
             # 2) Wejścia na otwarciu
             still_pending = []
             for sig in sorted(pending, key=lambda s: -s.score):
-                r = rows[sig.symbol].get(d)
+                r = rows.get(sig.symbol, {}).get(d)
                 if r is None:
                     if (d - sig.date).days <= 5:
                         still_pending.append(sig)
@@ -186,7 +200,7 @@ class Simulator:
 
             # 3) Zamknięcie dnia: aktualizacja pozycji, sygnały wyjścia
             for sym, pos in positions.items():
-                r = rows[sym].get(d)
+                r = rows.get(sym, {}).get(d)
                 if r is None:
                     continue
                 c, ex, a = r[3], r[5], r[7]
@@ -228,4 +242,4 @@ class Simulator:
 
         tr = pd.DataFrame(trades, columns=TRADE_COLS)
         eq = pd.Series({d: v for d, v in equity_curve}, dtype=float)
-        return Result(tr, eq, list(positions.values()), pending, candidates_last)
+        return Result(tr, eq, list(positions.values()), pending, candidates_last, cash, dates[-1])

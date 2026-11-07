@@ -31,6 +31,9 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - **Koszty:** prowizja 0% (XTB), poślizg/spread 0,15% (GPW) / 0,05% (USA), przewalutowanie 0,5% w każdą stronę dla USA.
 - **Podatek:** raport tygodniowy pokazuje też wynik po 19% podatku (ostrożnie – bez rozliczania strat z lat poprzednich).
 - **Dane:** usuwane są „sztuczne” sesje w dni wolne GPW (Yahoo), indeks WIG20 (ETF od 2019) jest wcześniej uzupełniany indeksem liczonym ze spółek.
+- **Kontrola danych przed każdym raportem:** spółki bez świeżych notowań (np. zawieszony obrót) są pomijane i wypisane w raporcie, podejrzane ruchy >25% są oznaczane do sprawdzenia.
+- **Zamrożony test na niby:** każda wersja ma swój stan portfela (`state/portfolios/`) i dziennik transakcji (`state/ledger/`), do którego codziennie dopisywane są tylko nowe sesje. Późniejsze zmiany kodu czy korekty danych nie przepisują już wykonanych transakcji, a awans pretendenta opiera się wyłącznie na tych zapisach.
+- **Przy sygnałach kupna:** ostrzeżenie o zbliżających się wynikach kwartalnych (USA, 10 dni) i najnowsze nagłówki o spółce.
 
 ## Samodoskonalenie
 - **Co tydzień (sobota, automatycznie):** optymalizator rozstrzyga pretendentów (awans po min. 30
@@ -45,7 +48,8 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - `config/` – spółki, ryzyko, koszty, ustawienia optymalizatora,
 - `state/variants.json` – wersje strategii (mistrzowie, pretendenci, emerytowani),
 - `state/changelog.md` – dziennik zmian,
-- `reports/` – raport dzienny (`latest.md`), tygodniowe, transakcje na niby,
+- `state/portfolios/`, `state/ledger/` – zamrożone portfele i transakcje na niby,
+- `reports/` – raport dzienny (`latest.md`), tygodniowe, `summary.json`,
 - `data/prices/` – zapisane notowania (Yahoo Finance, zapasowo Stooq).
 
 ## Uruchamianie ręczne

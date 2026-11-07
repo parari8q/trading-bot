@@ -84,3 +84,24 @@ def headlines(symbol: str, market: str, name: str | None = None, max_items: int 
         if len(out) >= max_items:
             break
     return out
+
+
+def earnings_warning(symbol: str, market: str, days: int = 10) -> str | None:
+    """Ostrzeżenie o zbliżającej się publikacji wyników (tylko USA – dla GPW brak darmowych danych)."""
+    if market != "US":
+        return None
+    try:
+        import yfinance as yf
+
+        cal = yf.Ticker(symbol).calendar
+        dates = cal.get("Earnings Date") if isinstance(cal, dict) else None
+        if not dates:
+            return None
+        today = datetime.now(timezone.utc).date()
+        nxt = min((d if not isinstance(d, datetime) else d.date()) for d in dates)
+        delta = (nxt - today).days
+        if 0 <= delta <= days:
+            return f"⚠️ Wyniki kwartalne za {delta} dni ({nxt:%d.%m}) – ryzyko luki cenowej"
+    except Exception as e:  # noqa: BLE001
+        log.info("Earnings %s: %s", symbol, e)
+    return None

@@ -105,11 +105,13 @@
         "vix_mode": "calm_only",
         "vix_level": 25
       },
-      "role": "challenger",
+      "role": "retired",
       "created": "2026-11-07",
       "paper_start": "auto",
       "origin": "prośba właściciela – filtr VIX (Daniel i Moskowitz 2016: krachy momentum przy wysokiej zmienności)",
-      "changes": "vix_mode: off → calm_only (VIX < 25)"
+      "changes": "vix_mode: off → calm_only (VIX < 25)",
+      "retired": "2026-11-07",
+      "note": "wycofany przed startem: na historii słabszy od B1 (−9,7% vs −5,3%), brak spójnego efektu VIX dla wybić"
     }
   ],
   "next_id": {

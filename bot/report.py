@@ -50,7 +50,7 @@ def market_mood(md: MarketData) -> str | None:
 
 
 def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals: bool,
-                  news_fn=None, names: dict | None = None) -> list[str]:
+                  news_fn=None, names: dict | None = None, earnings_fn=None) -> list[str]:
     lines = []
     if with_signals:
         if res.pending_entries:
@@ -62,6 +62,10 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
                 qty = f"{int(round(value / s.close))} szt. = " if s.market == "GPW" else ""
                 lines.append(f"  🟢 KUP {s.symbol}: limit ok. {_fmt_price(s.close, s.market)}, "
                              f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), {qty}~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
+                if earnings_fn is not None:
+                    warn = earnings_fn(s.symbol, s.market)
+                    if warn:
+                        lines.append(f"     {warn}")
                 if news_fn is not None:
                     heads = news_fn(s.symbol, s.market, (names or {}).get(s.symbol))
                     if heads:
@@ -85,7 +89,8 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
     return lines
 
 
-def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, news_fn=None) -> str:
+def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, news_fn=None,
+                  earnings_fn=None, data_issues: list[str] | None = None) -> str:
     last = md.last_date
     out = [f"📊 Bot tradingowy – plan na {next_session(last):%d.%m.%Y} (dane do {last:%d.%m})"]
     mood = market_mood(md)
@@ -98,7 +103,12 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
         if champ is None:
             continue
         out.append(f"Strategia {NAMES.get(strategy, strategy)} (mistrz {champ['id']}):")
-        out += variant_block(champ, results[champ["id"]], md, risk, with_signals=True, news_fn=news_fn, names=names)
+        out += variant_block(champ, results[champ["id"]], md, risk, with_signals=True, news_fn=news_fn,
+                             names=names, earnings_fn=earnings_fn)
+        out.append("")
+    if data_issues:
+        out.append("⚠️ Kontrola danych:")
+        out += [f"  • {i}" for i in data_issues[:8]]
         out.append("")
     out.append("Wyniki na niby (start 500 zł):")
     for v in V.active(reg):
@@ -115,13 +125,11 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
 def write_daily(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, message: str) -> None:
     day = md.last_date.strftime("%Y-%m-%d")
     (REPORTS / "daily").mkdir(parents=True, exist_ok=True)
-    (REPORTS / "trades").mkdir(parents=True, exist_ok=True)
     (REPORTS / "daily" / f"{day}.md").write_text(message + "\n", encoding="utf-8")
     (REPORTS / "latest.md").write_text(message + "\n", encoding="utf-8")
     summ = {"data_until": day, "variants": {}}
     for v in V.active(reg):
         res = results[v["id"]]
-        res.trades.to_csv(REPORTS / "trades" / f"{v['id']}.csv", index=False)
         summ["variants"][v["id"]] = {
             "strategy": v["strategy"], "role": v["role"], "paper_start": v["paper_start"],
             **summary(res.trades, res.equity, risk["start_capital_pln"]),

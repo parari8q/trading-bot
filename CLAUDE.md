@@ -6,7 +6,8 @@ Te zasady obowiązują w każdej sesji.
 
 ## Jak przebiega sesja
 1. Przeczytaj: `state/changelog.md`, `state/variants.json`, `reports/summary.json`,
-   najnowszy plik w `reports/weekly/`, pliki w `reports/trades/`.
+   najnowszy plik w `reports/weekly/`, dzienniki transakcji na niby w `state/ledger/`
+   (`<id>_trades.csv`, `<id>_equity.csv`) i stany portfeli w `state/portfolios/`.
 2. W sesji zwykle nie ma internetu. Do analiz używaj zapisanych danych:
    `python -m bot.cli backtest --no-fetch --strategy A_reversal --years 8 --params '{"z_entry": 2.0}'`
 3. Zdecyduj, czy jest coś wartego zmiany (patrz niżej). Brak zmian to też dobra decyzja –
@@ -30,6 +31,9 @@ Te zasady obowiązują w każdej sesji.
 - Ręcznie mianować mistrza z pominięciem procedury awansu.
 - Zmieniać historii: `paper_start` istniejących wersji, starych wpisów w changelogu, plików w `data/prices`
   (poza naprawą ewidentnie błędnych danych – z opisem w changelogu).
+- Edytować ani kasować `state/ledger/` i `state/portfolios/` – to zamrożony wynik testu na niby.
+  Zmiany kodu działają tylko na przyszłe sesje; jeśli błąd wypaczył wyniki, opisz to w changelogu
+  i ewentualnie dodaj nową wersję (pretendenta) zamiast przepisywać historię.
 - Wprowadzać więcej niż jednej zmiany strategicznej na tydzień (żeby dało się ocenić jej wpływ).
 - Dodawać prawdziwego handlu, kluczy brokera ani czegokolwiek, co składa zlecenia.
 

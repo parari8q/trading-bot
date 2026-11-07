@@ -22,6 +22,7 @@ from datetime import date
 
 import pandas as pd
 
+from . import portfolio
 from . import variants as V
 from .data import MarketData, load_config
 from .engine import Simulator
@@ -32,6 +33,8 @@ from .strategies import STRATEGIES, Param
 def _mutate(strategy: str, base: dict, rng: random.Random, max_changes: int) -> tuple[dict, list[str]]:
     space = STRATEGIES[strategy].space
     tunable = [k for k, p in space.items() if p.tunable]
+    if base.get("vix_mode", "off") == "off" and "vix_level" in tunable:
+        tunable.remove("vix_level")  # próg bez włączonego filtra nic nie zmienia
     keys = rng.sample(tunable, k=rng.randint(1, max_changes))
     new = dict(base)
     changes = []
@@ -62,31 +65,40 @@ def evaluate_history(md: MarketData, strategy: str, params: dict, years: int, ri
     return res, summary(res.trades, res.equity, risk["start_capital_pln"]), yearly_r(res.trades)
 
 
-def paper_result(md: MarketData, v: dict, risk: dict, costs: dict, start: str | None = None):
-    s = STRATEGIES[v["strategy"]]
-    return Simulator(md, s, V.full_params(v), risk, costs).run(start=start or v["paper_start"])
+def _equity_at(eq: pd.Series, date, default: float) -> float:
+    if eq.empty:
+        return default
+    before = eq[eq.index <= pd.Timestamp(date)]
+    return float(before.iloc[-1]) if len(before) else default
 
 
 def decide_challengers(md: MarketData, reg: dict, strategy: str, cfg: dict, risk: dict, costs: dict, today: str) -> list[str]:
+    """Rozstrzyga pretendentów na podstawie ZAMROŻONYCH dzienników transakcji na niby."""
     msgs = []
     champ = V.champion(reg, strategy)
     if champ is None:
         return msgs
+    start_cap = float(risk["start_capital_pln"])
     for ch in V.challengers(reg, strategy):
-        res_ch = paper_result(md, ch, risk, costs)
-        n = len(res_ch.trades)
+        if ch.get("paper_start") in (None, "auto"):
+            continue
+        ch_tr = portfolio.ledger(ch["id"])
+        n = len(ch_tr)
         age = (pd.Timestamp(today) - pd.Timestamp(ch["paper_start"])).days
         if n >= cfg["promote_min_trades"]:
-            res_ca = paper_result(md, champ, risk, costs, start=ch["paper_start"])
-            prob = prob_better(res_ch.trades["r_multiple"].values, res_ca.trades["r_multiple"].values)
-            ret_ch = float(res_ch.equity.iloc[-1]) if len(res_ch.equity) else risk["start_capital_pln"]
-            ret_ca = float(res_ca.equity.iloc[-1]) if len(res_ca.equity) else risk["start_capital_pln"]
+            ca_tr = portfolio.ledger(champ["id"])
+            ca_tr = ca_tr[pd.to_datetime(ca_tr["entry_date"]) > pd.Timestamp(ch["paper_start"])]
+            prob = prob_better(ch_tr["r_multiple"].values, ca_tr["r_multiple"].values)
+            ch_eq, ca_eq = portfolio.equity(ch["id"]), portfolio.equity(champ["id"])
+            ret_ch = (float(ch_eq.iloc[-1]) if len(ch_eq) else start_cap) / start_cap
+            ca_base = _equity_at(ca_eq, ch["paper_start"], start_cap)
+            ret_ca = (float(ca_eq.iloc[-1]) if len(ca_eq) else ca_base) / ca_base
             if prob >= cfg["promote_prob"] and ret_ch >= ret_ca:
                 champ["role"], champ["retired"] = "retired", today
                 ch["role"], ch["promoted"] = "champion", today
                 text = (f"AWANS: {ch['id']} zostaje nowym mistrzem strategii {strategy} "
                         f"(zastępuje {champ['id']}). Na niby od {ch['paper_start']}: {n} transakcji, "
-                        f"kapitał {ret_ch:.0f} zł vs {ret_ca:.0f} zł u mistrza, "
+                        f"wynik {ret_ch - 1:+.1%} vs {ret_ca - 1:+.1%} u mistrza w tym samym okresie, "
                         f"prawdopodobieństwo przewagi {prob:.0%}. Zmiany: {ch.get('changes', '-')}")
                 V.log_change(text, today)
                 msgs.append(text)
