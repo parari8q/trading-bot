@@ -83,7 +83,7 @@
       },
       "role": "challenger",
       "created": "2026-11-07",
-      "paper_start": "auto",
+      "paper_start": "2026-11-06",
       "origin": "prośba właściciela – filtr VIX (Nagel 2012: odbicia najsilniejsze przy wysokim VIX)",
       "changes": "vix_mode: off → stress_only (VIX ≥ 20)"
     },
@@ -107,7 +107,7 @@
       },
       "role": "retired",
       "created": "2026-11-07",
-      "paper_start": "auto",
+      "paper_start": "2026-11-06",
       "origin": "prośba właściciela – filtr VIX (Daniel i Moskowitz 2016: krachy momentum przy wysokiej zmienności)",
       "changes": "vix_mode: off → calm_only (VIX < 25)",
       "retired": "2026-11-07",
