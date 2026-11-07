@@ -1,0 +1,35 @@
+name: Powiadomienie o zmianach w kodzie
+
+# Każdy commit, którego opis zaczyna się od "[claude]", wysyła powiadomienie na Telegram
+# (tak oznaczane są zmiany z cotygodniowych sesji Claude).
+on:
+  push:
+    branches: [main]
+
+jobs:
+  notify:
+    if: startsWith(github.event.head_commit.message, '[claude]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Testy
+        id: tests
+        continue-on-error: true
+        run: python -m pytest -q
+      - name: Wyślij na Telegram
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MSG: ${{ github.event.head_commit.message }}
+          URL: ${{ github.event.head_commit.url }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          python -m bot.cli notify "🔧 Zmiana w bocie (Claude):
+          ${MSG#\[claude\] }
+
+          Testy: ${TESTS}
+          ${URL}"

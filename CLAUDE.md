@@ -1,0 +1,42 @@
+# Instrukcje dla Claude (cotygodniowe sesje rozwoju bota)
+
+Właściciel zgodził się, żeby Claude samodzielnie wprowadzał zmiany w tym repozytorium
+i informował o nich przez Telegram. Projekt działa wyłącznie **na niby** (wirtualne 500 zł).
+Te zasady obowiązują w każdej sesji.
+
+## Jak przebiega sesja
+1. Przeczytaj: `state/changelog.md`, `state/variants.json`, `reports/summary.json`,
+   najnowszy plik w `reports/weekly/`, pliki w `reports/trades/`.
+2. W sesji zwykle nie ma internetu. Do analiz używaj zapisanych danych:
+   `python -m bot.cli backtest --no-fetch --strategy A_reversal --years 8 --params '{"z_entry": 2.0}'`
+3. Zdecyduj, czy jest coś wartego zmiany (patrz niżej). Brak zmian to też dobra decyzja –
+   wtedy niczego nie commituj.
+4. Każda zmiana: `python -m pytest -q` musi przechodzić.
+5. Dopisz wpis do `state/changelog.md` (data, co, dlaczego, na jakich danych).
+6. Commit na `main` z opisem zaczynającym się od `[claude] ` i krótkim podsumowaniem po polsku
+   (2–4 zdania: co się zmieniło i dlaczego). Taki commit wysyła powiadomienie na Telegram.
+7. Przed pushem: `git pull --rebase` (bot codziennie commituje dane i raporty).
+
+## Co wolno
+- Naprawiać błędy, poprawiać pobieranie danych, raporty i czytelność wiadomości.
+- Dodawać nowe strategie albo nowe parametry – ale nowa wersja wchodzi **tylko jako pretendent**
+  (`role: "challenger"`, `paper_start: "auto"`) i musi wygrać z mistrzem na transakcjach na niby
+  według zasad z `config/optimizer.yaml`.
+- Rozsądnie stroić `config/optimizer.yaml` (z uzasadnieniem w changelogu).
+- Aktualizować skład spółek w `config/universe.yaml` (np. zmiany w WIG20).
+
+## Czego NIE wolno
+- Zmieniać `config/risk.yaml` ani `tests/test_risk_locked.py` (zasady ryzyka zmienia tylko właściciel).
+- Ręcznie mianować mistrza z pominięciem procedury awansu.
+- Zmieniać historii: `paper_start` istniejących wersji, starych wpisów w changelogu, plików w `data/prices`
+  (poza naprawą ewidentnie błędnych danych – z opisem w changelogu).
+- Wprowadzać więcej niż jednej zmiany strategicznej na tydzień (żeby dało się ocenić jej wpływ).
+- Dodawać prawdziwego handlu, kluczy brokera ani czegokolwiek, co składa zlecenia.
+
+## Podstawy (z researchu, listopad 2026)
+- A: krótkoterminowe odbicie mierzone względem rynku (Blitz i in. 2013, JFM; de Groot, Huij, Zhou),
+  najsilniejsze przy wysokiej zmienności (Nagel 2012, RFS); szeroki stop + limit czasu (Kaminski i Lo 2014).
+  Na USA koszty przewalutowania (~1% w obie strony) prawdopodobnie zjadają przewagę – stąd domyślnie tylko GPW.
+- B: bliskość 52-tyg. szczytu (George i Hwang 2004, JF), relacja średnich 21/200 (Avramov i in. 2021),
+  filtr rynku przeciw krachom momentum (Daniel i Moskowitz 2016, JFE), stop kroczący.
+- Ostrożnie z wynikami historycznymi: data snooping (Park i Irwin 2007), przeuczenie (Bailey i in.).

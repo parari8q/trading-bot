@@ -1,0 +1,16 @@
+# Ustawienia samodoskonalenia (mistrz i pretendenci).
+# Zmiany tych wartości wymagają uzasadnienia w state/changelog.md.
+
+max_challengers_per_strategy: 2   # ilu pretendentów może grać równolegle z mistrzem
+candidates_per_week: 16           # ilu kandydatów sprawdzamy na historii co tydzień
+max_params_changed: 2             # kandydat różni się od mistrza max 2 parametrami
+backtest_years: 8                 # długość historii do oceny kandydatów
+folds: 4                          # ostatnie N lat oceniane osobno (walk-forward)
+min_fold_wins: 3                  # kandydat musi wygrać z mistrzem w min. 3 z 4 lat
+min_trades_backtest: 40           # min. liczba transakcji kandydata na historii
+require_positive_history: true    # kandydat musi mieć dodatni średni wynik (R) na historii
+
+promote_min_trades: 30            # pretendent awansuje dopiero po 30 transakcjach na niby
+promote_prob: 0.90                # ...i gdy z prawdopodobieństwem 90% jest lepszy (bootstrap)
+retire_prob: 0.40                 # po 30 transakcjach i prawdop. < 40% – pretendent odpada
+max_challenger_age_days: 240      # pretendent bez rozstrzygnięcia po tylu dniach odpada

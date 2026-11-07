@@ -1,0 +1,74 @@
+# Trading bot – sygnały swingowe GPW + USA (na niby)
+
+Bot co rano (pon–pt) analizuje WIG20 i kilkanaście dużych spółek z USA, prowadzi **wirtualne
+portfele po 500 zł** i wysyła na Telegram plan na dzisiejszą sesję: co kupić (limit, stop loss,
+kwota), co sprzedać i jak radzą sobie poszczególne wersje strategii. Niczego nie kupuje naprawdę.
+
+Co tydzień sam się poprawia: testuje nowe wersje strategii (pretendentów) obok obecnych (mistrzów)
+i podmienia mistrza dopiero wtedy, gdy pretendent wyraźnie wygrywa na transakcjach na niby.
+
+## Strategie
+
+| | A – odbicie | B – wybicie |
+|---|---|---|
+| Idea | silna spółka (nad średnią 200) spadła w kilka dni **mocniej niż jej indeks** | cena wybija ponad szczyt z 52 tygodni przy większym obrocie |
+| Rynek | domyślnie GPW (na USA przewalutowanie zjada przewagę) | GPW + USA |
+| Wyjście | odbicie (zamknięcie nad średnią 5-dniową) albo max 10 dni | stop kroczący 3×ATR albo max 20 dni |
+| Stop | szeroki, 3×ATR | początkowy 2,5×ATR, potem kroczący |
+| Filtr rynku | testowany (wersja A2) | włączony (indeks nad średnią 200) |
+
+Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższą relacją średnich 21/200.
+
+## Zasady ryzyka (zablokowane, `config/risk.yaml`)
+- 500 zł wirtualnego kapitału na każdy portfel,
+- max 2% kapitału (10 zł) straty na transakcję – wielkość pozycji wynika z odległości do stopu,
+- max 3 pozycje naraz, pojedyncza pozycja max 50% kapitału.
+
+Koszty w symulacji: prowizja 0% (XTB), poślizg 0,15% (GPW) / 0,05% (USA), przewalutowanie 0,5% w każdą stronę dla USA.
+
+## Samodoskonalenie
+- **Co tydzień (sobota, automatycznie):** optymalizator rozstrzyga pretendentów (awans po min. 30
+  transakcjach na niby i ≥90% prawdopodobieństwa przewagi, albo emerytura) i generuje nowego
+  pretendenta: mistrz z 1–2 zmienionymi parametrami w dozwolonych zakresach, który na historii
+  wygrał z mistrzem w min. 3 z 4 ostatnich lat. Szczegóły: `config/optimizer.yaml`, `bot/optimizer.py`.
+- **Co tydzień (sesja Claude):** przegląd raportów, poprawki kodu, nowe pomysły – zawsze jako pretendenci.
+  Zasady sesji: `CLAUDE.md`. Każda zmiana trafia do `state/changelog.md` i na Telegram.
+
+## Pliki
+- `bot/` – kod (dane, wskaźniki, strategie, symulator, optymalizator, raporty, Telegram),
+- `config/` – spółki, ryzyko, koszty, ustawienia optymalizatora,
+- `state/variants.json` – wersje strategii (mistrzowie, pretendenci, emerytowani),
+- `state/changelog.md` – dziennik zmian,
+- `reports/` – raport dzienny (`latest.md`), tygodniowe, transakcje na niby,
+- `data/prices/` – zapisane notowania (Yahoo Finance, zapasowo Stooq).
+
+## Uruchamianie ręczne
+Na GitHubie: zakładka **Actions** → „Codzienne sygnały” albo „Samodoskonalenie” → **Run workflow**.
+
+Lokalnie:
+```
+pip install -r requirements.txt
+python -m bot.cli daily --no-send          # sygnały bez wysyłania
+python -m bot.cli weekly --no-send         # optymalizacja
+python -m bot.cli backtest --strategy B_breakout --years 8
+python -m pytest -q
+```
+Telegram wymaga sekretów repozytorium `TELEGRAM_TOKEN` i `TELEGRAM_CHAT_ID`.
+
+## Podstawy z badań
+- Blitz, Huij, Lansdorp, Verbeek (2013), *Short-term residual reversal*, Journal of Financial Markets.
+- de Groot, Huij, Zhou, *Another look at trading costs and short-term reversal profits*.
+- Nagel (2012), *Evaporating Liquidity*, Review of Financial Studies.
+- George, Hwang (2004), *The 52-Week High and Momentum Investing*, Journal of Finance.
+- Avramov, Kaplanski, Subrahmanyam (2021), *Moving average distance as a predictor of equity returns*, Review of Financial Economics.
+- Daniel, Moskowitz (2016), *Momentum Crashes*, Journal of Financial Economics.
+- Kaminski, Lo (2014), *When do stop-loss rules stop losses?*, Journal of Financial Markets.
+- Park, Irwin (2007), *What do we know about the profitability of technical analysis?*, Journal of Economic Surveys.
+- Bailey, Borwein, López de Prado, Zhu, *The Probability of Backtest Overfitting*.
+
+## Ograniczenia
+- To sygnały z reguł, nie porada inwestycyjna. Nawet dobrze udokumentowane efekty dają przewagę
+  rzędu ułamków procenta na transakcję – wnioski dopiero po kilku miesiącach.
+- Brak filtra terminów publikacji wyników (darmowe dane dla GPW są niedostępne) – pomysł na później.
+- Skład WIG20 w `config/universe.yaml` trzeba co jakiś czas aktualizować.
+- Ceny skorygowane o dywidendy (Yahoo); limit w sygnale = ostatnie zamknięcie.

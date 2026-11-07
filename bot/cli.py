@@ -1,0 +1,110 @@
+"""Punkt wejścia.
+
+  python -m bot.cli daily      # pobierz dane, przelicz portfele na niby, wyślij sygnały
+  python -m bot.cli weekly     # samodoskonalenie + raport tygodniowy
+  python -m bot.cli backtest --strategy A_reversal --years 8
+  python -m bot.cli notify "tekst"   # wyślij dowolną wiadomość na Telegram
+
+Opcje: --no-fetch (użyj zapisanych danych), --no-send (nie wysyłaj na Telegram).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from datetime import date
+
+import pandas as pd
+
+from . import data, optimizer, report, telegram
+from . import variants as V
+from .engine import Simulator
+from .metrics import summary
+from .strategies import STRATEGIES
+
+
+def _prepare(fetch: bool):
+    if fetch:
+        data.update_all()
+    md = data.load_market_data()
+    if not md.prices:
+        sys.exit("Brak danych – uruchom bez --no-fetch na maszynie z internetem.")
+    reg = V.load()
+    changed = False
+    for v in reg["variants"]:
+        if v.get("paper_start") == "auto":
+            v["paper_start"] = md.last_date.strftime("%Y-%m-%d")
+            changed = True
+    if changed:
+        V.save(reg)
+    return md, reg
+
+
+def cmd_daily(args):
+    md, reg = _prepare(not args.no_fetch)
+    risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
+    results = {v["id"]: optimizer.paper_result(md, v, risk, costs) for v in V.active(reg)}
+    msg = report.daily_message(md, reg, results, risk)
+    report.write_daily(md, reg, results, risk, msg)
+    notes = V.pop_notifications()
+    if notes:
+        msg += "\n\n🔧 Zmiany w bocie:\n" + "\n".join(f"• {n}" for n in notes)
+    print(msg)
+    if not args.no_send:
+        telegram.send(msg)
+
+
+def cmd_weekly(args):
+    md, reg = _prepare(not args.no_fetch)
+    risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
+    reg, changes = optimizer.weekly(md, reg, today=date.today().isoformat())
+    V.save(reg)
+    paper = {v["id"]: optimizer.paper_result(md, v, risk, costs) for v in V.active(reg)}
+    hist = {}
+    for v in V.active(reg):
+        _, s, _ = optimizer.evaluate_history(md, v["strategy"], V.full_params(v), 5, risk, costs)
+        hist[v["id"]] = s
+    text = report.weekly_report(md, reg, paper, hist, changes, risk)
+    V.pop_notifications()  # zmiany są już w raporcie tygodniowym
+    print(text)
+    if not args.no_send:
+        telegram.send(text)
+
+
+def cmd_backtest(args):
+    md = data.load_market_data() if args.no_fetch else data.load_market_data(data.update_all())
+    risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
+    s = STRATEGIES[args.strategy]
+    params = s.params(json.loads(args.params) if args.params else None)
+    start = md.last_date - pd.DateOffset(years=args.years)
+    res = Simulator(md, s, params, risk, costs).run(start=start)
+    print(json.dumps(params, ensure_ascii=False))
+    print(json.dumps(summary(res.trades, res.equity, risk["start_capital_pln"]), indent=2))
+
+
+def cmd_notify(args):
+    telegram.send(args.text)
+
+
+def main(argv=None):
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    ap = argparse.ArgumentParser(prog="bot")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("daily", "weekly"):
+        p = sub.add_parser(name)
+        p.add_argument("--no-fetch", action="store_true")
+        p.add_argument("--no-send", action="store_true")
+    p = sub.add_parser("backtest")
+    p.add_argument("--strategy", default="A_reversal", choices=list(STRATEGIES))
+    p.add_argument("--years", type=int, default=8)
+    p.add_argument("--params", help='JSON, np. \'{"z_entry": 2.0}\'')
+    p.add_argument("--no-fetch", action="store_true")
+    p = sub.add_parser("notify")
+    p.add_argument("text")
+    args = ap.parse_args(argv)
+    {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

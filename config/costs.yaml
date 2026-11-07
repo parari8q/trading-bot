@@ -1,0 +1,9 @@
+# Koszty transakcyjne używane w symulacji (konto XTB, akcje rzeczywiste).
+# Prowizja 0% do 100 tys. EUR obrotu miesięcznie.
+commission_pct: 0.0
+# Poślizg / spread przy każdym wejściu i wyjściu (szacunek).
+slippage_pct:
+  GPW: 0.0015
+  US: 0.0005
+# Przewalutowanie PLN<->USD przy każdej transakcji na akcjach z USA.
+fx_fee_pct: 0.005

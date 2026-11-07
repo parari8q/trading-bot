@@ -1,0 +1,226 @@
+"""Pobieranie i przechowywanie dziennych notowań.
+
+Źródła: Yahoo Finance (yfinance), zapasowo Stooq. Notowania są zapisywane w
+data/prices/*.csv i commitowane do repozytorium, żeby analizy dało się robić
+także bez dostępu do internetu.
+"""
+from __future__ import annotations
+
+import io
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+log = logging.getLogger(__name__)
+
+ROOT = Path(__file__).resolve().parent.parent
+PRICES_DIR = ROOT / "data" / "prices"
+COLUMNS = ["Open", "High", "Low", "Close", "Volume"]
+HISTORY_YEARS = 12
+
+
+@dataclass
+class Instrument:
+    key: str            # nazwa pliku / identyfikator, np. "PKN.WA", "INDEX_GPW", "USDPLN"
+    market: str         # "GPW", "US" albo "FX"
+    yahoo: list[str]
+    stooq: str | None
+    kind: str           # "stock", "index", "fx"
+
+
+def load_config(name: str) -> dict:
+    with open(ROOT / "config" / name, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def stooq_symbol(ticker: str, market: str) -> str:
+    if market == "GPW":
+        return ticker.replace(".WA", "").lower()
+    return ticker.lower() + ".us"
+
+
+def instruments(universe: dict | None = None) -> list[Instrument]:
+    universe = universe or load_config("universe.yaml")
+    out: list[Instrument] = []
+    for market, m in universe["markets"].items():
+        idx = m["index"]
+        out.append(Instrument(f"INDEX_{market}", market, list(idx["yahoo"]), idx.get("stooq"), "index"))
+        for t in m["stocks"]:
+            out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock"))
+    fx = universe["fx"]["USDPLN"]
+    out.append(Instrument("USDPLN", "FX", list(fx["yahoo"]), fx.get("stooq"), "fx"))
+    return out
+
+
+def _normalize(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    idx = pd.to_datetime(df.index)
+    if getattr(idx, "tz", None) is not None:
+        idx = idx.tz_localize(None)
+    df.index = idx.normalize()
+    df.index.name = "Date"
+    for c in COLUMNS:
+        if c not in df.columns:
+            df[c] = 0.0 if c == "Volume" else df.get("Close")
+    df = df[COLUMNS].astype(float)
+    df = df[~df.index.duplicated(keep="last")].sort_index()
+    df = df.dropna(subset=["Open", "High", "Low", "Close"])
+    df = df[(df["Close"] > 0) & (df["Open"] > 0)]
+    return df
+
+
+def fetch_yahoo(symbol: str, start: pd.Timestamp | None) -> pd.DataFrame | None:
+    try:
+        import yfinance as yf
+    except ImportError:
+        return None
+    try:
+        t = yf.Ticker(symbol)
+        if start is None:
+            df = t.history(period=f"{HISTORY_YEARS}y", auto_adjust=True)
+        else:
+            df = t.history(start=start.strftime("%Y-%m-%d"), auto_adjust=True)
+        if df is None or df.empty:
+            return None
+        return _normalize(df)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Yahoo %s: %s", symbol, e)
+        return None
+
+
+def fetch_stooq(symbol: str) -> pd.DataFrame | None:
+    import requests
+
+    url = f"https://stooq.pl/q/d/l/?s={symbol}&i=d"
+    try:
+        r = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+        if r.status_code != 200 or not r.text.startswith("Data"):
+            return None
+        df = pd.read_csv(io.StringIO(r.text))
+        df = df.rename(columns={"Data": "Date", "Otwarcie": "Open", "Najwyzszy": "High",
+                                "Najnizszy": "Low", "Zamkniecie": "Close", "Wolumen": "Volume"})
+        df = df.set_index("Date")
+        return _normalize(df)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Stooq %s: %s", symbol, e)
+        return None
+
+
+def _path(key: str) -> Path:
+    safe = key.replace("^", "").replace("=", "_")
+    return PRICES_DIR / f"{safe}.csv"
+
+
+def read_cached(key: str) -> pd.DataFrame | None:
+    p = _path(key)
+    if not p.exists():
+        return None
+    df = pd.read_csv(p, index_col="Date", parse_dates=True)
+    return _normalize(df) if not df.empty else None
+
+
+def save_cached(key: str, df: pd.DataFrame) -> None:
+    PRICES_DIR.mkdir(parents=True, exist_ok=True)
+    out = df.round(6)
+    out.index.name = "Date"
+    out.to_csv(_path(key))
+
+
+def update_instrument(inst: Instrument) -> pd.DataFrame | None:
+    cached = read_cached(inst.key)
+    start = None
+    if cached is not None and len(cached) > 0:
+        start = cached.index[-1] - pd.Timedelta(days=10)
+    new = None
+    for sym in inst.yahoo:
+        new = fetch_yahoo(sym, start)
+        if new is not None and len(new) > 0:
+            break
+    if (new is None or new.empty) and inst.stooq:
+        new = fetch_stooq(inst.stooq)
+    if new is None or new.empty:
+        if cached is None:
+            log.warning("Brak danych dla %s", inst.key)
+        return cached
+    if cached is not None:
+        # Jeśli dane zostały skorygowane wstecz (dywidenda/split), pobierz całość od nowa.
+        overlap = cached.index.intersection(new.index)
+        if len(overlap) > 0:
+            d = overlap[0]
+            if abs(cached.loc[d, "Close"] / new.loc[d, "Close"] - 1) > 0.002:
+                full = None
+                for sym in inst.yahoo:
+                    full = fetch_yahoo(sym, None)
+                    if full is not None and not full.empty:
+                        break
+                if full is not None and not full.empty:
+                    new, cached = full, None
+        if cached is not None:
+            new = pd.concat([cached[~cached.index.isin(new.index)], new]).sort_index()
+    save_cached(inst.key, new)
+    return new
+
+
+def update_all() -> dict[str, pd.DataFrame]:
+    out = {}
+    for inst in instruments():
+        df = update_instrument(inst)
+        if df is not None and not df.empty:
+            out[inst.key] = df
+    return out
+
+
+@dataclass
+class MarketData:
+    prices: dict[str, pd.DataFrame]      # tylko akcje
+    market_of: dict[str, str]            # symbol -> "GPW"/"US"
+    index: dict[str, pd.DataFrame]       # market -> notowania indeksu
+    usdpln: pd.Series                    # kurs USD/PLN (Close)
+
+    @property
+    def last_date(self) -> pd.Timestamp:
+        return max(df.index[-1] for df in self.prices.values())
+
+
+def synthetic_index(prices: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Indeks równoważony zbudowany z akcji – zapas, gdy nie da się pobrać prawdziwego."""
+    rets = pd.DataFrame({k: v["Close"].pct_change() for k, v in prices.items()})
+    level = (1 + rets.mean(axis=1, skipna=True).fillna(0)).cumprod() * 100
+    df = pd.DataFrame({"Open": level, "High": level, "Low": level, "Close": level, "Volume": 0.0})
+    return df
+
+
+def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int = 260) -> MarketData:
+    insts = instruments()
+    if raw is None:
+        raw = {}
+        for inst in insts:
+            df = read_cached(inst.key)
+            if df is not None:
+                raw[inst.key] = df
+    prices, market_of, index = {}, {}, {}
+    for inst in insts:
+        df = raw.get(inst.key)
+        if inst.kind == "stock" and df is not None and len(df) >= min_rows:
+            prices[inst.key] = df
+            market_of[inst.key] = inst.market
+    for market in {i.market for i in insts if i.kind == "stock"}:
+        idx = raw.get(f"INDEX_{market}")
+        if idx is None or len(idx) < min_rows:
+            members = {k: v for k, v in prices.items() if market_of[k] == market}
+            if members:
+                log.warning("Indeks %s niedostępny – używam indeksu syntetycznego", market)
+                idx = synthetic_index(members)
+        if idx is not None:
+            index[market] = idx
+    fx = raw.get("USDPLN")
+    if fx is None or fx.empty:
+        log.warning("Brak kursu USD/PLN – używam stałej 4.0")
+        all_dates = sorted(set().union(*[set(df.index) for df in prices.values()])) if prices else []
+        usdpln = pd.Series(4.0, index=pd.DatetimeIndex(all_dates))
+    else:
+        usdpln = fx["Close"]
+    return MarketData(prices, market_of, index, usdpln)

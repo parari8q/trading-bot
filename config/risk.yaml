@@ -1,0 +1,10 @@
+# ZASADY RYZYKA – ZABLOKOWANE.
+# Ten plik może zmienić tylko właściciel projektu.
+# Automatyczny optymalizator i cotygodniowe sesje Claude NIE mogą go edytować
+# (pilnuje tego test tests/test_risk_locked.py).
+
+start_capital_pln: 500        # wirtualny kapitał każdego portfela
+risk_per_trade: 0.02          # max strata na transakcję = 2% kapitału
+max_positions: 3              # max liczba otwartych pozycji naraz
+max_position_pct: 0.5         # pojedyncza pozycja max 50% kapitału
+min_position_pln: 20          # mniejszych pozycji nie otwieramy

@@ -1,0 +1,62 @@
+{
+  "variants": [
+    {
+      "id": "A1",
+      "strategy": "A_reversal",
+      "params": {
+        "markets": ["GPW"],
+        "trend_len": 200,
+        "lookback": 5,
+        "z_entry": 1.5,
+        "exit_sma": 5,
+        "max_days": 10,
+        "stop_atr": 3.0,
+        "market_filter": false
+      },
+      "role": "champion",
+      "created": "2026-11-07",
+      "paper_start": "auto",
+      "origin": "start – wersja z researchu",
+      "changes": "-"
+    },
+    {
+      "id": "A2",
+      "strategy": "A_reversal",
+      "params": {
+        "markets": ["GPW"],
+        "trend_len": 200,
+        "lookback": 5,
+        "z_entry": 1.5,
+        "exit_sma": 5,
+        "max_days": 10,
+        "stop_atr": 3.0,
+        "market_filter": true
+      },
+      "role": "challenger",
+      "created": "2026-11-07",
+      "paper_start": "auto",
+      "origin": "start – test filtra rynku (Nagel 2012 vs Faber)",
+      "changes": "market_filter: False → True"
+    },
+    {
+      "id": "B1",
+      "strategy": "B_breakout",
+      "params": {
+        "markets": ["GPW", "US"],
+        "lookback": 252,
+        "vol_mult": 1.5,
+        "mad_min": 1.05,
+        "stop_atr": 2.5,
+        "trail_atr": 3.0,
+        "max_days": 20,
+        "market_filter": true
+      },
+      "role": "champion",
+      "created": "2026-11-07",
+      "paper_start": "auto",
+      "origin": "start – wersja z researchu",
+      "changes": "-"
+    }
+  ],
+  "next_id": {"A": 3, "B": 2}
+}

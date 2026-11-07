@@ -1,0 +1,61 @@
+# Lista instrumentów. Symbole w formacie Yahoo Finance.
+# Skład WIG20 zmienia się co kwartał – sprawdzaj go od czasu do czasu.
+# Spółki, których nie uda się pobrać, są po prostu pomijane.
+
+markets:
+  GPW:
+    currency: PLN
+    index:
+      name: WIG20
+      yahoo: ["WIG20.WA", "ETFBW20TR.WA"]
+      stooq: "wig20"
+    stocks:
+      - PKO.WA   # PKO BP
+      - PKN.WA   # Orlen
+      - PZU.WA   # PZU
+      - PEO.WA   # Pekao
+      - KGH.WA   # KGHM
+      - DNP.WA   # Dino
+      - LPP.WA   # LPP
+      - ALE.WA   # Allegro
+      - CDR.WA   # CD Projekt
+      - SPL.WA   # Santander Bank Polska
+      - MBK.WA   # mBank
+      - PCO.WA   # Pepco
+      - KRU.WA   # Kruk
+      - OPL.WA   # Orange Polska
+      - CPS.WA   # Cyfrowy Polsat
+      - ALR.WA   # Alior
+      - BDX.WA   # Budimex
+      - PGE.WA   # PGE
+      - KTY.WA   # Kęty
+      - ZAB.WA   # Żabka
+      - TPE.WA   # Tauron
+  US:
+    currency: USD
+    index:
+      name: S&P 500
+      yahoo: ["^GSPC", "SPY"]
+      stooq: "^spx"
+    stocks:
+      - AAPL
+      - MSFT
+      - NVDA
+      - AMZN
+      - GOOGL
+      - META
+      - AVGO
+      - JPM
+      - V
+      - LLY
+      - UNH
+      - XOM
+      - WMT
+      - PG
+      - COST
+      - KO
+
+fx:
+  USDPLN:
+    yahoo: ["PLN=X", "USDPLN=X"]
+    stooq: "usdpln"
