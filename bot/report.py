@@ -153,8 +153,11 @@ def weekly_report(md: MarketData, reg: dict, paper: dict[str, Result], hist: dic
         h = hist.get(v["id"], {})
         tag = "👑" if v["role"] == "champion" else "🥊"
         out.append(f"  {tag} {v['id']} {v['strategy']}: {s.get('return_pct', 0):+.1f}% ({s['trades']} tr.) | "
-                   f"{h.get('return_pct', 0):+.1f}%, {h.get('trades', 0)} tr., śr. R {h.get('avg_r', 0)}, "
-                   f"maks. spadek {h.get('max_drawdown_pct', 0)}%")
+                   f"{h.get('return_pct', 0):+.1f}% (po podatku {h.get('return_after_tax_pct', 0):+.1f}%), "
+                   f"{h.get('trades', 0)} tr., śr. R {h.get('avg_r', 0)}, maks. spadek {h.get('max_drawdown_pct', 0)}%")
+    out.append("")
+    out.append("Uwaga: historia liczona na dzisiejszym składzie spółek (bez tych, które wypadły z indeksów),")
+    out.append("więc wyniki historyczne są raczej zawyżone. Liczą się transakcje na niby.")
     text = "\n".join(out)
     (REPORTS / "weekly").mkdir(parents=True, exist_ok=True)
     (REPORTS / "weekly" / f"{day}.md").write_text(text + "\n", encoding="utf-8")

@@ -15,6 +15,7 @@ def summary(trades: pd.DataFrame, equity: pd.Series, start_capital: float) -> di
         peak = equity.cummax()
         out["max_drawdown_pct"] = round(float(((equity / peak) - 1).min() * 100), 2)
         daily = equity.pct_change().dropna()
+        out["return_after_tax_pct"] = after_tax_return_pct(trades, equity, start_capital)
         out["sharpe"] = round(float(daily.mean() / daily.std() * np.sqrt(252)), 2) if daily.std() > 0 else 0.0
     if n:
         r = trades["r_multiple"]
@@ -26,6 +27,20 @@ def summary(trades: pd.DataFrame, equity: pd.Series, start_capital: float) -> di
         out["avg_days"] = round(float(trades["days"].mean()), 1)
         out["t_stat"] = round(float(r.mean() / (r.std(ddof=1) / np.sqrt(n))), 2) if n > 1 and r.std(ddof=1) > 0 else 0.0
     return out
+
+
+def after_tax_return_pct(trades: pd.DataFrame, equity: pd.Series, start_capital: float, tax_rate: float = 0.19) -> float:
+    """Wynik po podatku Belki: 19% od dodatniego zysku zrealizowanego w każdym roku.
+
+    Uproszczenie (ostrożne): bez rozliczania strat z lat poprzednich.
+    """
+    if len(equity) == 0:
+        return 0.0
+    tax = 0.0
+    if not trades.empty:
+        yearly = trades.groupby(pd.to_datetime(trades["exit_date"]).dt.year)["pnl_pln"].sum()
+        tax = float((yearly.clip(lower=0) * tax_rate).sum())
+    return round((float(equity.iloc[-1]) - tax) / start_capital * 100 - 100, 2)
 
 
 def yearly_r(trades: pd.DataFrame) -> pd.Series:

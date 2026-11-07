@@ -24,7 +24,13 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - max 2% kapitału (10 zł) straty na transakcję – wielkość pozycji wynika z odległości do stopu,
 - max 3 pozycje naraz, pojedyncza pozycja max 50% kapitału.
 
-Koszty w symulacji: prowizja 0% (XTB), poślizg 0,15% (GPW) / 0,05% (USA), przewalutowanie 0,5% w każdą stronę dla USA.
+## Jak symulacja odwzorowuje rzeczywistość
+- **Wejście jak w wiadomości:** zlecenie z limitem = zamknięcie z dnia sygnału, ważne jedną sesję. Realizacja po otwarciu, jeśli niższe; w trakcie sesji tylko, gdy cena zejdzie min. 0,3% poniżej limitu (samo dotknięcie nie gwarantuje realizacji); inaczej zlecenie wygasa.
+- **Wyjście:** sygnał/limit czasu – po cenie otwarcia; stop loss – po cenie stopu, a przy luce w dół po cenie otwarcia (zakładamy, że SL jest ustawiony w XTB).
+- **GPW tylko całe akcje**, USA – ułamki dozwolone.
+- **Koszty:** prowizja 0% (XTB), poślizg/spread 0,15% (GPW) / 0,05% (USA), przewalutowanie 0,5% w każdą stronę dla USA.
+- **Podatek:** raport tygodniowy pokazuje też wynik po 19% podatku (ostrożnie – bez rozliczania strat z lat poprzednich).
+- **Dane:** usuwane są „sztuczne” sesje w dni wolne GPW (Yahoo), indeks WIG20 (ETF od 2019) jest wcześniej uzupełniany indeksem liczonym ze spółek.
 
 ## Samodoskonalenie
 - **Co tydzień (sobota, automatycznie):** optymalizator rozstrzyga pretendentów (awans po min. 30
@@ -67,6 +73,10 @@ Telegram wymaga sekretów repozytorium `TELEGRAM_TOKEN` i `TELEGRAM_CHAT_ID`.
 - Bailey, Borwein, López de Prado, Zhu, *The Probability of Backtest Overfitting*.
 
 ## Ograniczenia
+- **Efekt przetrwania (survivorship bias):** historia liczona jest na dzisiejszym składzie spółek, bez tych,
+  które wypadły z WIG20/S&P 500 albo zbankrutowały. Wyniki historyczne są przez to raczej zawyżone –
+  wiarygodny sprawdzian to transakcje na niby od dnia startu.
+- Dywidendy są w cenach skorygowanych liczone w całości (w rzeczywistości pomniejsza je podatek).
 - To sygnały z reguł, nie porada inwestycyjna. Nawet dobrze udokumentowane efekty dają przewagę
   rzędu ułamków procenta na transakcję – wnioski dopiero po kilku miesiącach.
 - Brak filtra terminów publikacji wyników (darmowe dane dla GPW są niedostępne) – pomysł na później.

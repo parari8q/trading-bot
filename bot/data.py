@@ -72,6 +72,10 @@ def _normalize(df: pd.DataFrame) -> pd.DataFrame:
     df = df[~df.index.duplicated(keep="last")].sort_index()
     df = df.dropna(subset=["Open", "High", "Low", "Close"])
     df = df[(df["Close"] > 0) & (df["Open"] > 0)]
+    # Yahoo wstawia dla GPW "sztuczne" sesje w dni wolne (zerowy obrót, O=H=L=C).
+    # W rzeczywistości nie da się wtedy handlować – usuwamy je.
+    flat = (df["Volume"] <= 0) & (df["Open"] == df["High"]) & (df["High"] == df["Low"]) & (df["Low"] == df["Close"])
+    df = df[~flat]
     return df
 
 
@@ -216,6 +220,25 @@ def synthetic_index(prices: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return df
 
 
+def _splice_index(idx: pd.DataFrame, members: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Jeśli prawdziwy indeks ma krótszą historię niż spółki, dokleja wcześniej indeks syntetyczny."""
+    if not members:
+        return idx
+    first_stock = min(df.index[0] for df in members.values())
+    if idx.index[0] <= first_stock + pd.Timedelta(days=30):
+        return idx
+    synth = synthetic_index(members)
+    synth = synth[synth.index < idx.index[0]]
+    if synth.empty:
+        return idx
+    scale = float(idx["Close"].iloc[0]) / float(synth["Close"].iloc[-1])
+    synth = synth.copy()
+    for c in ["Open", "High", "Low", "Close"]:
+        synth[c] = synth[c] * scale
+    log.info("Indeks: doklejono syntetyczną historię przed %s", idx.index[0].date())
+    return pd.concat([synth, idx]).sort_index()
+
+
 def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int = 260) -> MarketData:
     insts = instruments()
     if raw is None:
@@ -238,6 +261,7 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
                 log.warning("Indeks %s niedostępny – używam indeksu syntetycznego", market)
                 idx = synthetic_index(members)
         if idx is not None:
+            idx = _splice_index(idx, {k: v for k, v in prices.items() if market_of[k] == market})
             index[market] = idx
     fx = raw.get("USDPLN")
     if fx is None or fx.empty:

@@ -75,3 +75,33 @@ def test_gpw_whole_shares_only(md, risk, costs):
     gpw = res.trades[res.trades.market == "GPW"]
     assert len(gpw) > 0
     assert (gpw.shares == gpw.shares.round()).all()
+
+
+def _signal_md(next_open, next_low):
+    """Spółka w trendzie, spadek mocniejszy niż indeks -> sygnał A; kontrola następnej sesji."""
+    n = 400
+    dates = pd.bdate_range("2020-01-01", periods=n)
+    close = np.linspace(50, 100, n)
+    close[-2] = 92  # jednodniowy spadek (nadal nad średnią 200) -> sygnał na zamknięciu 92
+    close[-1] = 86
+    df = pd.DataFrame({"Open": close, "High": close * 1.01, "Low": close * 0.99, "Close": close, "Volume": 1e6}, index=dates)
+    df.iloc[-1, df.columns.get_loc("Open")] = next_open
+    df.iloc[-1, df.columns.get_loc("Low")] = next_low
+    df.iloc[-1, df.columns.get_loc("High")] = max(next_open, 86) * 1.01
+    idx = pd.DataFrame({"Open": 100.0, "High": 100.0, "Low": 100.0, "Close": np.linspace(100, 110, n), "Volume": 0.0}, index=dates)
+    return _one_stock_md(df, idx), dates
+
+
+def test_limit_order_not_filled_when_price_stays_above(risk, costs):
+    md, dates = _signal_md(next_open=93.0, next_low=92.5)  # nie spada do limitu 92
+    s = STRATEGIES["A_reversal"]
+    res = Simulator(md, s, s.params({"z_entry": 1.0}), dict(risk, start_capital_pln=5000), dict(costs, entry_order="limit")).run(dates[200])
+    assert not res.positions and all(t != dates[-1] for t in res.trades.entry_date)
+
+
+def test_limit_order_fills_at_open_if_lower(risk, costs):
+    md, dates = _signal_md(next_open=91.0, next_low=90.5)
+    s = STRATEGIES["A_reversal"]
+    res = Simulator(md, s, s.params({"z_entry": 1.0}), dict(risk, start_capital_pln=5000), dict(costs, entry_order="limit")).run(dates[200])
+    pos = [p for p in res.positions if p.entry_date == dates[-1]]
+    assert pos and abs(pos[0].entry_price - 91.0 * (1 + costs["slippage_pct"]["GPW"])) < 1e-9

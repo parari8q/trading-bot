@@ -22,3 +22,12 @@ def test_short_cached_history_triggers_full_refetch(tmp_path, monkeypatch):
     assert len(out) == 600
     assert all(start is None for _, start in calls)  # pełne pobranie, nie dociąganie
     assert len(data.read_cached(inst.key)) == 600
+
+
+def test_holiday_flat_bars_removed():
+    df = make_series(10, 3)
+    d = df.index[4]
+    df.loc[d, ["Open", "High", "Low", "Close"]] = 50.0
+    df.loc[d, "Volume"] = 0.0
+    out = data._normalize(df)
+    assert d not in out.index and len(out) == 9

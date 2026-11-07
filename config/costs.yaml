@@ -7,3 +7,12 @@ slippage_pct:
   US: 0.0005
 # Przewalutowanie PLN<->USD przy każdej transakcji na akcjach z USA.
 fx_fee_pct: 0.005
+# Sposób wejścia – tak jak w wiadomości na Telegramie:
+#   limit  – zlecenie z limitem = cena zamknięcia z dnia sygnału, ważne jedną sesję
+#            (realizacja po otwarciu, jeśli niższe; brak realizacji, jeśli cena nie spadła do limitu),
+#   market – zakup po cenie otwarcia bez względu na cenę.
+entry_order: limit
+# Realizacja limitu w trakcie sesji tylko, gdy minimum dnia jest co najmniej o tyle poniżej limitu.
+limit_fill_buffer: 0.003
+# Podatek od zysków kapitałowych (do raportów "po podatku").
+tax_rate: 0.19

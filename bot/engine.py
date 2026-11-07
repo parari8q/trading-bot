@@ -146,8 +146,20 @@ class Simulator:
                 slip = costs["slippage_pct"][m]
                 fee = costs["fx_fee_pct"] if m == "US" else 0.0
                 fxr = self._fx(fx, d) if m == "US" else 1.0
-                fill = o * (1 + slip)
-                stop = o - float(p["stop_atr"]) * sig.atr
+                if costs.get("entry_order", "market") == "limit":
+                    limit = sig.close
+                    if o <= limit:
+                        base = o
+                    elif l <= limit * (1 - costs.get("limit_fill_buffer", 0.0)):
+                        # Samo dotknięcie limitu nie gwarantuje realizacji (kolejka zleceń) –
+                        # wymagamy, żeby cena zeszła wyraźnie poniżej.
+                        base = limit
+                    else:
+                        continue  # cena nie spadła do limitu – zlecenie wygasa
+                else:
+                    base = o
+                fill = base * (1 + slip)
+                stop = base - float(p["stop_atr"]) * sig.atr
                 if not np.isfinite(stop) or stop <= 0 or fill <= stop:
                     continue
                 risk_pln = float(risk["risk_per_trade"]) * equity_now
