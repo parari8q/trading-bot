@@ -36,6 +36,22 @@ def load_config(name: str) -> dict:
         return yaml.safe_load(f)
 
 
+_NAMES: dict | None = None
+
+
+def display_name(symbol: str) -> str:
+    """Czytelna nazwa do wiadomości, np. 'Alior Bank (ALR)' zamiast 'ALR.WA'."""
+    global _NAMES
+    if _NAMES is None:
+        try:
+            _NAMES = load_config("universe.yaml").get("names", {}) or {}
+        except Exception:  # noqa: BLE001
+            _NAMES = {}
+    ticker = symbol.replace(".WA", "")
+    name = _NAMES.get(symbol)
+    return f"{name} ({ticker})" if name and name.upper() != ticker.upper() else ticker
+
+
 def stooq_symbol(ticker: str, market: str) -> str:
     if market == "GPW":
         return ticker.replace(".WA", "").lower()
@@ -303,12 +319,12 @@ def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
         last = max(md.prices[s].index[-1] for s in syms)
         stale = [s for s in syms if md.prices[s].index[-1] < last]
         if stale:
-            issues.append(f"{market}: brak świeżych notowań dla {', '.join(sorted(stale))} (pomijane dziś)")
+            issues.append(f"{market}: brak świeżych notowań dla {', '.join(display_name(x) for x in sorted(stale))} (pomijane dziś)")
         for s in syms:
             r = md.prices[s]["Close"].pct_change().iloc[-lookback:]
             big = r[r.abs() > jump]
             for d, x in big.items():
-                issues.append(f"{s}: ruch {x:+.0%} w dniu {d:%d.%m} – sprawdź, czy to nie błąd danych")
+                issues.append(f"{display_name(s)}: ruch {x:+.0%} w dniu {d:%d.%m} – sprawdź, czy to nie błąd danych")
     if md.vix is None:
         issues.append("brak danych VIX – filtr nerwowości nieaktywny")
     return issues

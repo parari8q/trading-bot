@@ -6,7 +6,7 @@ import json
 import pandas as pd
 
 from . import variants as V
-from .data import ROOT, MarketData, load_config
+from .data import ROOT, MarketData, display_name, load_config
 from .engine import Result
 from .metrics import summary
 from .strategies import STRATEGIES
@@ -60,7 +60,7 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
                     continue
                 pct = (s.stop / s.close - 1) * 100
                 qty = f"{int(round(value / s.close))} szt. = " if s.market == "GPW" else ""
-                lines.append(f"  🟢 KUP {s.symbol}: limit ok. {_fmt_price(s.close, s.market)}, "
+                lines.append(f"  🟢 KUP {display_name(s.symbol)}: limit ok. {_fmt_price(s.close, s.market)}, "
                              f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), {qty}~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
                 if earnings_fn is not None:
                     warn = earnings_fn(s.symbol, s.market)
@@ -76,7 +76,7 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
         for p in res.positions:
             if p.pending_exit:
                 why = {"signal": "cel osiągnięty (odbicie)", "time": "limit czasu"}.get(p.pending_exit, p.pending_exit)
-                lines.append(f"  🔴 SPRZEDAJ {p.symbol} na otwarciu – {why}")
+                lines.append(f"  🔴 SPRZEDAJ {display_name(p.symbol)} na otwarciu – {why}")
         if not lines:
             lines.append("  Brak nowych sygnałów.")
     held = [p for p in res.positions if not p.pending_exit]
@@ -84,7 +84,7 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
         lines.append("  Otwarte pozycje:")
         for p in held:
             chg = (p.last_close / p.entry_price - 1) * 100
-            lines.append(f"   • {p.symbol}: wejście {_fmt_price(p.entry_price, p.market)}, teraz {chg:+.1f}%, "
+            lines.append(f"   • {display_name(p.symbol)}: wejście {_fmt_price(p.entry_price, p.market)}, teraz {chg:+.1f}%, "
                          f"SL {_fmt_price(p.stop, p.market)}, dzień {p.days_held}")
     return lines
 
@@ -123,6 +123,7 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
                    f"({s.get('return_pct', 0):+.1f}%), transakcji: {s['trades']}, od {v['paper_start']}")
     out.append("")
     out.append("To sygnały z reguł, nie porada inwestycyjna. Limit = cena zamknięcia z ostatniej sesji.")
+    out.append("W nawiasie symbol w XTB (spółki z GPW bez końcówki .WA).")
     return "\n".join(out)
 
 

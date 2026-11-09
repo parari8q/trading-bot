@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from . import indicators as ind
-from .data import ROOT, MarketData
+from .data import ROOT, MarketData, display_name
 from .strategies import STRATEGIES, _market_ok, vix_ok
 
 FORECASTS = ROOT / "state" / "forecasts.csv"
@@ -201,7 +201,7 @@ def format_lines(scen: list[Scenario]) -> list[str]:
         regime = "spokojny rynek" if s.calm else "nerwowy rynek"
         win = (f"gdy sygnał był ({regime}): {s.p_win:.0%} zyskownych, śr. {s.avg_pnl:+.1%} na transakcji (n={s.n_win})"
                if s.p_win is not None else "wynik po sygnale: za mało danych")
-        out.append(f"  • {s.symbol} ({names[s.strategy]}): brakuje ok. {s.need:.1%} {s.what}")
+        out.append(f"  • {display_name(s.symbol)}, strategia {names[s.strategy]}: brakuje ok. {s.need:.1%} {s.what}")
         out.append(f"     {sig}; {win}")
     return out
 
