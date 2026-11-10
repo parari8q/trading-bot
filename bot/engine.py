@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .data import MarketData
+from .indicators import pinned
 from .strategies import Strategy, vix_ok
 
 
@@ -70,7 +71,7 @@ class Simulator:
             if m not in markets or m not in md.index:
                 continue
             f = strategy.prepare(df, md.index[m], params)
-            f["entry"] = f["entry"] & vix_ok(md.vix, f.index, params)
+            f["entry"] = f["entry"] & vix_ok(md.vix, f.index, params) & ~pinned(df)
             f = f.join(df[["Open", "High", "Low", "Close"]])
             self.features[sym] = f
 

@@ -2,8 +2,11 @@ name: Codzienne sygnały
 
 on:
   schedule:
-    # Pon–pt, 05:17 UTC (06:17 czasu polskiego zimą, 07:17 latem) – przed otwarciem GPW
-    - cron: "17 5 * * 1-5"
+    # Po zamknięciu sesji w USA: pon–pt 21:37 UTC (22:37 zimą / 23:37 latem czasu polskiego).
+    # GitHub potrafi opóźniać zadania o wiele godzin, więc jest też drugie, zapasowe uruchomienie
+    # rano przed otwarciem GPW. Raport wysyła się tylko raz – jeśli nie ma nowych sesji, bot milczy.
+    - cron: "37 21 * * 1-5"
+    - cron: "37 4 * * 2-6"
   workflow_dispatch: {}
 
 permissions:
@@ -27,7 +30,7 @@ jobs:
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -m bot.cli daily
+        run: python -m bot.cli daily ${{ github.event_name == 'workflow_dispatch' && '--force-send' || '' }}
       - name: Zapisz dane i raporty
         run: |
           git config user.name "trading-bot"

@@ -145,6 +145,24 @@ def read_cached(key: str) -> pd.DataFrame | None:
     return _normalize(df) if not df.empty else None
 
 
+# Godziny zamknięcia (lokalnie) + zapas na aukcję zamknięcia i publikację danych.
+CLOSE_TIMES = {"GPW": ("Europe/Warsaw", 17, 30), "US": ("America/New_York", 16, 45), "FX": ("Europe/Warsaw", 23, 30)}
+
+
+def drop_unfinished(df: pd.DataFrame, market: str, now: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Usuwa dzisiejszą świecę, jeśli sesja jeszcze się nie skończyła.
+
+    Yahoo w trakcie sesji zwraca niepełną dzienną świecę – jej „zamknięcie” to tylko
+    bieżąca cena. Sygnał liczony na takiej świecy byłby fikcją.
+    """
+    tz, hh, mm = CLOSE_TIMES.get(market, CLOSE_TIMES["FX"])
+    now = (now or pd.Timestamp.now(tz="UTC")).tz_convert(tz)
+    today = pd.Timestamp(now.date())
+    finished = (now.hour, now.minute) >= (hh, mm)
+    cutoff = today if not finished else today + pd.Timedelta(days=1)
+    return df[df.index < cutoff]
+
+
 def save_cached(key: str, df: pd.DataFrame) -> None:
     PRICES_DIR.mkdir(parents=True, exist_ok=True)
     out = df.round(6)
@@ -194,6 +212,17 @@ def _fetch_from(source: str, start: pd.Timestamp | None) -> pd.DataFrame | None:
 
 
 def update_instrument(inst: Instrument) -> pd.DataFrame | None:
+    df = _update_instrument(inst)
+    if df is None:
+        return None
+    market = "US" if inst.kind == "vix" else inst.market
+    clean = drop_unfinished(df, market)
+    if len(clean) != len(df):
+        save_cached(inst.key, clean)
+    return clean
+
+
+def _update_instrument(inst: Instrument) -> pd.DataFrame | None:
     """Dociąga nowe notowania. Zawsze z TEGO SAMEGO źródła co zapisana historia
     (np. indeks WIG20 i ETF na WIG20 mają zupełnie inne poziomy cen – nie wolno ich mieszać)."""
     cached = read_cached(inst.key)
@@ -325,6 +354,40 @@ def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
             big = r[r.abs() > jump]
             for d, x in big.items():
                 issues.append(f"{display_name(s)}: ruch {x:+.0%} w dniu {d:%d.%m} – sprawdź, czy to nie błąd danych")
+    from .indicators import pinned
+    frozen = [s for s, df in md.prices.items() if len(df) > 60 and bool(pinned(df).iloc[-1])]
+    if frozen:
+        issues.append("kurs zamrożony (prawdopodobnie wezwanie/przejęcie albo zawieszenie) – pomijane: "
+                      + ", ".join(display_name(x) for x in sorted(frozen)))
     if md.vix is None:
         issues.append("brak danych VIX – filtr nerwowości nieaktywny")
     return issues
+
+
+def _easter(year: int) -> pd.Timestamp:
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = b // 4, b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = c // 4, c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return pd.Timestamp(year, month, day)
+
+
+def gpw_holidays(year: int) -> set[pd.Timestamp]:
+    fixed = [(1, 1), (1, 6), (5, 1), (5, 3), (8, 15), (11, 1), (11, 11), (12, 24), (12, 25), (12, 26), (12, 31)]
+    e = _easter(year)
+    days = {pd.Timestamp(year, m, d) for m, d in fixed}
+    days |= {e - pd.Timedelta(days=2), e + pd.Timedelta(days=1), e + pd.Timedelta(days=60)}
+    return days
+
+
+def next_gpw_session(d: pd.Timestamp) -> pd.Timestamp:
+    n = pd.Timestamp(d).normalize() + pd.offsets.BDay(1)
+    while n in gpw_holidays(n.year):
+        n += pd.offsets.BDay(1)
+    return n

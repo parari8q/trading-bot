@@ -44,7 +44,10 @@ def _prepare(fetch: bool):
 def cmd_daily(args):
     md, reg = _prepare(not args.no_fetch)
     risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
+    before = {v["id"]: (portfolio.load_state(v["id"]) or {}).get("last_date") for v in V.active(reg)}
     results = {v["id"]: portfolio.advance(md, v, risk, costs) for v in V.active(reg)}
+    nothing_new = all(before[i] is not None and str(results[i].last_date.date()) == before[i] for i in before)
+    already_sent = (report.REPORTS / "daily" / f"{md.last_date:%Y-%m-%d}.md").exists()
     from . import news
 
     from . import scenarios
@@ -70,6 +73,9 @@ def cmd_daily(args):
     if notes:
         msg += "\n\n🔧 Zmiany w bocie:\n" + "\n".join(f"• {n}" for n in notes)
     print(msg)
+    if nothing_new and already_sent and not args.force_send:
+        print("Brak nowych sesji od ostatniego raportu – nie wysyłam ponownie.")
+        return
     if not args.no_send:
         telegram.send(msg)
 
@@ -128,6 +134,7 @@ def main(argv=None):
         p = sub.add_parser(name)
         p.add_argument("--no-fetch", action="store_true")
         p.add_argument("--no-send", action="store_true")
+        p.add_argument("--force-send", action="store_true", help="wyślij nawet bez nowych sesji")
     p = sub.add_parser("backtest")
     p.add_argument("--strategy", default="A_reversal", choices=list(STRATEGIES))
     p.add_argument("--years", type=int, default=8)

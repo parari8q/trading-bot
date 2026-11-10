@@ -51,3 +51,32 @@ def test_incremental_update_sticks_to_same_source(tmp_path, monkeypatch):
     data.save_cached(inst.key, etf.iloc[:-5])     # symulujemy brak 5 ostatnich dni
     again = data.update_instrument(inst)          # dociąganie – nadal z ETF, nie z IDX
     assert len(again) == 600 and abs(again["Close"].iloc[-1] - etf["Close"].iloc[-1]) < 1e-9
+
+
+def test_unfinished_session_is_dropped():
+    df = make_series(3, 7)
+    df.index = pd.to_datetime(["2026-11-06", "2026-11-09", "2026-11-10"])
+    during = data.drop_unfinished(df, "GPW", pd.Timestamp("2026-11-10 13:30", tz="UTC"))  # 14:30 w Warszawie
+    after = data.drop_unfinished(df, "GPW", pd.Timestamp("2026-11-10 17:00", tz="UTC"))   # 18:00 w Warszawie
+    assert list(during.index.day) == [6, 9] and len(after) == 3
+    us_morning = data.drop_unfinished(df, "US", pd.Timestamp("2026-11-10 13:30", tz="UTC"))
+    assert len(us_morning) == 2
+
+
+def test_gpw_calendar():
+    assert data.next_gpw_session(pd.Timestamp("2026-11-10")) == pd.Timestamp("2026-11-12")  # 11.11 święto
+    assert data.next_gpw_session(pd.Timestamp("2026-11-06")) == pd.Timestamp("2026-11-09")  # weekend
+    assert data.next_gpw_session(pd.Timestamp("2026-12-23")) == pd.Timestamp("2026-12-28")  # Wigilia + święta
+
+
+def test_frozen_price_detected():
+    from bot.indicators import pinned
+
+    df = make_series(400, 8)
+    last = df.index[-40:]
+    df.loc[last, "Close"] = 32.0
+    df.loc[last, "Open"] = 31.98
+    df.loc[last, "High"] = 32.02
+    df.loc[last, "Low"] = 31.97
+    p = pinned(df)
+    assert bool(p.iloc[-1]) and not p.iloc[:300].any()

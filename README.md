@@ -1,6 +1,6 @@
 # Trading bot – sygnały swingowe GPW + USA (na niby)
 
-Bot co rano (pon–pt) analizuje WIG20 i kilkanaście dużych spółek z USA, prowadzi **wirtualne
+Bot po zamknięciu sesji (pon–pt wieczorem, z zapasowym uruchomieniem rano) analizuje WIG20 i kilkanaście dużych spółek z USA, prowadzi **wirtualne
 portfele po 1000 zł** i wysyła na Telegram plan na dzisiejszą sesję: co kupić (limit, stop loss,
 kwota), co sprzedać i jak radzą sobie poszczególne wersje strategii. Niczego nie kupuje naprawdę.
 
@@ -31,6 +31,10 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - **Koszty:** prowizja 0% (XTB), poślizg/spread 0,15% (GPW) / 0,05% (USA), przewalutowanie 0,5% w każdą stronę dla USA.
 - **Podatek:** raport tygodniowy pokazuje też wynik po 19% podatku (ostrożnie – bez rozliczania strat z lat poprzednich).
 - **Dane:** usuwane są „sztuczne” sesje w dni wolne GPW (Yahoo), indeks WIG20 (ETF od 2019) jest wcześniej uzupełniany indeksem liczonym ze spółek.
+- **Tylko zamknięte sesje:** świeca z bieżącego dnia jest odrzucana, dopóki sesja się nie skończy (Yahoo w trakcie sesji podaje niepełne dane).
+- **Kursy zamrożone są pomijane:** spółka, której zmienność spadła do ułamka normalnej (np. trwa wezwanie po stałej cenie – Żabka 2026), nie dostaje sygnałów.
+- **Kalendarz GPW:** daty w wiadomościach uwzględniają święta (np. 11.11).
+- **Plan wyjścia przy każdym sygnale:** gdzie ustawić SL, kiedy sprzedać (odbicie powyżej średniej / stop kroczący) i najpóźniejszy termin.
 - **Kontrola danych przed każdym raportem:** spółki bez świeżych notowań (np. zawieszony obrót) są pomijane i wypisane w raporcie, podejrzane ruchy >25% są oznaczane do sprawdzenia.
 - **Zamrożony test na niby:** każda wersja ma swój stan portfela (`state/portfolios/`) i dziennik transakcji (`state/ledger/`), do którego codziennie dopisywane są tylko nowe sesje. Późniejsze zmiany kodu czy korekty danych nie przepisują już wykonanych transakcji, a awans pretendenta opiera się wyłącznie na tych zapisach.
 - **Prawie sygnały:** raport pokazuje do 3 spółek najbliższych spełnienia warunków (czego brakuje), szansę na sygnał w 5 sesji i wynik podobnych sygnałów z 12 lat historii (w tym samym rynku i stanie VIX). Każda prognoza trafia do `state/forecasts.csv`, a raport tygodniowy porównuje zapowiadane szanse z tym, co się wydarzyło (kalibracja). Tylko informacyjnie – nie trafiają do portfeli.

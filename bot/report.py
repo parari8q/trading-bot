@@ -6,7 +6,7 @@ import json
 import pandas as pd
 
 from . import variants as V
-from .data import ROOT, MarketData, display_name, load_config
+from .data import ROOT, MarketData, display_name, load_config, next_gpw_session
 from .engine import Result
 from .metrics import summary
 from .strategies import STRATEGIES
@@ -19,8 +19,33 @@ def _fmt_price(x: float, market: str) -> str:
     return f"{x:,.2f} {'zł' if market == 'GPW' else '$'}".replace(",", " ")
 
 
-def next_session(d: pd.Timestamp) -> pd.Timestamp:
-    return d + pd.offsets.BDay(1)
+def next_session(d: pd.Timestamp, market: str = "GPW") -> pd.Timestamp:
+    return next_gpw_session(d) if market == "GPW" else d + pd.offsets.BDay(1)
+
+
+def _nth_session(start: pd.Timestamp, n: int, market: str) -> pd.Timestamp:
+    d = start
+    for _ in range(n - 1):
+        d = next_session(d, market)
+    return d
+
+
+def exit_plan(v: dict, symbol: str, market: str, md: MarketData, entry_day: pd.Timestamp | None = None,
+              days_held: int = 0) -> str:
+    """Kiedy sprzedać – opis po ludzku dla danej strategii."""
+    p = V.full_params(v)
+    max_days = int(p["max_days"])
+    if entry_day is None:
+        entry_day = next_session(md.last_date, market)
+    deadline = _nth_session(pd.Timestamp(entry_day), max_days, market)
+    if STRATEGIES[v["strategy"]].stop_type == "trailing":
+        return (f"Wyjście: SL ustaw od razu w XTB; bot codziennie poda wyższy SL (stop kroczący) – przesuwaj go. "
+                f"Sprzedaj, gdy bot napisze 🔴 SPRZEDAJ, najpóźniej ok. {deadline:%d.%m} ({max_days} sesji).")
+    close = md.prices[symbol]["Close"]
+    target = float(close.rolling(int(p["exit_sma"])).mean().iloc[-1])
+    return (f"Wyjście: SL ustaw od razu w XTB. Sprzedaj po odbiciu – gdy kurs zamknie się powyżej "
+            f"średniej z {int(p['exit_sma'])} dni (dziś ok. {_fmt_price(target, market)}) – albo najpóźniej ok. "
+            f"{deadline:%d.%m} ({max_days} sesji). Bot napisze wtedy 🔴 SPRZEDAJ.")
 
 
 def suggested_size(res: Result, md: MarketData, close: float, stop: float, market: str, risk: dict) -> tuple[float, float]:
@@ -62,6 +87,7 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
                 qty = f"{int(round(value / s.close))} szt. = " if s.market == "GPW" else ""
                 lines.append(f"  🟢 KUP {display_name(s.symbol)}: limit ok. {_fmt_price(s.close, s.market)}, "
                              f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), {qty}~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
+                lines.append(f"     {exit_plan(v, s.symbol, s.market, md)}")
                 if earnings_fn is not None:
                     warn = earnings_fn(s.symbol, s.market)
                     if warn:
@@ -76,7 +102,7 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
         for p in res.positions:
             if p.pending_exit:
                 why = {"signal": "cel osiągnięty (odbicie)", "time": "limit czasu"}.get(p.pending_exit, p.pending_exit)
-                lines.append(f"  🔴 SPRZEDAJ {display_name(p.symbol)} na otwarciu – {why}")
+                lines.append(f"  🔴 SPRZEDAJ {display_name(p.symbol)} na otwarciu – {why} (i anuluj SL w XTB)")
         if not lines:
             lines.append("  Brak nowych sygnałów.")
     held = [p for p in res.positions if not p.pending_exit]
@@ -84,8 +110,16 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
         lines.append("  Otwarte pozycje:")
         for p in held:
             chg = (p.last_close / p.entry_price - 1) * 100
+            pp = V.full_params(v)
+            left = int(pp["max_days"]) - p.days_held
+            if STRATEGIES[v["strategy"]].stop_type == "trailing":
+                how = f"SL {_fmt_price(p.stop, p.market)} (ustaw/przesuń w XTB)"
+            else:
+                tgt = float(md.prices[p.symbol]["Close"].rolling(int(pp["exit_sma"])).mean().iloc[-1]) \
+                    if p.symbol in md.prices else float("nan")
+                how = f"SL {_fmt_price(p.stop, p.market)}, sprzedaż gdy zamknięcie > ok. {_fmt_price(tgt, p.market)}"
             lines.append(f"   • {display_name(p.symbol)}: wejście {_fmt_price(p.entry_price, p.market)}, teraz {chg:+.1f}%, "
-                         f"SL {_fmt_price(p.stop, p.market)}, dzień {p.days_held}")
+                         f"{how}; zostało max {max(left, 0)} sesji")
     return lines
 
 
@@ -93,7 +127,8 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
                   earnings_fn=None, data_issues: list[str] | None = None,
                   extra_lines: list[str] | None = None) -> str:
     last = md.last_date
-    out = [f"📊 Bot tradingowy – plan na {next_session(last):%d.%m.%Y} (dane do {last:%d.%m})"]
+    out = [f"📊 Bot tradingowy – plan na kolejną sesję: GPW {next_session(last, 'GPW'):%d.%m}, "
+           f"USA {next_session(last, 'US'):%d.%m} (dane z zamknięcia {last:%d.%m})"]
     mood = market_mood(md)
     if mood:
         out.append(mood)

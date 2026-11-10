@@ -1,5 +1,5 @@
 {
-  "data_until": "2026-11-10",
+  "data_until": "2026-11-09",
   "variants": {
     "A1": {
       "strategy": "A_reversal",
@@ -12,14 +12,7 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": [
-        {
-          "symbol": "ZAB.WA",
-          "close": 31.73,
-          "stop": 31.4083,
-          "score": 1.1832
-        }
-      ]
+      "signals_next_session": []
     },
     "A2": {
       "strategy": "A_reversal",
@@ -32,14 +25,7 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": [
-        {
-          "symbol": "ZAB.WA",
-          "close": 31.73,
-          "stop": 31.4083,
-          "score": 1.1832
-        }
-      ]
+      "signals_next_session": []
     },
     "B1": {
       "strategy": "B_breakout",
@@ -65,14 +51,7 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": [
-        {
-          "symbol": "ZAB.WA",
-          "close": 31.73,
-          "stop": 31.4083,
-          "score": 1.1832
-        }
-      ]
+      "signals_next_session": []
     }
   }
 }

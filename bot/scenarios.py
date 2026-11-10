@@ -35,7 +35,8 @@ def _features(md: MarketData, strategy: str, p: dict) -> dict[str, pd.DataFrame]
         if m not in p["markets"] or m not in md.index:
             continue
         f = s.prepare(df, md.index[m], p)
-        f["entry"] = f["entry"] & vix_ok(md.vix, f.index, p)
+        frozen = ind.pinned(df)
+        f["entry"] = f["entry"] & vix_ok(md.vix, f.index, p) & ~frozen
         c = df["Close"]
         if strategy == "A_reversal":
             n = int(p["lookback"])
@@ -57,6 +58,7 @@ def _features(md: MarketData, strategy: str, p: dict) -> dict[str, pd.DataFrame]
             ok &= vix_ok(md.vix, df.index, p)
             f["need"] = (high_incl / c - 1).where(ok)
             f["what"] = "wzrostu do rocznego szczytu"
+        f["need"] = f["need"].where(~frozen)
         fut = pd.concat([f["entry"].shift(-k) for k in range(1, HORIZON + 1)], axis=1)
         f["signal_next"] = fut.any(axis=1).where(fut.notna().all(axis=1))
         f = f.join(df[["Open", "High", "Low", "Close"]])

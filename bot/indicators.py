@@ -37,3 +37,15 @@ def relative_return_z(close: pd.Series, index_close: pd.Series, n: int, vol_wind
     rel = close.pct_change(n) - idx.pct_change(n)
     vol = close.pct_change().rolling(vol_window, min_periods=vol_window // 2).std()
     return rel / (vol * np.sqrt(n))
+
+
+def pinned(df: pd.DataFrame, short: int = 20, long: int = 250, ratio: float = 0.3) -> pd.Series:
+    """Kurs „zamrożony” – zmienność nienaturalnie niska względem historii spółki.
+
+    Typowo: trwa wezwanie/przejęcie po stałej cenie (np. Żabka 2026 – wezwanie po 32 zł)
+    albo obrót jest zawieszony. Takie spółki nie zachowują się jak normalny rynek – pomijamy je.
+    """
+    rng = (df["High"] - df["Low"]) / df["Close"]
+    now = rng.rolling(short, min_periods=short).mean()
+    usual = rng.rolling(long, min_periods=short * 3).median()
+    return (now < ratio * usual).fillna(False)
