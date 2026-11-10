@@ -1,8 +1,18 @@
 {
   "variant": "A2",
-  "last_date": "2026-11-09",
+  "last_date": "2026-11-10",
   "cash": 1000.0,
   "equity": 1000.0,
   "positions": [],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "ZAB.WA",
+      "market": "GPW",
+      "date": "2026-11-10",
+      "close": 31.73,
+      "stop": 31.40834511453934,
+      "score": 1.1832282222541222,
+      "atr": 0.10721829515355305
+    }
+  ]
 }
