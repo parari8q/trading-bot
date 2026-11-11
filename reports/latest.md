@@ -1,5 +1,5 @@
 📊 Bot tradingowy – plan na kolejną sesję: GPW 10.11, USA 10.11 (dane z zamknięcia 09.11)
-🌡 Nastroje rynku (VIX): 19.9 – spokojnie (-6% w tydzień)
+🌡 Nastroje rynku (VIX): 19.5 – spokojnie (-7% w tydzień)
 
 Strategia A – odbicie (mistrz A1):
   Brak nowych sygnałów.
