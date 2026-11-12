@@ -1,4 +1,4 @@
-📊 Bot tradingowy – plan na kolejną sesję: GPW 12.11, USA 11.11 (dane z zamknięcia 10.11)
+📊 Bot tradingowy – plan na kolejną sesję: GPW 12.11, USA 12.11 (dane z zamknięcia 11.11)
 🌡 Nastroje rynku (VIX): 17.5 – spokojnie (+5% w tydzień)
 
 Strategia A – odbicie (mistrz A1):
@@ -21,9 +21,12 @@ Strategia B – wybicie (mistrz B1):
 
 Wyniki na niby (start 1000 zł):
   👑 A1 (A): 1000 zł (+0.0%), transakcji: 0, od 2026-11-06
-  🥊 A2 (A): 1000 zł (+0.0%), transakcji: 0, od 2026-11-06
   👑 B1 (B): 1000 zł (+0.0%), transakcji: 0, od 2026-11-06
   🥊 A3 (A): 1000 zł (+0.0%), transakcji: 0, od 2026-11-06
+  🥊 A4 (A): 1000 zł (+0.0%), transakcji: 0, od 2026-11-11
+  🥊 B4 (B): 1000 zł (+0.0%), transakcji: 0, od 2026-11-11
+  🧪 C1 (C): 1000 zł (+0.0%), transakcji: 0, od 2026-11-11
+  👑 mistrz (jego sygnały są wyżej) · 🥊 pretendent · 🧪 eksperymentalna (gra tylko na niby)
 
 To sygnały z reguł, nie porada inwestycyjna. Limit = cena zamknięcia z ostatniej sesji.
 W nawiasie symbol w XTB (spółki z GPW bez końcówki .WA).

@@ -133,7 +133,7 @@
       },
       "role": "challenger",
       "created": "2026-11-12",
-      "paper_start": "auto",
+      "paper_start": "2026-11-11",
       "origin": "model jakości sygnałów (meta-labeling); test walk-forward 2019–2026: +4,6% vs +0,4%",
       "changes": "meta_filter: False → True"
     },
@@ -156,7 +156,7 @@
       },
       "role": "challenger",
       "created": "2026-11-12",
-      "paper_start": "auto",
+      "paper_start": "2026-11-11",
       "origin": "model jakości sygnałów (meta-labeling); test walk-forward 2019–2026: +66,7% vs +22,5%",
       "changes": "meta_filter: False → True"
     },
@@ -176,7 +176,7 @@
       "role": "champion",
       "experimental": true,
       "created": "2026-11-12",
-      "paper_start": "auto",
+      "paper_start": "2026-11-11",
       "origin": "repo day-trader-skill (skaner: reclaim_ma20) + nasze filtry trendu i rynku; test 8 lat GPW +156% (t=3,2), wrażliwa na długość średniej",
       "changes": "-"
     }
