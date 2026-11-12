@@ -74,6 +74,14 @@ class Simulator:
             f["entry"] = f["entry"] & vix_ok(md.vix, f.index, params) & ~pinned(df)
             f = f.join(df[["Open", "High", "Low", "Close"]])
             self.features[sym] = f
+        if params.get("meta_filter"):
+            from .meta import entry_mask  # model jakości sygnałów (walk-forward)
+
+            mask = entry_mask(md, strategy.name, params, costs)
+            for sym, f in self.features.items():
+                k = mask.get(sym)
+                ok = k.reindex(f.index).fillna(False).astype(bool) if k is not None else False
+                f["entry"] = f["entry"] & ok
 
     def _fx(self, fx: pd.Series, d) -> float:
         return float(fx.loc[d])

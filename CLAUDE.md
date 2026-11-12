@@ -43,6 +43,9 @@ Te zasady obowiązują w każdej sesji.
   Na USA koszty przewalutowania (~1% w obie strony) prawdopodobnie zjadają przewagę – stąd domyślnie tylko GPW.
 - B: bliskość 52-tyg. szczytu (George i Hwang 2004, JF), relacja średnich 21/200 (Avramov i in. 2021),
   filtr rynku przeciw krachom momentum (Daniel i Moskowitz 2016, JFE), stop kroczący.
+- Model jakości sygnałów (meta-labeling, López de Prado): `bot/meta.py`, wersje z `meta_filter: true` (A4, B4).
+  Walk-forward, douczany co tydzień w `state/models/` (nie edytuj ręcznie – to część decyzji na niby).
+  Test 12.11.2026: A1 +0,4% → +4,6%, B1 +22,5% → +66,7% (2019–2026), bootstrap 82–84% – nierozstrzygające.
 - Ostrożnie z wynikami historycznymi: data snooping (Park i Irwin 2007), przeuczenie (Bailey i in.).
 
 ## Pomysły na później (nie wdrażać bez zgody właściciela)

@@ -75,7 +75,7 @@ def market_mood(md: MarketData) -> str | None:
 
 
 def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals: bool,
-                  news_fn=None, names: dict | None = None, earnings_fn=None) -> list[str]:
+                  news_fn=None, names: dict | None = None, earnings_fn=None, quality_fn=None) -> list[str]:
     lines = []
     if with_signals:
         if res.pending_entries:
@@ -88,6 +88,12 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
                 lines.append(f"  🟢 KUP {display_name(s.symbol)}: limit ok. {_fmt_price(s.close, s.market)}, "
                              f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), {qty}~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
                 lines.append(f"     {exit_plan(v, s.symbol, s.market, md)}")
+                if quality_fn is not None:
+                    q = quality_fn(v["strategy"], s.symbol)
+                    if q:
+                        prob, thr = q
+                        verdict = "lepsza połowa" if prob >= thr else "słabsza połowa – wersja z modelem by go pominęła"
+                        lines.append(f"     🧠 Model jakości: {prob:.0%} szans na zysk wg podobnych sygnałów ({verdict})")
                 if earnings_fn is not None:
                     warn = earnings_fn(s.symbol, s.market)
                     if warn:
@@ -125,7 +131,7 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
 
 def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, news_fn=None,
                   earnings_fn=None, data_issues: list[str] | None = None,
-                  extra_lines: list[str] | None = None) -> str:
+                  extra_lines: list[str] | None = None, quality_fn=None) -> str:
     last = md.last_date
     out = [f"📊 Bot tradingowy – plan na kolejną sesję: GPW {next_session(last, 'GPW'):%d.%m}, "
            f"USA {next_session(last, 'US'):%d.%m} (dane z zamknięcia {last:%d.%m})"]
@@ -140,7 +146,7 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
             continue
         out.append(f"Strategia {NAMES.get(strategy, strategy)} (mistrz {champ['id']}):")
         out += variant_block(champ, results[champ["id"]], md, risk, with_signals=True, news_fn=news_fn,
-                             names=names, earnings_fn=earnings_fn)
+                             names=names, earnings_fn=earnings_fn, quality_fn=quality_fn)
         out.append("")
     if extra_lines:
         out += extra_lines

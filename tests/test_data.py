@@ -80,3 +80,18 @@ def test_frozen_price_detected():
     df.loc[last, "Low"] = 31.97
     p = pinned(df)
     assert bool(p.iloc[-1]) and not p.iloc[:300].any()
+
+
+def test_incomplete_newest_day_is_held_back(monkeypatch):
+    raw = {}
+    for i, inst in enumerate(data.instruments()):
+        df = make_series(400, i + 1)
+        df.index = pd.bdate_range(end="2026-11-11", periods=400)
+        if inst.kind == "stock" and inst.market == "US" and i % 4 != 0:
+            df = df.iloc[:-1]  # większość spółek z USA nie ma jeszcze 11.11
+        raw[inst.key] = df
+    md = data.load_market_data(raw)
+    us = [k for k, m in md.market_of.items() if m == "US"]
+    assert all(md.prices[k].index[-1] == pd.Timestamp("2026-11-10") for k in us)
+    gpw = [k for k, m in md.market_of.items() if m == "GPW"]
+    assert all(md.prices[k].index[-1] == pd.Timestamp("2026-11-11") for k in gpw)

@@ -316,6 +316,22 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
         if inst.kind == "stock" and df is not None and len(df) >= min_rows:
             prices[inst.key] = df
             market_of[inst.key] = inst.market
+    # Yahoo publikuje notowania części spółek z opóźnieniem. Jeśli najnowszy dzień ma mniej
+    # niż połowa spółek danego rynku, traktujemy go jako niekompletny i czekamy (inaczej ten dzień
+    # zostałby w zamrożonym portfelu pominięty na zawsze).
+    for market in {i.market for i in insts if i.kind == "stock"}:
+        syms = [k for k in prices if market_of[k] == market]
+        if not syms:
+            continue
+        newest = max(prices[k].index[-1] for k in syms)
+        have = sum(1 for k in syms if prices[k].index[-1] == newest)
+        if have < 0.5 * len(syms):
+            log.warning("%s: dzień %s niekompletny (%d/%d spółek) – pomijam do następnego uruchomienia",
+                        market, newest.date(), have, len(syms))
+            for k in syms:
+                prices[k] = prices[k][prices[k].index < newest]
+            if raw.get(f"INDEX_{market}") is not None:
+                raw[f"INDEX_{market}"] = raw[f"INDEX_{market}"][raw[f"INDEX_{market}"].index < newest]
     for market in {i.market for i in insts if i.kind == "stock"}:
         idx = raw.get(f"INDEX_{market}")
         if idx is None or len(idx) < min_rows:

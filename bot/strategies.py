@@ -133,6 +133,7 @@ STRATEGIES: dict[str, Strategy] = {
             "market_filter": Param(False, choices=[False, True]),
             "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
             "vix_level": Param(25, 15, 35, 5),
+            "meta_filter": Param(False, choices=[False, True], tunable=False),
         },
     ),
     "B_breakout": Breakout52w(
@@ -150,6 +151,7 @@ STRATEGIES: dict[str, Strategy] = {
             "market_filter": Param(True, choices=[True, False]),
             "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
             "vix_level": Param(25, 15, 35, 5),
+            "meta_filter": Param(False, choices=[False, True], tunable=False),
         },
     ),
 }

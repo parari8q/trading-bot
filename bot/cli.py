@@ -64,7 +64,16 @@ def cmd_daily(args):
         logging.exception("Prawie sygnały: %s", e)
         extra = []
     online = not args.no_fetch
-    msg = report.daily_message(md, reg, results, risk, extra_lines=extra,
+    from . import meta
+
+    def quality(strategy, symbol):
+        champ = V.champion(reg, strategy)
+        try:
+            return meta.score_signal(md, strategy, V.full_params(champ), costs, symbol)
+        except Exception:  # noqa: BLE001
+            return None
+
+    msg = report.daily_message(md, reg, results, risk, extra_lines=extra, quality_fn=quality,
                                news_fn=news.headlines if online else None,
                                earnings_fn=news.earnings_warning if online else None,
                                data_issues=data.health(md))
@@ -83,6 +92,20 @@ def cmd_daily(args):
 def cmd_weekly(args):
     md, reg = _prepare(not args.no_fetch)
     risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
+    from . import meta
+
+    model_lines = []
+    for strategy in STRATEGIES:  # douczenie modeli jakości sygnałów na zakończonych transakcjach
+        champ = V.champion(reg, strategy)
+        if champ is None:
+            continue
+        try:
+            m = meta.retrain(md, strategy, V.full_params(champ), costs)
+            if m:
+                model_lines.append(f"Model jakości sygnałów {strategy}: douczony na {m['n_train']} zakończonych sygnałach "
+                                   f"(zyskownych {m['win_rate_train']:.0%}).")
+        except Exception as e:  # noqa: BLE001
+            logging.exception("Douczanie modelu %s: %s", strategy, e)
     for v in V.active(reg):
         portfolio.advance(md, v, risk, costs)  # najpierw dopisz ostatnie sesje do dzienników
     reg, changes = optimizer.weekly(md, reg, today=date.today().isoformat())
@@ -104,7 +127,7 @@ def cmd_weekly(args):
     except Exception as e:  # noqa: BLE001
         logging.exception("Kalibracja: %s", e)
         calib = []
-    text = report.weekly_report(md, reg, paper, hist, changes, risk, extra_lines=calib)
+    text = report.weekly_report(md, reg, paper, hist, changes, risk, extra_lines=model_lines + calib)
     V.pop_notifications()  # zmiany są już w raporcie tygodniowym
     print(text)
     if not args.no_send:

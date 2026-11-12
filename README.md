@@ -40,6 +40,14 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - **Prawie sygnały:** raport pokazuje do 3 spółek najbliższych spełnienia warunków (czego brakuje), szansę na sygnał w 5 sesji i wynik podobnych sygnałów z 12 lat historii (w tym samym rynku i stanie VIX). Każda prognoza trafia do `state/forecasts.csv`, a raport tygodniowy porównuje zapowiadane szanse z tym, co się wydarzyło (kalibracja). Tylko informacyjnie – nie trafiają do portfeli.
 - **Przy sygnałach kupna:** ostrzeżenie o zbliżających się wynikach kwartalnych (USA, 10 dni) i najnowsze nagłówki o spółce.
 
+## Model jakości sygnałów (pretendenci A4 i B4)
+Prosty model (regresja logistyczna, 7–8 cech: siła trendu, odległość od średniej 200, stan rynku,
+zmienność, VIX, wynik z 20 dni, głębokość spadku / wybicia) ocenia każdy sygnał na podstawie
+zakończonych sygnałów z przeszłości. Wersje A4 i B4 biorą tylko sygnały z lepszej połowy.
+Model uczy się wyłącznie na przeszłości (walk-forward, 45 dni odstępu) i jest douczany co tydzień.
+Przy sygnałach mistrzów raport pokazuje ocenę modelu („🧠 Model jakości”). Test walk-forward
+2019–2026: A1 +0,4% → +4,6%, B1 +22,5% → +66,7% – obiecujące, ale do potwierdzenia na niby.
+
 ## Samodoskonalenie
 - **Co tydzień (sobota, automatycznie):** optymalizator rozstrzyga pretendentów (awans po min. 30
   transakcjach na niby i ≥90% prawdopodobieństwa przewagi, albo emerytura) i generuje nowego
