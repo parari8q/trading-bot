@@ -13,6 +13,8 @@ Podstawy z badań (szczegóły w README):
 A) Odbicie względne – krótkoterminowe odbicia są najsilniejsze, gdy spadek mierzy się
    względem rynku (Blitz i in. 2013) i dotyczą dużych, płynnych spółek (de Groot i in.).
    Przy odbiciach ciasne stopy szkodzą (Kaminski i Lo 2014) – szeroki stop + limit czasu.
+C) Powrót nad średnią 20 (pomysł ze skanera repo day-trader-skill, test 12.11.2026): tylko z filtrami
+   trendu i rynku; na GPW 8 lat +156% (t=3,2), na USA strata, wrażliwa na długość średniej – eksperymentalna.
 B) Wybicie – bliskość 52-tygodniowego szczytu (George i Hwang 2004) i relacja średnich
    21/200 (Avramov i in. 2021) przewidują dalsze wzrosty; przy momentum stopy kroczące
    mają sens (Kaminski i Lo 2014), a filtr rynku chroni przed krachami momentum
@@ -117,6 +119,22 @@ class Breakout52w(Strategy):
         return out
 
 
+class ReclaimMA(Strategy):
+    def prepare(self, df, index_df, p):
+        c = df["Close"]
+        out = pd.DataFrame(index=df.index)
+        n = int(p["ma_len"])
+        ma = ind.sma(c, n)
+        entry = (c.shift(1) < ma.shift(1)) & (c > ma) & (c > ind.sma(c, 200))
+        if p["market_filter"]:
+            entry &= _market_ok(index_df, df.index)
+        out["entry"] = entry.fillna(False)
+        out["exit"] = False
+        out["score"] = ind.mad_ratio(c)
+        out["atr"] = ind.atr(df)
+        return out
+
+
 STRATEGIES: dict[str, Strategy] = {
     "A_reversal": RelativeReversal(
         name="A_reversal",
@@ -152,6 +170,22 @@ STRATEGIES: dict[str, Strategy] = {
             "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
             "vix_level": Param(25, 15, 35, 5),
             "meta_filter": Param(False, choices=[False, True], tunable=False),
+        },
+    ),
+    "C_reclaim": ReclaimMA(
+        name="C_reclaim",
+        description="Powrót kursu nad średnią 20-dniową w trendzie wzrostowym (eksperymentalna)",
+        stop_type="trailing",
+        space={
+            "markets": Param(["GPW"], choices=[["GPW"], ["GPW", "US"]]),
+            "ma_len": Param(20, 10, 50, 5),
+            "stop_atr": Param(2.5, 1.5, 4.0, 0.5),
+            "trail_atr": Param(3.0, 2.0, 5.0, 0.5),
+            "max_days": Param(20, 10, 30, 5),
+            "market_filter": Param(True, choices=[True, False]),
+            "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
+            "vix_level": Param(25, 15, 35, 5),
+            "meta_filter": Param(False, choices=[False], tunable=False),
         },
     ),
 }

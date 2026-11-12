@@ -46,6 +46,9 @@ Te zasady obowiązują w każdej sesji.
 - Model jakości sygnałów (meta-labeling, López de Prado): `bot/meta.py`, wersje z `meta_filter: true` (A4, B4).
   Walk-forward, douczany co tydzień w `state/models/` (nie edytuj ręcznie – to część decyzji na niby).
   Test 12.11.2026: A1 +0,4% → +4,6%, B1 +22,5% → +66,7% (2019–2026), bootstrap 82–84% – nierozstrzygające.
+- C (eksperymentalna, `experimental: true`): powrót nad średnią 20 z filtrami trendu i rynku, tylko GPW
+  (z repo day-trader-skill). Test 8 lat GPW +156% (t=3,2), USA strata, MA15 −17% – wrażliwa na parametry.
+  Jej sygnały nie trafiają do raportu, dopóki właściciel nie zdecyduje inaczej na podstawie wyników na niby.
 - Ostrożnie z wynikami historycznymi: data snooping (Park i Irwin 2007), przeuczenie (Bailey i in.).
 
 ## Pomysły na później (nie wdrażać bez zgody właściciela)

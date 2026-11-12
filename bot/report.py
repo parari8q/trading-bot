@@ -12,7 +12,7 @@ from .metrics import summary
 from .strategies import STRATEGIES
 
 REPORTS = ROOT / "reports"
-NAMES = {"A_reversal": "A – odbicie", "B_breakout": "B – wybicie"}
+NAMES = {"A_reversal": "A – odbicie", "B_breakout": "B – wybicie", "C_reclaim": "C – powrót nad średnią"}
 
 
 def _fmt_price(x: float, market: str) -> str:
@@ -140,10 +140,8 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
         out.append(mood)
     out.append("")
     names = load_config("universe.yaml").get("names", {}) if news_fn is not None else {}
-    for strategy in STRATEGIES:
-        champ = V.champion(reg, strategy)
-        if champ is None:
-            continue
+    for champ in V.signal_champions(reg):
+        strategy = champ["strategy"]
         out.append(f"Strategia {NAMES.get(strategy, strategy)} (mistrz {champ['id']}):")
         out += variant_block(champ, results[champ["id"]], md, risk, with_signals=True, news_fn=news_fn,
                              names=names, earnings_fn=earnings_fn, quality_fn=quality_fn)
@@ -159,9 +157,10 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
     for v in V.active(reg):
         res = results[v["id"]]
         s = summary(res.trades, res.equity, risk["start_capital_pln"])
-        tag = "👑" if v["role"] == "champion" else "🥊"
+        tag = "🧪" if V.is_experimental(v) else "👑" if v["role"] == "champion" else "🥊"
         out.append(f"  {tag} {v['id']} ({v['strategy'][0]}): {s.get('final_equity', risk['start_capital_pln']):.0f} zł "
                    f"({s.get('return_pct', 0):+.1f}%), transakcji: {s['trades']}, od {v['paper_start']}")
+    out.append("  👑 mistrz (jego sygnały są wyżej) · 🥊 pretendent · 🧪 eksperymentalna (gra tylko na niby)")
     out.append("")
     out.append("To sygnały z reguł, nie porada inwestycyjna. Limit = cena zamknięcia z ostatniej sesji.")
     out.append("W nawiasie symbol w XTB (spółki z GPW bez końcówki .WA).")
@@ -206,7 +205,7 @@ def weekly_report(md: MarketData, reg: dict, paper: dict[str, Result], hist: dic
     for v in V.active(reg):
         s = summary(paper[v["id"]].trades, paper[v["id"]].equity, risk["start_capital_pln"])
         h = hist.get(v["id"], {})
-        tag = "👑" if v["role"] == "champion" else "🥊"
+        tag = "🧪" if V.is_experimental(v) else "👑" if v["role"] == "champion" else "🥊"
         out.append(f"  {tag} {v['id']} {v['strategy']}: {s.get('return_pct', 0):+.1f}% ({s['trades']} tr.) | "
                    f"{h.get('return_pct', 0):+.1f}% (po podatku {h.get('return_after_tax_pct', 0):+.1f}%), "
                    f"{h.get('trades', 0)} tr., śr. R {h.get('avg_r', 0)}, maks. spadek {h.get('max_drawdown_pct', 0)}%")

@@ -46,8 +46,11 @@ def test_weekly_runs_and_logs(md, tmp_state, monkeypatch):
                min_fold_wins=1, backtest_years=4)
     monkeypatch.setattr(optimizer, "load_config", lambda name: cfg if name == "optimizer.yaml" else load_config(name))
     reg, msgs = optimizer.weekly(md, copy.deepcopy(tmp_state), today="2019-12-30")
-    roles = [v["role"] for v in reg["variants"]]
-    assert roles.count("champion") == 2  # zawsze dokładnie jeden mistrz na strategię
+    from bot.strategies import STRATEGIES
+
+    for st in STRATEGIES:  # zawsze dokładnie jeden mistrz na strategię
+        champs = [v for v in reg["variants"] if v["strategy"] == st and v["role"] == "champion"]
+        assert len(champs) == 1
     assert len(V.challengers(reg, "A_reversal")) <= cfg["max_challengers_per_strategy"]
     log = V.CHANGELOG.read_text() if V.CHANGELOG.exists() else ""
     for m in msgs:

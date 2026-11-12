@@ -17,6 +17,8 @@ i podmienia mistrza dopiero wtedy, gdy pretendent wyraźnie wygrywa na transakcj
 | Stop | szeroki, 3×ATR | początkowy 2,5×ATR, potem kroczący |
 | Filtr rynku | testowany (wersja A2) | włączony (indeks nad średnią 200) |
 
+**C – powrót nad średnią 20 (eksperymentalna, 🧪):** kurs wraca nad średnią 20-dniową, spółka nad średnią 200, rynek nad średnią 200; tylko GPW; stop kroczący, max 20 sesji. Pomysł ze skanera repo `Jakeschincariol/day-trader-skill`, w teście 8 lat na GPW +156% (t=3,2), ale wrażliwa na długość średniej i traci na USA – dlatego gra tylko na niby, a jej sygnałów nie ma w raporcie.
+
 Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższą relacją średnich 21/200.
 
 ## Zasady ryzyka (zablokowane, `config/risk.yaml`)

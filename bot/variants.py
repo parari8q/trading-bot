@@ -77,3 +77,17 @@ def pop_notifications() -> list[str]:
     notes = json.loads(PENDING_NOTES.read_text(encoding="utf-8") or "[]")
     PENDING_NOTES.write_text("[]", encoding="utf-8")
     return notes
+
+
+def is_experimental(v: dict | None) -> bool:
+    return bool(v and v.get("experimental"))
+
+
+def signal_champions(reg: dict) -> list[dict]:
+    """Mistrzowie, których sygnały trafiają do raportu (bez strategii eksperymentalnych)."""
+    out = []
+    for st in STRATEGIES:
+        c = champion(reg, st)
+        if c is not None and not is_experimental(c):
+            out.append(c)
+    return out

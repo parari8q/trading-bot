@@ -52,7 +52,7 @@ def cmd_daily(args):
 
     from . import scenarios
 
-    champs = [V.champion(reg, st) for st in STRATEGIES if V.champion(reg, st)]
+    champs = [c for c in V.signal_champions(reg) if c["strategy"] in ("A_reversal", "B_breakout")]
     busy = {s.symbol for c in champs for s in results[c["id"]].pending_entries} | \
            {p.symbol for c in champs for p in results[c["id"]].positions}
     try:
@@ -95,7 +95,7 @@ def cmd_weekly(args):
     from . import meta
 
     model_lines = []
-    for strategy in STRATEGIES:  # douczenie modeli jakości sygnałów na zakończonych transakcjach
+    for strategy in ("A_reversal", "B_breakout"):  # douczenie modeli jakości sygnałów
         champ = V.champion(reg, strategy)
         if champ is None:
             continue
@@ -121,7 +121,7 @@ def cmd_weekly(args):
         hist[v["id"]] = s
     from . import scenarios
 
-    champs = [V.champion(reg, st) for st in STRATEGIES if V.champion(reg, st)]
+    champs = [c for c in V.signal_champions(reg) if c["strategy"] in ("A_reversal", "B_breakout")]
     try:
         calib = scenarios.calibration(md, champs, costs)
     except Exception as e:  # noqa: BLE001

@@ -159,10 +159,31 @@
       "paper_start": "auto",
       "origin": "model jakości sygnałów (meta-labeling); test walk-forward 2019–2026: +66,7% vs +22,5%",
       "changes": "meta_filter: False → True"
+    },
+    {
+      "id": "C1",
+      "strategy": "C_reclaim",
+      "params": {
+        "markets": [
+          "GPW"
+        ],
+        "ma_len": 20,
+        "stop_atr": 2.5,
+        "trail_atr": 3.0,
+        "max_days": 20,
+        "market_filter": true
+      },
+      "role": "champion",
+      "experimental": true,
+      "created": "2026-11-12",
+      "paper_start": "auto",
+      "origin": "repo day-trader-skill (skaner: reclaim_ma20) + nasze filtry trendu i rynku; test 8 lat GPW +156% (t=3,2), wrażliwa na długość średniej",
+      "changes": "-"
     }
   ],
   "next_id": {
     "A": 5,
-    "B": 5
+    "B": 5,
+    "C": 2
   }
 }
