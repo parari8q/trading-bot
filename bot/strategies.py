@@ -59,6 +59,14 @@ class Strategy:
         raise NotImplementedError
 
 
+def in_universe(md, symbol: str, p: dict) -> bool:
+    """Czy spółka należy do zestawu danej wersji strategii (rynek + ewentualnie mWIG40)."""
+    if md.market_of.get(symbol) not in set(p.get("markets", ["GPW", "US"])):
+        return False
+    seg = getattr(md, "segment_of", {}).get(symbol)
+    return seg != "mWIG40" or bool(p.get("include_mwig40"))
+
+
 def vix_ok(vix: pd.Series | None, dates: pd.Index, p: dict) -> pd.Series:
     """Filtr nerwowości rynku na podstawie VIX z dnia sygnału.
 
@@ -152,6 +160,7 @@ STRATEGIES: dict[str, Strategy] = {
             "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
             "vix_level": Param(25, 15, 35, 5),
             "meta_filter": Param(False, choices=[False, True], tunable=False),
+            "include_mwig40": Param(False, choices=[False, True], tunable=False),
         },
     ),
     "B_breakout": Breakout52w(
@@ -170,6 +179,7 @@ STRATEGIES: dict[str, Strategy] = {
             "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
             "vix_level": Param(25, 15, 35, 5),
             "meta_filter": Param(False, choices=[False, True], tunable=False),
+            "include_mwig40": Param(False, choices=[False, True], tunable=False),
         },
     ),
     "C_reclaim": ReclaimMA(
@@ -186,6 +196,7 @@ STRATEGIES: dict[str, Strategy] = {
             "vix_mode": Param("off", choices=["off", "calm_only", "stress_only"]),
             "vix_level": Param(25, 15, 35, 5),
             "meta_filter": Param(False, choices=[False], tunable=False),
+            "include_mwig40": Param(False, choices=[False, True], tunable=False),
         },
     ),
 }

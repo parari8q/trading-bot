@@ -19,7 +19,7 @@ import pandas as pd
 
 from . import indicators as ind
 from .data import ROOT, MarketData, display_name
-from .strategies import STRATEGIES, _market_ok, vix_ok
+from .strategies import STRATEGIES, _market_ok, in_universe, vix_ok
 
 FORECASTS = ROOT / "state" / "forecasts.csv"
 HORIZON = 5          # sesji na pojawienie się sygnału
@@ -32,7 +32,7 @@ def _features(md: MarketData, strategy: str, p: dict) -> dict[str, pd.DataFrame]
     out = {}
     for sym, df in md.prices.items():
         m = md.market_of[sym]
-        if m not in p["markets"] or m not in md.index:
+        if not in_universe(md, sym, p) or m not in md.index:
             continue
         f = s.prepare(df, md.index[m], p)
         frozen = ind.pinned(df)

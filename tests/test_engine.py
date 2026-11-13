@@ -105,3 +105,15 @@ def test_limit_order_fills_at_open_if_lower(risk, costs):
     res = Simulator(md, s, s.params({"z_entry": 1.0}), dict(risk, start_capital_pln=5000), dict(costs, entry_order="limit")).run(dates[200])
     pos = [p for p in res.positions if p.entry_date == dates[-1]]
     assert pos and abs(pos[0].entry_price - 91.0 * (1 + costs["slippage_pct"]["GPW"])) < 1e-9
+
+
+def test_mwig40_only_for_versions_that_include_it(md, risk, costs):
+    from bot.data import MarketData
+    seg = {k: ("mWIG40" if k in ("G6.WA", "G7.WA") else ("WIG20" if m == "GPW" else "US")) for k, m in md.market_of.items()}
+    md2 = MarketData(md.prices, md.market_of, md.index, md.usdpln, md.vix, seg)
+    s = STRATEGIES["B_breakout"]
+    without = Simulator(md2, s, s.params(), risk, costs)
+    with_ = Simulator(md2, s, s.params({"include_mwig40": True}), risk, costs)
+    assert "G6.WA" not in without.features and "G6.WA" in with_.features
+    assert with_._slip("G6.WA", "GPW") == costs["slippage_pct_segment"]["mWIG40"]
+    assert without._slip("G0.WA", "GPW") == costs["slippage_pct"]["GPW"]

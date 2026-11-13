@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import io
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pandas as pd
@@ -29,6 +29,7 @@ class Instrument:
     yahoo: list[str]
     stooq: str | None
     kind: str           # "stock", "index", "fx"
+    segment: str | None = None   # "WIG20", "mWIG40", "US"
 
 
 def load_config(name: str) -> dict:
@@ -64,8 +65,11 @@ def instruments(universe: dict | None = None) -> list[Instrument]:
     for market, m in universe["markets"].items():
         idx = m["index"]
         out.append(Instrument(f"INDEX_{market}", market, list(idx["yahoo"]), idx.get("stooq"), "index"))
+        main_seg = "WIG20" if market == "GPW" else market
         for t in m["stocks"]:
-            out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock"))
+            out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock", main_seg))
+        for t in m.get("stocks_mwig40", []) or []:
+            out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock", "mWIG40"))
     fx = universe["fx"]["USDPLN"]
     out.append(Instrument("USDPLN", "FX", list(fx["yahoo"]), fx.get("stooq"), "fx"))
     if "vix" in universe:
@@ -269,6 +273,7 @@ class MarketData:
     index: dict[str, pd.DataFrame]       # market -> notowania indeksu
     usdpln: pd.Series                    # kurs USD/PLN (Close)
     vix: pd.Series | None = None         # indeks strachu VIX (Close)
+    segment_of: dict[str, str] = field(default_factory=dict)  # symbol -> "WIG20"/"mWIG40"/"US"
 
     @property
     def last_date(self) -> pd.Timestamp:
@@ -310,24 +315,26 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
             df = read_cached(inst.key)
             if df is not None:
                 raw[inst.key] = df
-    prices, market_of, index = {}, {}, {}
+    prices, market_of, index, segment_of = {}, {}, {}, {}
     for inst in insts:
         df = raw.get(inst.key)
         if inst.kind == "stock" and df is not None and len(df) >= min_rows:
             prices[inst.key] = df
             market_of[inst.key] = inst.market
+            segment_of[inst.key] = inst.segment or inst.market
     # Yahoo publikuje notowania części spółek z opóźnieniem. Jeśli najnowszy dzień ma mniej
     # niż połowa spółek danego rynku, traktujemy go jako niekompletny i czekamy (inaczej ten dzień
     # zostałby w zamrożonym portfelu pominięty na zawsze).
     for market in {i.market for i in insts if i.kind == "stock"}:
         syms = [k for k in prices if market_of[k] == market]
+        core = [k for k in syms if segment_of.get(k) != "mWIG40"] or syms
         if not syms:
             continue
-        newest = max(prices[k].index[-1] for k in syms)
-        have = sum(1 for k in syms if prices[k].index[-1] == newest)
-        if have < 0.5 * len(syms):
+        newest = max(prices[k].index[-1] for k in core)
+        have = sum(1 for k in core if prices[k].index[-1] == newest)
+        if have < 0.5 * len(core):
             log.warning("%s: dzień %s niekompletny (%d/%d spółek) – pomijam do następnego uruchomienia",
-                        market, newest.date(), have, len(syms))
+                        market, newest.date(), have, len(core))
             for k in syms:
                 prices[k] = prices[k][prices[k].index < newest]
             if raw.get(f"INDEX_{market}") is not None:
@@ -335,12 +342,13 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
     for market in {i.market for i in insts if i.kind == "stock"}:
         idx = raw.get(f"INDEX_{market}")
         if idx is None or len(idx) < min_rows:
-            members = {k: v for k, v in prices.items() if market_of[k] == market}
+            members = {k: v for k, v in prices.items() if market_of[k] == market and segment_of.get(k) != "mWIG40"}
             if members:
                 log.warning("Indeks %s niedostępny – używam indeksu syntetycznego", market)
                 idx = synthetic_index(members)
         if idx is not None:
-            idx = _splice_index(idx, {k: v for k, v in prices.items() if market_of[k] == market})
+            idx = _splice_index(idx, {k: v for k, v in prices.items()
+                                      if market_of[k] == market and segment_of.get(k) != "mWIG40"})
             index[market] = idx
     fx = raw.get("USDPLN")
     if fx is None or fx.empty:
@@ -353,7 +361,7 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
     vix = vix_df["Close"] if vix_df is not None and len(vix_df) >= min_rows else None
     if vix is None:
         log.warning("Brak danych VIX – filtr nerwowości rynku będzie przepuszczał wszystkie sygnały")
-    return MarketData(prices, market_of, index, usdpln, vix)
+    return MarketData(prices, market_of, index, usdpln, vix, segment_of)
 
 
 def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:

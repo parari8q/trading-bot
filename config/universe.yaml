@@ -31,6 +31,45 @@ markets:
       - KTY.WA   # Kęty
       - ZAB.WA   # Żabka
       - TPE.WA   # Tauron
+    # mWIG40 – średnie spółki (używane tylko przez wersje z include_mwig40: true)
+    stocks_mwig40:
+      - ING.WA
+      - BHW.WA
+      - MIL.WA
+      - BNP.WA
+      - XTB.WA
+      - ACP.WA
+      - ENA.WA
+      - CAR.WA
+      - GPW.WA
+      - TEN.WA
+      - DVL.WA
+      - DOM.WA
+      - MUR.WA
+      - MRB.WA
+      - ASE.WA
+      - RBW.WA
+      - GPP.WA
+      - VRC.WA
+      - VOX.WA
+      - LBW.WA
+      - NWG.WA
+      - APR.WA
+      - TXT.WA
+      - SNT.WA
+      - ABE.WA
+      - ASB.WA
+      - CRI.WA
+      - CBF.WA
+      - BFT.WA
+      - MBR.WA
+      - NEU.WA
+      - EAT.WA
+      - ATT.WA
+      - JSW.WA
+      - PXM.WA
+      - WPL.WA
+      - PEP.WA
   US:
     currency: USD
     index:
@@ -88,6 +127,40 @@ names:
   KTY.WA: Grupa Kęty
   ZAB.WA: Żabka
   TPE.WA: Tauron
+  ING.WA: ING Bank Śląski
+  BHW.WA: Bank Handlowy
+  MIL.WA: Millennium
+  BNP.WA: BNP Paribas BP
+  ACP.WA: Asseco Poland
+  ENA.WA: Enea
+  CAR.WA: Inter Cars
+  TEN.WA: Ten Square Games
+  DVL.WA: Develia
+  DOM.WA: Dom Development
+  MUR.WA: Murapol
+  MRB.WA: Mirbud
+  ASE.WA: Asseco SEE
+  RBW.WA: Rainbow Tours
+  GPP.WA: Grupa Pracuj
+  VRC.WA: Vercom
+  VOX.WA: Voxel
+  LBW.WA: Lubawa
+  NWG.WA: Newag
+  APR.WA: Auto Partner
+  TXT.WA: Text
+  SNT.WA: Synektik
+  ABE.WA: AB
+  ASB.WA: Asbis
+  CRI.WA: Creotech
+  CBF.WA: Cyber_Folks
+  BFT.WA: Benefit Systems
+  MBR.WA: Mo-Bruk
+  NEU.WA: Neuca
+  EAT.WA: AmRest
+  ATT.WA: Grupa Azoty
+  PXM.WA: Polimex Mostostal
+  WPL.WA: Wirtualna Polska
+  PEP.WA: Polenergia
   AAPL: Apple
   MSFT: Microsoft
   NVDA: Nvidia

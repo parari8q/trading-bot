@@ -42,6 +42,13 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - **Prawie sygnały:** raport pokazuje do 3 spółek najbliższych spełnienia warunków (czego brakuje), szansę na sygnał w 5 sesji i wynik podobnych sygnałów z 12 lat historii (w tym samym rynku i stanie VIX). Każda prognoza trafia do `state/forecasts.csv`, a raport tygodniowy porównuje zapowiadane szanse z tym, co się wydarzyło (kalibracja). Tylko informacyjnie – nie trafiają do portfeli.
 - **Przy sygnałach kupna:** ostrzeżenie o zbliżających się wynikach kwartalnych (USA, 10 dni) i najnowsze nagłówki o spółce.
 
+## Większa baza spółek (pretendent B5)
+Wersje z `include_mwig40: true` widzą oprócz WIG20 także ok. 37 spółek z mWIG40 (z wyższym poślizgiem 0,3%
+na szersze spready). Pomysł z przeglądu podobnych projektów (listopad 2026): więcej spółek = więcej okazji.
+Test 8 lat: B1 +25% → B5 +168% (t=2,92), na plus we wszystkich okresach i przy poślizgu 0,5%. Dla strategii A
+efekt nie był odporny na koszty, więc A zostaje na WIG20. Uwaga: efekt przetrwania (dzisiejszy skład indeksu)
+jest dla średnich spółek silniejszy, więc wynik historyczny jest raczej zawyżony – rozstrzygnie gra na niby.
+
 ## Model jakości sygnałów (pretendenci A4 i B4)
 Prosty model (regresja logistyczna, 7–8 cech: siła trendu, odległość od średniej 200, stan rynku,
 zmienność, VIX, wynik z 20 dni, głębokość spadku / wybicia) ocenia każdy sygnał na podstawie

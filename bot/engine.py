@@ -16,7 +16,7 @@ import pandas as pd
 
 from .data import MarketData
 from .indicators import pinned
-from .strategies import Strategy, vix_ok
+from .strategies import Strategy, in_universe, vix_ok
 
 
 @dataclass
@@ -65,10 +65,9 @@ class Simulator:
     def __init__(self, md: MarketData, strategy: Strategy, params: dict, risk: dict, costs: dict):
         self.md, self.s, self.p, self.risk, self.costs = md, strategy, params, risk, costs
         self.features: dict[str, pd.DataFrame] = {}
-        markets = set(params.get("markets", ["GPW", "US"]))
         for sym, df in md.prices.items():
             m = md.market_of[sym]
-            if m not in markets or m not in md.index:
+            if not in_universe(md, sym, params) or m not in md.index:
                 continue
             f = strategy.prepare(df, md.index[m], params)
             f["entry"] = f["entry"] & vix_ok(md.vix, f.index, params) & ~pinned(df)
@@ -82,6 +81,10 @@ class Simulator:
                 k = mask.get(sym)
                 ok = k.reindex(f.index).fillna(False).astype(bool) if k is not None else False
                 f["entry"] = f["entry"] & ok
+
+    def _slip(self, symbol: str, market: str) -> float:
+        seg = getattr(self.md, "segment_of", {}).get(symbol)
+        return float(self.costs.get("slippage_pct_segment", {}).get(seg, self.costs["slippage_pct"][market]))
 
     def _fx(self, fx: pd.Series, d) -> float:
         return float(fx.loc[d])
@@ -126,7 +129,7 @@ class Simulator:
         def close_position(pos: Position, d, price: float, reason: str):
             nonlocal cash
             m = pos.market
-            slip = costs["slippage_pct"][m]
+            slip = self._slip(pos.symbol, m)
             fee = costs["fx_fee_pct"] if m == "US" else 0.0
             fxr = self._fx(fx, d) if m == "US" else 1.0
             gross = pos.shares * price * (1 - slip) * fxr
@@ -166,7 +169,7 @@ class Simulator:
                     continue
                 o, h, l, c = r[0], r[1], r[2], r[3]
                 m = sig.market
-                slip = costs["slippage_pct"][m]
+                slip = self._slip(sig.symbol, m)
                 fee = costs["fx_fee_pct"] if m == "US" else 0.0
                 fxr = self._fx(fx, d) if m == "US" else 1.0
                 if costs.get("entry_order", "market") == "limit":

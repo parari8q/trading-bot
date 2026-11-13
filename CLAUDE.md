@@ -49,9 +49,15 @@ Te zasady obowiązują w każdej sesji.
 - C (eksperymentalna, `experimental: true`): powrót nad średnią 20 z filtrami trendu i rynku, tylko GPW
   (z repo day-trader-skill). Test 8 lat GPW +156% (t=3,2), USA strata, MA15 −17% – wrażliwa na parametry.
   Jej sygnały nie trafiają do raportu, dopóki właściciel nie zdecyduje inaczej na podstawie wyników na niby.
+- Większa baza (B5, `include_mwig40: true`): WIG20 + mWIG40, poślizg 0,3% dla mWIG40 (`slippage_pct_segment`).
+  Test 13.11.2026: B1 +25% → +168% (8 lat, t=2,92), odporny na koszty i okresy; dla A nieodporny (przy 0,5% minus).
+  Przegląd projektów: Qlib (więcej cech dla modelu – brak spójnej poprawy, nie wdrożone), stonks (korekta do
+  średniej 50 – słabo), gpw-reports (skaner raportów ESPI – pomysł na później, gpw.pl niedostępne z sesji).
 - Ostrożnie z wynikami historycznymi: data snooping (Park i Irwin 2007), przeuczenie (Bailey i in.).
 
 ## Pomysły na później (nie wdrażać bez zgody właściciela)
+- **Raporty ESPI/EBI z gpw.pl** przy sygnałach (oficjalne komunikaty spółek, np. wezwania, zawieszenia) –
+  wzór: repo pawelkn/gpw-reports. Wymaga dostępu do www.gpw.pl (z GitHub Actions powinien działać).
 - **Strategia CFD (na niby):** np. trend na indeksach (WIG20, DAX, S&P 500) z możliwością shortu,
   z uczciwie liczonymi swapami i spreadami, jako pretendent. Właściciel chce wrócić do tematu,
   gdy obecne strategie zbiorą 2–3 miesiące wyników na niby (ok. luty 2027) – wtedy w podsumowaniu

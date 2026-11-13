@@ -5,6 +5,9 @@ commission_pct: 0.0
 slippage_pct:
   GPW: 0.0015
   US: 0.0005
+# Wyższy poślizg dla średnich spółek (mWIG40 – szersze spready).
+slippage_pct_segment:
+  mWIG40: 0.003
 # Przewalutowanie PLN<->USD przy każdej transakcji na akcjach z USA.
 fx_fee_pct: 0.005
 # Sposób wejścia – tak jak w wiadomości na Telegramie:

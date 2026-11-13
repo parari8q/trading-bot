@@ -179,11 +179,34 @@
       "paper_start": "2026-11-11",
       "origin": "repo day-trader-skill (skaner: reclaim_ma20) + nasze filtry trendu i rynku; test 8 lat GPW +156% (t=3,2), wrażliwa na długość średniej",
       "changes": "-"
+    },
+    {
+      "id": "B5",
+      "strategy": "B_breakout",
+      "params": {
+        "markets": [
+          "GPW",
+          "US"
+        ],
+        "lookback": 252,
+        "vol_mult": 1.5,
+        "mad_min": 1.05,
+        "stop_atr": 2.5,
+        "trail_atr": 3.0,
+        "max_days": 20,
+        "market_filter": true,
+        "include_mwig40": true
+      },
+      "role": "challenger",
+      "created": "2026-11-13",
+      "paper_start": "auto",
+      "origin": "większa baza spółek: WIG20 + mWIG40 (poślizg 0,3% dla mWIG40); test 8 lat +168% vs +25% (t=2,92), na plus w 2015–18, 2019–22, 2023–26 i przy poślizgu 0,5%",
+      "changes": "include_mwig40: False → True"
     }
   ],
   "next_id": {
     "A": 5,
-    "B": 5,
+    "B": 6,
     "C": 2
   }
 }
