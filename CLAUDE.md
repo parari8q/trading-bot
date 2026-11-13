@@ -53,6 +53,11 @@ Te zasady obowiązują w każdej sesji.
   Test 13.11.2026: B1 +25% → +168% (8 lat, t=2,92), odporny na koszty i okresy; dla A nieodporny (przy 0,5% minus).
   Przegląd projektów: Qlib (więcej cech dla modelu – brak spójnej poprawy, nie wdrożone), stonks (korekta do
   średniej 50 – słabo), gpw-reports (skaner raportów ESPI – pomysł na później, gpw.pl niedostępne z sesji).
+- Przegląd najpopularniejszych projektów (13.11.2026, wg gwiazdek GitHub): freqtrade (57k) – zabezpieczenia
+  (cooldown, StoplossGuard, MaxDrawdown) przetestowane, brak spójnej poprawy, w silniku jako wyłączone opcje
+  (`cooldown_days`, `sl_guard_*`, `dd_max`); ich „lookahead-analysis” → `tests/test_lookahead.py` (każda nowa
+  strategia musi go przejść). Qlib (50k), daily_stock_analysis (71k, decyzje LLM – nie da się zweryfikować
+  na historii), ML4T Jansena (22k – walk-forward z odstępem już stosujemy w modelu jakości).
 - Ostrożnie z wynikami historycznymi: data snooping (Park i Irwin 2007), przeuczenie (Bailey i in.).
 
 ## Pomysły na później (nie wdrażać bez zgody właściciela)

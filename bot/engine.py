@@ -125,6 +125,17 @@ class Simulator:
         candidates_last: list[Signal] = []
         max_pos = int(risk["max_positions"])
         trailing = self.s.stop_type == "trailing"
+        # Zabezpieczenia (wzorowane na freqtrade „Protections”; domyślnie wyłączone):
+        cooldown = int(p.get("cooldown_days", 0) or 0)          # przerwa na spółce po wyjściu
+        g_k = int(p.get("sl_guard_trades", 0) or 0)             # tyle stopów w oknie...
+        g_look = int(p.get("sl_guard_lookback", 24) or 24)      # ...dni (kalendarzowych)
+        g_pause = int(p.get("sl_guard_pause", 4) or 4)          # -> przerwa w nowych wejściach (dni)
+        dd_max = float(p.get("dd_max", 0) or 0)                 # spadek kapitału od szczytu...
+        dd_pause = int(p.get("dd_pause", 12) or 12)             # -> przerwa (dni)
+        last_exit: dict[str, pd.Timestamp] = {}
+        stop_dates: list[pd.Timestamp] = []
+        pause_until: pd.Timestamp | None = None
+        peak = equity_now
 
         def close_position(pos: Position, d, price: float, reason: str):
             nonlocal cash
@@ -136,6 +147,9 @@ class Simulator:
             proceeds = gross * (1 - fee) * (1 - costs["commission_pct"])
             cash += proceeds
             pnl = proceeds - pos.cost_pln
+            last_exit[pos.symbol] = d
+            if reason == "stop":
+                stop_dates.append(d)
             trades.append({
                 "symbol": pos.symbol, "market": m, "entry_date": pos.entry_date, "entry_price": pos.entry_price,
                 "exit_date": d, "exit_price": price, "shares": pos.shares, "pnl_pln": pnl,
@@ -233,6 +247,13 @@ class Simulator:
                 mtm += pos.shares * pos.last_close * fxr
             equity_now = cash + mtm
             equity_curve.append((d, equity_now))
+            peak = max(peak, equity_now)
+            if g_k and len([x for x in stop_dates if (d - x).days <= g_look]) >= g_k:
+                pause_until = max(pause_until or d, d + pd.Timedelta(days=g_pause))
+                stop_dates.clear()
+            if dd_max and equity_now < peak * (1 - dd_max):
+                pause_until = max(pause_until or d, d + pd.Timedelta(days=dd_pause))
+                peak = equity_now  # po przerwie liczymy spadek od nowa
 
             # 5) Nowe sygnały wejścia
             cands = []
@@ -240,6 +261,10 @@ class Simulator:
             for sym, rd in rows.items():
                 r = rd.get(d)
                 if r is None or not bool(r[4]) or sym in positions or sym in pend_syms:
+                    continue
+                if pause_until is not None and d < pause_until:
+                    continue
+                if cooldown and sym in last_exit and (d - last_exit[sym]).days < cooldown:
                     continue
                 c, score, a = r[3], r[6], r[7]
                 if not np.isfinite(a) or a <= 0:
