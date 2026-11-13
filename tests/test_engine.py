@@ -63,7 +63,8 @@ def test_gap_below_stop_fills_at_open(risk, costs):
 def test_us_trades_pay_fx_fee(md, risk, costs):
     s = STRATEGIES["B_breakout"]
     no_fee = dict(costs, fx_fee_pct=0.0)
-    a = Simulator(md, s, s.params({"markets": ["US"]}), risk, costs).run("2015-06-01")
+    fee = dict(costs, fx_fee_pct=0.005)   # rachunek w zł
+    a = Simulator(md, s, s.params({"markets": ["US"]}), risk, fee).run("2015-06-01")
     b = Simulator(md, s, s.params({"markets": ["US"]}), risk, no_fee).run("2015-06-01")
     if len(a.trades):
         assert a.equity.iloc[-1] < b.equity.iloc[-1]
@@ -117,3 +118,13 @@ def test_mwig40_only_for_versions_that_include_it(md, risk, costs):
     assert "G6.WA" not in without.features and "G6.WA" in with_.features
     assert with_._slip("G6.WA", "GPW") == costs["slippage_pct_segment"]["mWIG40"]
     assert without._slip("G0.WA", "GPW") == costs["slippage_pct"]["GPW"]
+
+
+def test_sp500_segment_only_when_enabled(md, risk, costs):
+    from bot.data import MarketData
+    seg = {k: ("SP500" if k == "U0" else v) for k, v in md.market_of.items()}
+    md2 = MarketData(md.prices, md.market_of, md.index, md.usdpln, md.vix, seg)
+    s = STRATEGIES["C_reclaim"]
+    off = Simulator(md2, s, s.params({"markets": ["GPW", "US"]}), risk, costs)
+    on = Simulator(md2, s, s.params({"markets": ["GPW", "US"], "include_sp500": True}), risk, costs)
+    assert "U0" not in off.features and "U0" in on.features

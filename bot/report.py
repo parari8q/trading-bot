@@ -74,22 +74,23 @@ def market_mood(md: MarketData) -> str | None:
     return f"🌡 Nastroje rynku (VIX): {v:.1f} – {mood} ({chg:+.0f}% w tydzień)"
 
 
-def fx_fee_pct() -> float:
+def fx_fee_pln_account() -> float:
+    """Opłata XTB za przewalutowanie przy rachunku w zł (do przypomnienia; symulacja zakłada rachunek w USD)."""
     try:
-        return float(load_config("costs.yaml").get("fx_fee_pct", 0.005))
+        return float(load_config("costs.yaml").get("fx_fee_pln_account", 0.005))
     except Exception:
         return 0.005
 
 
 def fx_reminder(value_pln: float, side: str = "buy", fee: float | None = None) -> str:
     """Przypomnienie o przewalutowaniu przy każdej transakcji na rynku USA."""
-    fee = fx_fee_pct() if fee is None else fee
+    fee = fx_fee_pln_account() if fee is None else fee
     cost = value_pln * fee
-    tip = "chyba że masz rachunek w USD w XTB (wymiana w eWallecie bez tej opłaty)"
     if side == "buy":
-        return (f"💱 PRZEWALUTOWANIE: rachunek w zł → XTB pobierze ok. {cost:.2f} zł ({fee:.1%}) przy kupnie "
-                f"i drugie tyle przy sprzedaży – razem ok. {2 * cost:.2f} zł; {tip}.")
-    return (f"💱 PRZEWALUTOWANIE: przy sprzedaży XTB pobierze ok. {cost:.2f} zł ({fee:.1%}) za wymianę $ → zł; {tip}.")
+        return (f"💱 PRZEWALUTOWANIE: kupuj z rachunku w USD (dolary wymień wcześniej w eWallecie XTB). "
+                f"Z rachunku w zł XTB pobierze ok. {cost:.2f} zł ({fee:.1%}) teraz i drugie tyle przy sprzedaży.")
+    return (f"💱 PRZEWALUTOWANIE: pieniądze ze sprzedaży zostają w $ na rachunku w USD – wymieniaj na zł w eWallecie. "
+            f"Z rachunku w zł XTB pobierze ok. {cost:.2f} zł ({fee:.1%}).")
 
 
 def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals: bool,

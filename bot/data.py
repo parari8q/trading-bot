@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent.parent
 PRICES_DIR = ROOT / "data" / "prices"
+EXTRA_SEGMENTS = {"mWIG40", "SP500"}   # poszerzona baza – nie liczy się do „rdzenia” (kontrola opóźnień, indeks zastępczy)
 COLUMNS = ["Open", "High", "Low", "Close", "Volume"]
 HISTORY_YEARS = 12
 
@@ -70,6 +71,8 @@ def instruments(universe: dict | None = None) -> list[Instrument]:
             out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock", main_seg))
         for t in m.get("stocks_mwig40", []) or []:
             out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock", "mWIG40"))
+        for t in m.get("stocks_sp500", []) or []:
+            out.append(Instrument(t, market, [t], stooq_symbol(t, market), "stock", "SP500"))
     fx = universe["fx"]["USDPLN"]
     out.append(Instrument("USDPLN", "FX", list(fx["yahoo"]), fx.get("stooq"), "fx"))
     if "vix" in universe:
@@ -327,7 +330,7 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
     # zostałby w zamrożonym portfelu pominięty na zawsze).
     for market in {i.market for i in insts if i.kind == "stock"}:
         syms = [k for k in prices if market_of[k] == market]
-        core = [k for k in syms if segment_of.get(k) != "mWIG40"] or syms
+        core = [k for k in syms if segment_of.get(k) not in EXTRA_SEGMENTS] or syms
         if not syms:
             continue
         newest = max(prices[k].index[-1] for k in core)
@@ -342,13 +345,13 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
     for market in {i.market for i in insts if i.kind == "stock"}:
         idx = raw.get(f"INDEX_{market}")
         if idx is None or len(idx) < min_rows:
-            members = {k: v for k, v in prices.items() if market_of[k] == market and segment_of.get(k) != "mWIG40"}
+            members = {k: v for k, v in prices.items() if market_of[k] == market and segment_of.get(k) not in EXTRA_SEGMENTS}
             if members:
                 log.warning("Indeks %s niedostępny – używam indeksu syntetycznego", market)
                 idx = synthetic_index(members)
         if idx is not None:
             idx = _splice_index(idx, {k: v for k, v in prices.items()
-                                      if market_of[k] == market and segment_of.get(k) != "mWIG40"})
+                                      if market_of[k] == market and segment_of.get(k) not in EXTRA_SEGMENTS})
             index[market] = idx
     fx = raw.get("USDPLN")
     if fx is None or fx.empty:
@@ -370,19 +373,21 @@ def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
     for market in sorted(set(md.market_of.values())):
         syms = [s for s, m in md.market_of.items() if m == market]
         last = max(md.prices[s].index[-1] for s in syms)
-        stale = [s for s in syms if md.prices[s].index[-1] < last]
+        stale = sorted(s for s in syms if md.prices[s].index[-1] < last)
         if stale:
-            issues.append(f"{market}: brak świeżych notowań dla {', '.join(display_name(x) for x in sorted(stale))} (pomijane dziś)")
+            shown = ", ".join(display_name(x) for x in stale[:8]) + (f" i {len(stale) - 8} innych" if len(stale) > 8 else "")
+            issues.append(f"{market}: brak świeżych notowań dla {shown} (pomijane dziś)")
         for s in syms:
             r = md.prices[s]["Close"].pct_change().iloc[-lookback:]
             big = r[r.abs() > jump]
             for d, x in big.items():
                 issues.append(f"{display_name(s)}: ruch {x:+.0%} w dniu {d:%d.%m} – sprawdź, czy to nie błąd danych")
     from .indicators import pinned
-    frozen = [s for s, df in md.prices.items() if len(df) > 60 and bool(pinned(df).iloc[-1])]
+    frozen = sorted(s for s, df in md.prices.items() if len(df) > 60 and bool(pinned(df).iloc[-1]))
     if frozen:
         issues.append("kurs zamrożony (prawdopodobnie wezwanie/przejęcie albo zawieszenie) – pomijane: "
-                      + ", ".join(display_name(x) for x in sorted(frozen)))
+                      + ", ".join(display_name(x) for x in frozen[:8])
+                      + (f" i {len(frozen) - 8} innych" if len(frozen) > 8 else ""))
     if md.vix is None:
         issues.append("brak danych VIX – filtr nerwowości nieaktywny")
     return issues

@@ -30,7 +30,7 @@ Gdy sygnałów jest więcej niż wolnych miejsc, wygrywają spółki z najwyższ
 - **Wejście jak w wiadomości:** zlecenie z limitem = zamknięcie z dnia sygnału, ważne jedną sesję. Realizacja po otwarciu, jeśli niższe; w trakcie sesji tylko, gdy cena zejdzie min. 0,3% poniżej limitu (samo dotknięcie nie gwarantuje realizacji); inaczej zlecenie wygasa.
 - **Wyjście:** sygnał/limit czasu – po cenie otwarcia; stop loss – po cenie stopu, a przy luce w dół po cenie otwarcia (zakładamy, że SL jest ustawiony w XTB).
 - **GPW tylko całe akcje**, USA – ułamki dozwolone.
-- **Koszty:** prowizja 0% (XTB), poślizg/spread 0,15% (GPW) / 0,05% (USA), przewalutowanie 0,5% w każdą stronę dla USA.
+- **Koszty:** prowizja 0% (XTB), poślizg/spread 0,15% (GPW) / 0,05% (USA), przewalutowanie: od 13.11.2026 symulacja zakłada rachunek w USD w XTB (dolary wymieniane raz w eWallecie, bez opłaty przy transakcji); przy każdym sygnale z USA wiadomość przypomina, ile kosztowałaby wymiana z rachunku w zł (0,5% w każdą stronę). Poślizg 0,1% dla reszty spółek S&P 500.
 - **Podatek:** raport tygodniowy pokazuje też wynik po 19% podatku (ostrożnie – bez rozliczania strat z lat poprzednich).
 - **Dane:** usuwane są „sztuczne” sesje w dni wolne GPW (Yahoo), indeks WIG20 (ETF od 2019) jest wcześniej uzupełniany indeksem liczonym ze spółek.
 - **Tylko zamknięte sesje:** świeca z bieżącego dnia jest odrzucana, dopóki sesja się nie skończy (Yahoo w trakcie sesji podaje niepełne dane).

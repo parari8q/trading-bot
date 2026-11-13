@@ -76,3 +76,4 @@ def test_us_trades_always_remind_about_fx(md, risk):
     assert text.count("PRZEWALUTOWANIE") == 2          # kupno USA + sprzedaż USA, nie GPW
     assert "eWallecie" in text and "USD" in text
     assert "0.5%" in report.fx_reminder(200, "buy", 0.005) and "1.00 zł" in report.fx_reminder(200, "buy", 0.005)
+    assert report.fx_fee_pln_account() == 0.005

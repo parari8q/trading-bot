@@ -60,11 +60,15 @@ class Strategy:
 
 
 def in_universe(md, symbol: str, p: dict) -> bool:
-    """Czy spółka należy do zestawu danej wersji strategii (rynek + ewentualnie mWIG40)."""
+    """Czy spółka należy do zestawu danej wersji strategii (rynek + ewentualnie mWIG40 / reszta S&P 500)."""
     if md.market_of.get(symbol) not in set(p.get("markets", ["GPW", "US"])):
         return False
     seg = getattr(md, "segment_of", {}).get(symbol)
-    return seg != "mWIG40" or bool(p.get("include_mwig40"))
+    if seg == "mWIG40":
+        return bool(p.get("include_mwig40"))
+    if seg == "SP500":
+        return bool(p.get("include_sp500"))
+    return True
 
 
 def vix_ok(vix: pd.Series | None, dates: pd.Index, p: dict) -> pd.Series:
@@ -161,6 +165,7 @@ STRATEGIES: dict[str, Strategy] = {
             "vix_level": Param(25, 15, 35, 5),
             "meta_filter": Param(False, choices=[False, True], tunable=False),
             "include_mwig40": Param(False, choices=[False, True], tunable=False),
+            "include_sp500": Param(False, choices=[False, True], tunable=False),
         },
     ),
     "B_breakout": Breakout52w(
@@ -180,6 +185,7 @@ STRATEGIES: dict[str, Strategy] = {
             "vix_level": Param(25, 15, 35, 5),
             "meta_filter": Param(False, choices=[False, True], tunable=False),
             "include_mwig40": Param(False, choices=[False, True], tunable=False),
+            "include_sp500": Param(False, choices=[False, True], tunable=False),
         },
     ),
     "C_reclaim": ReclaimMA(
@@ -197,6 +203,7 @@ STRATEGIES: dict[str, Strategy] = {
             "vix_level": Param(25, 15, 35, 5),
             "meta_filter": Param(False, choices=[False], tunable=False),
             "include_mwig40": Param(False, choices=[False, True], tunable=False),
+            "include_sp500": Param(False, choices=[False, True], tunable=False),
         },
     ),
 }
