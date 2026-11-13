@@ -74,6 +74,24 @@ def market_mood(md: MarketData) -> str | None:
     return f"🌡 Nastroje rynku (VIX): {v:.1f} – {mood} ({chg:+.0f}% w tydzień)"
 
 
+def fx_fee_pct() -> float:
+    try:
+        return float(load_config("costs.yaml").get("fx_fee_pct", 0.005))
+    except Exception:
+        return 0.005
+
+
+def fx_reminder(value_pln: float, side: str = "buy", fee: float | None = None) -> str:
+    """Przypomnienie o przewalutowaniu przy każdej transakcji na rynku USA."""
+    fee = fx_fee_pct() if fee is None else fee
+    cost = value_pln * fee
+    tip = "chyba że masz rachunek w USD w XTB (wymiana w eWallecie bez tej opłaty)"
+    if side == "buy":
+        return (f"💱 PRZEWALUTOWANIE: rachunek w zł → XTB pobierze ok. {cost:.2f} zł ({fee:.1%}) przy kupnie "
+                f"i drugie tyle przy sprzedaży – razem ok. {2 * cost:.2f} zł; {tip}.")
+    return (f"💱 PRZEWALUTOWANIE: przy sprzedaży XTB pobierze ok. {cost:.2f} zł ({fee:.1%}) za wymianę $ → zł; {tip}.")
+
+
 def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals: bool,
                   news_fn=None, names: dict | None = None, earnings_fn=None, quality_fn=None) -> list[str]:
     lines = []
@@ -88,6 +106,8 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
                 lines.append(f"  🟢 KUP {display_name(s.symbol)}: limit ok. {_fmt_price(s.close, s.market)}, "
                              f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), {qty}~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
                 lines.append(f"     {exit_plan(v, s.symbol, s.market, md)}")
+                if s.market == "US":
+                    lines.append(f"     {fx_reminder(value, 'buy')}")
                 if quality_fn is not None:
                     q = quality_fn(v["strategy"], s.symbol)
                     if q:
@@ -109,6 +129,9 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
             if p.pending_exit:
                 why = {"signal": "cel osiągnięty (odbicie)", "time": "limit czasu"}.get(p.pending_exit, p.pending_exit)
                 lines.append(f"  🔴 SPRZEDAJ {display_name(p.symbol)} na otwarciu – {why} (i anuluj SL w XTB)")
+                if p.market == "US":
+                    fx = float(md.usdpln.iloc[-1]) if md.usdpln is not None and len(md.usdpln) else 4.0
+                    lines.append(f"     {fx_reminder(p.shares * p.last_close * fx, 'sell')}")
         if not lines:
             lines.append("  Brak nowych sygnałów.")
     held = [p for p in res.positions if not p.pending_exit]

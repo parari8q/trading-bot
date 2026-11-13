@@ -59,3 +59,20 @@ def test_google_news_parsing(monkeypatch):
     monkeypatch.setattr(requests, "get", lambda *a, **k: R())
     out = news.headlines("PKN.WA", "GPW", "Orlen")
     assert len(out) == 1 and "Orlen podnosi prognozy (Bankier.pl)" in out[0]
+
+
+def test_us_trades_always_remind_about_fx(md, risk):
+    from bot.engine import Position, Result, Signal
+    last = md.usdpln.index[-1]
+    us, gpw = "U0", "G0.WA"
+    c_us = float(md.prices[us]["Close"].iloc[-1])
+    c_g = float(md.prices[gpw]["Close"].iloc[-1])
+    v = {"id": "B1", "strategy": "B_breakout", "params": {"markets": ["GPW", "US"]}, "role": "champion"}
+    sig = [Signal(us, "US", last, c_us, c_us * 0.9, 1.0, 1.0), Signal(gpw, "GPW", last, c_g, c_g * 0.9, 1.0, 1.0)]
+    pos = [Position(us, "US", 0.1, last, c_us, c_us * 0.9, c_us * 0.9, 100, 10, pending_exit="time", last_close=c_us)]
+    res = Result(pd.DataFrame(), pd.Series(dtype=float), pos, sig, cash=3000.0)
+    lines = report.variant_block(v, res, md, risk, with_signals=True)
+    text = "\n".join(lines)
+    assert text.count("PRZEWALUTOWANIE") == 2          # kupno USA + sprzedaż USA, nie GPW
+    assert "eWallecie" in text and "USD" in text
+    assert "0.5%" in report.fx_reminder(200, "buy", 0.005) and "1.00 zł" in report.fx_reminder(200, "buy", 0.005)

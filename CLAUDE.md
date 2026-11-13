@@ -53,6 +53,9 @@ Te zasady obowiązują w każdej sesji.
   Test 13.11.2026: B1 +25% → +168% (8 lat, t=2,92), odporny na koszty i okresy; dla A nieodporny (przy 0,5% minus).
   Przegląd projektów: Qlib (więcej cech dla modelu – brak spójnej poprawy, nie wdrożone), stonks (korekta do
   średniej 50 – słabo), gpw-reports (skaner raportów ESPI – pomysł na później, gpw.pl niedostępne z sesji).
+- Test 13.11.2026: sWIG80 (poślizg 0,5%) pogarsza A, B i C względem WIG20+mWIG40 – nie wdrożone. Cały S&P 500 przy
+  rachunku w zł przegrywa przez przewalutowanie; przy rachunku w USD C +151% (t=2,78). Przy każdym sygnale z USA
+  raport przypomina o przewalutowaniu (życzenie właściciela – nie usuwać).
 - Przegląd najpopularniejszych projektów (13.11.2026, wg gwiazdek GitHub): freqtrade (57k) – zabezpieczenia
   (cooldown, StoplossGuard, MaxDrawdown) przetestowane, brak spójnej poprawy, w silniku jako wyłączone opcje
   (`cooldown_days`, `sl_guard_*`, `dd_max`); ich „lookahead-analysis” → `tests/test_lookahead.py` (każda nowa
@@ -61,6 +64,7 @@ Te zasady obowiązują w każdej sesji.
 - Ostrożnie z wynikami historycznymi: data snooping (Park i Irwin 2007), przeuczenie (Bailey i in.).
 
 ## Pomysły na później (nie wdrażać bez zgody właściciela)
+- **Strategia C na S&P 500** – tylko jeśli właściciel otworzy rachunek w USD w XTB (bez przewalutowania).
 - **Raporty ESPI/EBI z gpw.pl** przy sygnałach (oficjalne komunikaty spółek, np. wezwania, zawieszenia) –
   wzór: repo pawelkn/gpw-reports. Wymaga dostępu do www.gpw.pl (z GitHub Actions powinien działać).
 - **Strategia CFD (na niby):** np. trend na indeksach (WIG20, DAX, S&P 500) z możliwością shortu,
