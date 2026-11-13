@@ -1,8 +1,18 @@
 {
   "variant": "B1",
-  "last_date": "2026-11-11",
+  "last_date": "2026-11-12",
   "cash": 1000.0,
   "equity": 1000.0,
   "positions": [],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "ALE.WA",
+      "market": "GPW",
+      "date": "2026-11-12",
+      "close": 64.0,
+      "stop": 59.656916715452766,
+      "score": 1.5066950800952035,
+      "atr": 1.7372333138188945
+    }
+  ]
 }

@@ -8,3 +8,6 @@ date,symbol,strategy,need,p_signal,p_win
 2026-11-11,ALE.WA,B_breakout,0.00493,0.2373,0.4378
 2026-11-11,ALR.WA,B_breakout,0.01055,0.2026,0.4378
 2026-11-11,PZU.WA,B_breakout,0.01169,0.1911,0.4378
+2026-11-12,ALR.WA,B_breakout,0.00102,0.3175,0.4378
+2026-11-12,PZU.WA,B_breakout,0.00346,0.2248,0.4378
+2026-11-12,OPL.WA,B_breakout,0.01886,0.1657,0.4378

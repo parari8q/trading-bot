@@ -1,5 +1,5 @@
 {
-  "data_until": "2026-11-11",
+  "data_until": "2026-11-12",
   "variants": {
     "A1": {
       "strategy": "A_reversal",
@@ -25,7 +25,14 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "ALE.WA",
+          "close": 64.0,
+          "stop": 59.6569,
+          "score": 1.5067
+        }
+      ]
     },
     "A3": {
       "strategy": "A_reversal",
@@ -45,6 +52,11 @@
       "role": "challenger",
       "paper_start": "2026-11-11",
       "trades": 0,
+      "final_equity": 1000.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "return_after_tax_pct": 0.0,
+      "sharpe": 0.0,
       "open_positions": [],
       "signals_next_session": []
     },
@@ -66,8 +78,20 @@
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 0,
+      "final_equity": 1000.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "return_after_tax_pct": 0.0,
+      "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "PGE.WA",
+          "close": 16.3,
+          "stop": 14.7602,
+          "score": 1.424
+        }
+      ]
     }
   }
 }
