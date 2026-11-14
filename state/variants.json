@@ -225,7 +225,7 @@
       "paper_start": "2026-11-13",
       "origin": "decyzja właściciela: rachunek w USD (bez przewalutowania) + większa baza; test 8 lat WIG20+mWIG40+S&P 500: +292% vs C1 +157% (t=3,30), ale MA25 słabo – wrażliwa na parametry",
       "changes": "markets: GPW → GPW+US; include_mwig40: False → True; include_sp500: False → True",
-      "note": "14.11.2026: test z 13.11 (+292%) był liczony na błędnych danych S&P 500 (445 plików z notowaniami innych spółek). Na poprawionych danych 8 lat: +59% (t=1,39, maks. spadek −31%) – słabiej niż C1 (+157%); MA15 +395%, MA25 +152% – wynik zależy od parametrów (szum). Do decyzji właściciela, czy go wycofać."
+      "note": "14.11.2026: test z 13.11 (+292%) był liczony na błędnych danych S&P 500 (445 plików z notowaniami innych spółek). Na poprawionych danych 8 lat: +59% (t=1,39, maks. spadek −31%) – słabiej niż C1 (+157%); MA15 +395%, MA25 +152% – wynik zależy od parametrów (szum). Decyzja właściciela (14.11.2026): C2 zostaje."
     }
   ],
   "next_id": {
