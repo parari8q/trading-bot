@@ -67,11 +67,13 @@ def advance(md: MarketData, v: dict, risk: dict, costs: dict) -> Result:
     """Przesuwa portfel na niby wersji `v` o nowe sesje i zwraca pełny obraz (historia + stan)."""
     sp, tp, ep = _paths(v["id"])
     state = load_state(v["id"])
-    sim = Simulator(md, STRATEGIES[v["strategy"]], V.full_params(v), risk, costs)
+    params = V.full_params(v)
+    sim = Simulator(md, STRATEGIES[v["strategy"]], params, risk, costs)
+    end = md.paper_end(params.get("markets", ["GPW", "US"]))  # czekaj na rynek bez najnowszej sesji
     if state is None:
-        res = sim.run(start=v["paper_start"])
+        res = sim.run(start=v["paper_start"], end=end)
     else:
-        res = sim.run(state=state)
+        res = sim.run(state=state, end=end)
 
     PORTFOLIO_DIR.mkdir(parents=True, exist_ok=True)
     LEDGER_DIR.mkdir(parents=True, exist_ok=True)

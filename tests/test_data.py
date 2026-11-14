@@ -95,3 +95,60 @@ def test_incomplete_newest_day_is_held_back(monkeypatch):
     assert all(md.prices[k].index[-1] == pd.Timestamp("2026-11-10") for k in us)
     gpw = [k for k, m in md.market_of.items() if m == "GPW"]
     assert all(md.prices[k].index[-1] == pd.Timestamp("2026-11-11") for k in gpw)
+
+
+def test_wrong_saved_source_triggers_full_refetch(tmp_path, monkeypatch):
+    """13.11.2026: dla 445 spółek z S&P 500 zapisano źródło „yahoo:<pierwsza litera>” (np. ABBV -> A)."""
+    monkeypatch.setattr(data, "PRICES_DIR", tmp_path)
+    inst = data.Instrument("ABBV", "US", "ABBV", "abbv.us", "stock")
+    assert inst.yahoo == ["ABBV"]  # tekst zamiast listy nie jest iterowany po literach
+    agilent, abbvie = make_series(600, 11, start=170.0), make_series(600, 12, start=290.0)
+    data.save_cached("ABBV", agilent)
+    data._set_source("ABBV", "yahoo:A")
+    calls = []
+
+    def fake_yahoo(sym, start):
+        calls.append((sym, start))
+        return {"A": agilent, "ABBV": abbvie}[sym]
+
+    monkeypatch.setattr(data, "fetch_yahoo", fake_yahoo)
+    monkeypatch.setattr(data, "fetch_stooq", lambda s: None)
+    out = data._update_instrument(inst)
+    assert calls == [("ABBV", None)]
+    assert abs(out["Close"].iloc[-1] - abbvie["Close"].iloc[-1]) < 1e-9
+    assert data._sources()["ABBV"] == "yahoo:ABBV"
+
+
+def test_duplicated_series_detected():
+    a = make_series(100, 1)
+    b = make_series(100, 2)
+    groups = data.duplicated_series({"ABBV": a, "A": a.copy(), "ABT": b})
+    assert groups == [["A", "ABBV"]]
+
+
+def test_last_completed_session():
+    f = data.last_completed_session
+    # sobota 14.11.2026, 01:40 UTC: ostatnia zakończona sesja na obu rynkach to piątek 13.11
+    assert f("GPW", pd.Timestamp("2026-11-14 01:40", tz="UTC")) == pd.Timestamp("2026-11-13")
+    assert f("US", pd.Timestamp("2026-11-14 01:40", tz="UTC")) == pd.Timestamp("2026-11-13")
+    # czwartek 12.11 rano: GPW – wtorek 10.11 (11.11 święto), USA – środa 11.11
+    assert f("GPW", pd.Timestamp("2026-11-12 06:00", tz="UTC")) == pd.Timestamp("2026-11-10")
+    assert f("US", pd.Timestamp("2026-11-12 06:00", tz="UTC")) == pd.Timestamp("2026-11-11")
+    # Święto Dziękczynienia 26.11.2026 i Wielki Piątek 03.04.2026 – bez sesji w USA
+    assert f("US", pd.Timestamp("2026-11-27 12:00", tz="UTC")) == pd.Timestamp("2026-11-25")
+    assert f("US", pd.Timestamp("2026-04-04 12:00", tz="UTC")) == pd.Timestamp("2026-04-02")
+
+
+def test_lagging_market_flagged():
+    raw = {}
+    for i, inst in enumerate(data.instruments()):
+        df = make_series(400, i + 1)
+        df.index = pd.bdate_range(end="2026-11-13", periods=400)
+        if inst.market == "GPW":
+            df = df.iloc[:-1]  # Yahoo nie opublikował jeszcze GPW z 13.11
+        raw[inst.key] = df
+    md = data.load_market_data(raw, now=pd.Timestamp("2026-11-14 01:40", tz="UTC"))
+    assert md.lagging == {"GPW": pd.Timestamp("2026-11-12")}
+    assert md.paper_end(["GPW", "US"]) == pd.Timestamp("2026-11-12")
+    assert md.paper_end(["US"]) is None
+    assert any("GPW: brak notowań" in i for i in data.health(md))

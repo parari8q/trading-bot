@@ -32,6 +32,12 @@ class Instrument:
     kind: str           # "stock", "index", "fx"
     segment: str | None = None   # "WIG20", "mWIG40", "US"
 
+    def __post_init__(self):
+        # Pojedynczy symbol podany jako tekst zamiast listy byłby iterowany po literach
+        # ("ABBV" -> "A", "B", ...) i pobrałby notowania zupełnie innej spółki.
+        if isinstance(self.yahoo, str):
+            self.yahoo = [self.yahoo]
+
 
 def load_config(name: str) -> dict:
     with open(ROOT / "config" / name, encoding="utf-8") as f:
@@ -213,6 +219,18 @@ def _best_fetch(inst: Instrument, start: pd.Timestamp | None = None) -> tuple[pd
     return best, best_src
 
 
+def _source_ok(inst: Instrument, source: str | None) -> bool:
+    """Czy zapisane źródło na pewno należy do tego instrumentu (np. „yahoo:A” dla ABBV – nie)."""
+    if not source or ":" not in source:
+        return False
+    kind, sym = source.split(":", 1)
+    if kind == "yahoo":
+        return sym in inst.yahoo
+    if kind == "stooq":
+        return inst.stooq is not None and sym == inst.stooq
+    return False
+
+
 def _fetch_from(source: str, start: pd.Timestamp | None) -> pd.DataFrame | None:
     kind, sym = source.split(":", 1)
     return fetch_yahoo(sym, start) if kind == "yahoo" else fetch_stooq(sym)
@@ -234,8 +252,11 @@ def _update_instrument(inst: Instrument) -> pd.DataFrame | None:
     (np. indeks WIG20 i ETF na WIG20 mają zupełnie inne poziomy cen – nie wolno ich mieszać)."""
     cached = read_cached(inst.key)
     source = _sources().get(inst.key)
+    if source is not None and not _source_ok(inst, source):
+        log.warning("%s: zapisane źródło %s nie pasuje do instrumentu – pobieram całą historię od nowa", inst.key, source)
+        source = None
     if cached is not None and (len(cached) < MIN_FULL_ROWS or source is None):
-        cached = None  # za krótka historia albo nieznane źródło – pobierz całość od nowa
+        cached = None  # za krótka historia albo nieznane/błędne źródło – pobierz całość od nowa
     new = None
     if cached is not None:
         new = _fetch_from(source, cached.index[-1] - pd.Timedelta(days=10))
@@ -277,10 +298,29 @@ class MarketData:
     usdpln: pd.Series                    # kurs USD/PLN (Close)
     vix: pd.Series | None = None         # indeks strachu VIX (Close)
     segment_of: dict[str, str] = field(default_factory=dict)  # symbol -> "WIG20"/"mWIG40"/"US"
+    # Rynki, których najnowsza sesja nie jest jeszcze w danych (np. Yahoo publikuje świece GPW
+    # z kilkugodzinnym opóźnieniem): rynek -> ostatnia dostępna sesja.
+    lagging: dict[str, pd.Timestamp] = field(default_factory=dict)
 
     @property
     def last_date(self) -> pd.Timestamp:
         return max(df.index[-1] for df in self.prices.values())
+
+    def market_last(self, market: str) -> pd.Timestamp | None:
+        """Najnowsza sesja danego rynku (wg spółek z „rdzenia”, bez poszerzonej bazy)."""
+        syms = [k for k, m in self.market_of.items() if m == market]
+        core = [k for k in syms if self.segment_of.get(k) not in EXTRA_SEGMENTS] or syms
+        return max(self.prices[k].index[-1] for k in core) if core else None
+
+    def paper_end(self, markets) -> pd.Timestamp | None:
+        """Do której sesji wolno przesunąć portfel na niby grający na `markets`.
+
+        Jeśli któryś z jego rynków nie ma jeszcze najnowszej sesji, portfel czeka – inaczej
+        przetworzyłby dzień tylko z jednym rynkiem, a brakująca sesja drugiego rynku zostałaby
+        w zamrożonym dzienniku pominięta na zawsze (tak było 13.11.2026 z GPW).
+        """
+        lag = [self.lagging[m] for m in markets if m in self.lagging]
+        return min(lag) if lag else None
 
 
 def synthetic_index(prices: dict[str, pd.DataFrame]) -> pd.DataFrame:
@@ -310,7 +350,9 @@ def _splice_index(idx: pd.DataFrame, members: dict[str, pd.DataFrame]) -> pd.Dat
     return pd.concat([synth, idx]).sort_index()
 
 
-def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int = 260) -> MarketData:
+def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int = 260,
+                     now: pd.Timestamp | None = None) -> MarketData:
+    """`now` (czas UTC) włącza wykrywanie rynków bez najnowszej sesji (`MarketData.lagging`)."""
     insts = instruments()
     if raw is None:
         raw = {}
@@ -364,12 +406,29 @@ def load_market_data(raw: dict[str, pd.DataFrame] | None = None, min_rows: int =
     vix = vix_df["Close"] if vix_df is not None and len(vix_df) >= min_rows else None
     if vix is None:
         log.warning("Brak danych VIX – filtr nerwowości rynku będzie przepuszczał wszystkie sygnały")
-    return MarketData(prices, market_of, index, usdpln, vix, segment_of)
+    md = MarketData(prices, market_of, index, usdpln, vix, segment_of)
+    if now is not None:
+        for market in sorted(set(market_of.values())):
+            newest = md.market_last(market)
+            expected = last_completed_session(market, now)
+            if newest is not None and newest < expected:
+                log.warning("%s: brak sesji z %s (ostatnia w danych: %s) – portfele z tym rynkiem poczekają",
+                            market, expected.date(), newest.date())
+                md.lagging[market] = newest
+    return md
 
 
 def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
     """Kontrola jakości danych przed wysłaniem sygnałów."""
     issues = []
+    names = {"GPW": "GPW", "US": "USA"}
+    for market, last in sorted(md.lagging.items()):
+        issues.append(f"{names.get(market, market)}: brak notowań z ostatniej sesji (Yahoo jeszcze ich nie opublikował) – "
+                      f"dane z {last:%d.%m}; portfele na niby z tym rynkiem czekają do następnego uruchomienia")
+    dups = duplicated_series(md.prices)
+    if dups:
+        shown = "; ".join(" = ".join(display_name(x) for x in g[:3]) for g in dups[:3])
+        issues.append(f"identyczne notowania różnych spółek (błąd pobierania) w {sum(len(g) for g in dups)} plikach, np. {shown}")
     for market in sorted(set(md.market_of.values())):
         syms = [s for s, m in md.market_of.items() if m == market]
         last = max(md.prices[s].index[-1] for s in syms)
@@ -393,6 +452,19 @@ def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
     return issues
 
 
+def duplicated_series(prices: dict[str, pd.DataFrame], n: int = 20) -> list[list[str]]:
+    """Grupy spółek o identycznych ostatnich `n` zamknięciach – znak, że pobrano dane innej spółki."""
+    groups: dict[tuple, list[str]] = {}
+    for k, df in prices.items():
+        if len(df) < n:
+            continue
+        tail = df["Close"].iloc[-n:]
+        if tail.nunique() <= 1:
+            continue  # zamrożony kurs (wezwanie, zawieszenie) wykrywa osobna kontrola
+        groups.setdefault((tail.index[-1], tuple(tail.round(4))), []).append(k)
+    return sorted(sorted(g) for g in groups.values() if len(g) > 1)
+
+
 def _easter(year: int) -> pd.Timestamp:
     a, b, c = year % 19, year // 100, year % 100
     d, e = b // 4, b % 4
@@ -413,6 +485,52 @@ def gpw_holidays(year: int) -> set[pd.Timestamp]:
     days = {pd.Timestamp(year, m, d) for m, d in fixed}
     days |= {e - pd.Timedelta(days=2), e + pd.Timedelta(days=1), e + pd.Timedelta(days=60)}
     return days
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> pd.Timestamp:
+    """n-ty (od 1) dzień tygodnia w miesiącu; n=-1 – ostatni."""
+    days = pd.date_range(pd.Timestamp(year, month, 1), pd.Timestamp(year, month, 1) + pd.offsets.MonthEnd(0))
+    days = [d for d in days if d.weekday() == weekday]
+    return days[n - 1] if n > 0 else days[n]
+
+
+def _observed(d: pd.Timestamp) -> pd.Timestamp:
+    return d - pd.Timedelta(days=1) if d.weekday() == 5 else d + pd.Timedelta(days=1) if d.weekday() == 6 else d
+
+
+def us_holidays(year: int) -> set[pd.Timestamp]:
+    """Dni bez sesji na NYSE (bez skróconych sesji)."""
+    days = {
+        _observed(pd.Timestamp(year, 1, 1)), _nth_weekday(year, 1, 0, 3), _nth_weekday(year, 2, 0, 3),
+        _easter(year) - pd.Timedelta(days=2), _nth_weekday(year, 5, 0, -1), _nth_weekday(year, 9, 0, 1),
+        _nth_weekday(year, 11, 3, 4), _observed(pd.Timestamp(year, 7, 4)), _observed(pd.Timestamp(year, 12, 25)),
+    }
+    if year >= 2022:
+        days.add(_observed(pd.Timestamp(year, 6, 19)))
+    return days
+
+
+def is_session(d: pd.Timestamp, market: str) -> bool:
+    d = pd.Timestamp(d).normalize()
+    if d.weekday() >= 5:
+        return False
+    if market == "GPW":
+        return d not in gpw_holidays(d.year)
+    if market == "US":
+        return d not in us_holidays(d.year)
+    return True
+
+
+def last_completed_session(market: str, now: pd.Timestamp) -> pd.Timestamp:
+    """Ostatnia sesja rynku, która na pewno się zakończyła w chwili `now` (UTC)."""
+    tz, hh, mm = CLOSE_TIMES.get(market, CLOSE_TIMES["FX"])
+    local = pd.Timestamp(now).tz_convert(tz)
+    d = pd.Timestamp(local.date())
+    if (local.hour, local.minute) < (hh, mm):
+        d -= pd.Timedelta(days=1)
+    while not is_session(d, market):
+        d -= pd.Timedelta(days=1)
+    return d
 
 
 def next_gpw_session(d: pd.Timestamp) -> pd.Timestamp:

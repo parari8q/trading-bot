@@ -27,7 +27,7 @@ from .strategies import STRATEGIES
 def _prepare(fetch: bool):
     if fetch:
         data.update_all()
-    md = data.load_market_data()
+    md = data.load_market_data(now=pd.Timestamp.now(tz="UTC"))
     if not md.prices:
         sys.exit("Brak danych – uruchom bez --no-fetch na maszynie z internetem.")
     reg = V.load()
@@ -82,8 +82,10 @@ def cmd_daily(args):
     if notes:
         msg += "\n\n🔧 Zmiany w bocie:\n" + "\n".join(f"• {n}" for n in notes)
     print(msg)
-    if nothing_new and already_sent and not args.force_send:
-        print("Brak nowych sesji od ostatniego raportu – nie wysyłam ponownie.")
+    if nothing_new and (already_sent or md.lagging) and not args.force_send:
+        # Przy brakującej sesji któregoś rynku (np. GPW publikowana przez Yahoo z opóźnieniem)
+        # raport bez żadnej nowej sesji w portfelach tylko powtórzyłby wczorajsze sygnały.
+        print("Brak nowych sesji w portfelach od ostatniego raportu – nie wysyłam.")
         return
     if not args.no_send:
         telegram.send(msg)

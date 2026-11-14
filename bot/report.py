@@ -106,6 +106,9 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
                 qty = f"{int(round(value / s.close))} szt. = " if s.market == "GPW" else ""
                 lines.append(f"  🟢 KUP {display_name(s.symbol)}: limit ok. {_fmt_price(s.close, s.market)}, "
                              f"SL {_fmt_price(s.stop, s.market)} ({pct:.1f}%), {qty}~{value:.0f} zł (ryzyko ~{r_pln:.0f} zł)")
+                if res.last_date is not None and pd.Timestamp(s.date) < pd.Timestamp(res.last_date):
+                    lines.append(f"     ⏳ Zlecenie z sygnału z {pd.Timestamp(s.date):%d.%m} czeka, bo brakowało notowań z kolejnej "
+                                 f"sesji – sprawdź aktualny kurs, zanim je złożysz.")
                 lines.append(f"     {exit_plan(v, s.symbol, s.market, md)}")
                 if s.market == "US":
                     lines.append(f"     {fx_reminder(value, 'buy')}")
@@ -157,8 +160,13 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
                   earnings_fn=None, data_issues: list[str] | None = None,
                   extra_lines: list[str] | None = None, quality_fn=None) -> str:
     last = md.last_date
-    out = [f"📊 Bot tradingowy – plan na kolejną sesję: GPW {next_session(last, 'GPW'):%d.%m}, "
-           f"USA {next_session(last, 'US'):%d.%m} (dane z zamknięcia {last:%d.%m})"]
+    if md.lagging:
+        g, u = md.market_last("GPW") or last, md.market_last("US") or last
+        out = [f"📊 Bot tradingowy – plan na kolejną sesję: GPW {next_session(g, 'GPW'):%d.%m}, "
+               f"USA {next_session(u, 'US'):%d.%m} (dane z zamknięcia: GPW {g:%d.%m}, USA {u:%d.%m})"]
+    else:
+        out = [f"📊 Bot tradingowy – plan na kolejną sesję: GPW {next_session(last, 'GPW'):%d.%m}, "
+               f"USA {next_session(last, 'US'):%d.%m} (dane z zamknięcia {last:%d.%m})"]
     mood = market_mood(md)
     if mood:
         out.append(mood)

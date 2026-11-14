@@ -49,3 +49,31 @@ def test_rerun_same_day_changes_nothing(md, risk, costs, dirs):
     n = len(portfolio.ledger("T1"))
     portfolio.advance(md, V1, risk, costs)
     assert len(portfolio.ledger("T1")) == n
+
+
+def test_lagging_market_portfolio_waits(md, risk, costs, dirs):
+    """Gdy GPW nie ma jeszcze ostatniej sesji, portfel GPW+USA czeka, zamiast pominąć ją na zawsze;
+    po dociągnięciu GPW wynik jest identyczny jak przy komplecie danych od razu."""
+    dates = md.prices["G0.WA"].index
+    portfolio.advance(_cut(md, dates[1200]), V1, risk, costs)
+    d1, d2 = dates[1201], dates[1202]
+    partial = _cut(md, d2)
+    for k, m in partial.market_of.items():
+        if m == "GPW":
+            partial.prices[k] = partial.prices[k][partial.prices[k].index <= d1]  # GPW bez d2
+    partial.lagging = {"GPW": d1}
+    portfolio.advance(partial, V1, risk, costs)
+    assert portfolio.load_state("T1")["last_date"] == str(d1.date())
+    portfolio.advance(md, V1, risk, costs)
+    s = STRATEGIES["A_reversal"]
+    full = Simulator(md, s, s.params({"markets": ["GPW", "US"]}), risk, costs).run(start="2016-01-04")
+    assert len(portfolio.ledger("T1")) == len(full.trades)
+    assert abs(portfolio.equity("T1").iloc[-1] - full.equity.iloc[-1]) < 0.01
+
+
+def test_us_only_portfolio_ignores_gpw_lag(md, risk, costs, dirs):
+    v = dict(V1, id="T2", params={"markets": ["US"]})
+    md2 = _cut(md, md.prices["U0"].index[-1])
+    md2.lagging = {"GPW": md.prices["G0.WA"].index[-5]}
+    res = portfolio.advance(md2, v, risk, costs)
+    assert res.last_date == md.prices["U0"].index[-1]

@@ -57,8 +57,10 @@ Te zasady obowiązują w każdej sesji.
 - Od 13.11.2026 (decyzja właściciela) symulacja zakłada **rachunek w USD** (`fx_fee_pct: 0`); przy każdym sygnale
   z USA raport przypomina o przewalutowaniu (`fx_fee_pln_account`, życzenie właściciela – nie usuwać).
   Reszta S&P 500 (`stocks_sp500`, segment SP500, poślizg 0,1%) tylko dla wersji z `include_sp500: true` – C2
-  (C na WIG20+mWIG40+S&P 500, eksperymentalna): test 8 lat +292% vs C1 +157% (t=3,30), MA25 +23% – wrażliwa.
-  Dla A i B dodanie S&P 500 nie pomogło (B5 bez S&P przy rachunku w USD +247%, z S&P +133%).
+  (C na WIG20+mWIG40+S&P 500, eksperymentalna). **Uwaga (14.11.2026):** testy z 13.11 z S&P 500 liczono na błędnych
+  danych (445 plików z notowaniami innych spółek). Po naprawie: C2 +59% (t=1,39) vs C1 +157%, MA15 +395%, MA25 +152%
+  – szum; B5 z S&P +94% vs bez S&P +246%; A z S&P +45%. Wycofanie C2 – do decyzji właściciela.
+  Kontrola danych wykrywa teraz identyczne notowania różnych spółek i błędne źródła w `_sources.json`.
 - Przegląd najpopularniejszych projektów (13.11.2026, wg gwiazdek GitHub): freqtrade (57k) – zabezpieczenia
   (cooldown, StoplossGuard, MaxDrawdown) przetestowane, brak spójnej poprawy, w silniku jako wyłączone opcje
   (`cooldown_days`, `sl_guard_*`, `dd_max`); ich „lookahead-analysis” → `tests/test_lookahead.py` (każda nowa
