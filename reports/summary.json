@@ -78,18 +78,27 @@
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 0,
-      "final_equity": 1000.0,
-      "return_pct": 0.0,
-      "max_drawdown_pct": 0.0,
-      "return_after_tax_pct": 0.0,
+      "final_equity": 996.65,
+      "return_pct": -0.34,
+      "max_drawdown_pct": -0.34,
+      "return_after_tax_pct": -0.34,
       "sharpe": 0.0,
-      "open_positions": [],
-      "signals_next_session": [
+      "open_positions": [
         {
           "symbol": "PGE.WA",
-          "close": 16.3,
+          "entry_date": "2026-11-13",
+          "entry_price": 16.3244,
           "stop": 14.7602,
-          "score": 1.424
+          "days": 1,
+          "pending_exit": null
+        }
+      ],
+      "signals_next_session": [
+        {
+          "symbol": "DNP.WA",
+          "close": 38.77,
+          "stop": 35.8191,
+          "score": 1.1149
         }
       ]
     },
