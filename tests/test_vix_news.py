@@ -77,3 +77,16 @@ def test_us_trades_always_remind_about_fx(md, risk):
     assert "eWallecie" in text and "USD" in text
     assert "0.5%" in report.fx_reminder(200, "buy", 0.005) and "1.00 zł" in report.fx_reminder(200, "buy", 0.005)
     assert report.fx_fee_pln_account() == 0.005
+
+
+def test_paper_activity_lists_challenger_positions_and_closed_trades(md, risk, costs):
+    s = STRATEGIES["A_reversal"]
+    res = Simulator(md, s, s.params({"markets": ["GPW", "US"]}), risk, costs).run("2015-06-01")
+    assert len(res.trades) > 0
+    last_exit = pd.Timestamp(res.trades["exit_date"].max())
+    res.last_date = last_exit
+    challenger = {"id": "C9", "strategy": "A_reversal", "params": {}, "role": "challenger"}
+    lines = report.paper_activity(challenger, res, md)
+    assert any("zamknięta" in x and "zł" in x for x in lines)
+    assert sum("teraz" in x for x in lines) == len(res.positions)
+    assert not any("teraz" in x for x in report.paper_activity(challenger, res, md, positions_shown=True))

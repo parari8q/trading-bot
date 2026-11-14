@@ -186,17 +186,42 @@ def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: d
         out += [f"  • {i}" for i in data_issues[:8]]
         out.append("")
     out.append(f"Wyniki na niby (start {risk['start_capital_pln']:.0f} zł):")
+    shown = {c["id"] for c in V.signal_champions(reg)}
     for v in V.active(reg):
         res = results[v["id"]]
         s = summary(res.trades, res.equity, risk["start_capital_pln"])
         tag = "🧪" if V.is_experimental(v) else "👑" if v["role"] == "champion" else "🥊"
         out.append(f"  {tag} {v['id']} ({v['strategy'][0]}): {s.get('final_equity', risk['start_capital_pln']):.0f} zł "
                    f"({s.get('return_pct', 0):+.1f}%), transakcji: {s['trades']}, od {v['paper_start']}")
+        out += paper_activity(v, res, md, positions_shown=v["id"] in shown)
     out.append("  👑 mistrz (jego sygnały są wyżej) · 🥊 pretendent · 🧪 eksperymentalna (gra tylko na niby)")
     out.append("")
     out.append("To sygnały z reguł, nie porada inwestycyjna. Limit = cena zamknięcia z ostatniej sesji.")
     out.append("W nawiasie symbol w XTB (spółki z GPW bez końcówki .WA).")
     return "\n".join(out)
+
+
+def paper_activity(v: dict, res: Result, md: MarketData, positions_shown: bool = False) -> list[str]:
+    """Co portfel na niby zrobił: transakcje zamknięte w ostatniej przetworzonej sesji i otwarte pozycje.
+
+    Pozycje mistrzów wysyłających sygnały są już opisane wyżej (z planem wyjścia) – wtedy positions_shown=True.
+    """
+    lines = []
+    tr = res.trades
+    if res.last_date is not None and len(tr):
+        last = pd.Timestamp(res.last_date)
+        for t in tr[pd.to_datetime(tr["exit_date"]) == last].itertuples():
+            why = {"stop": "stop loss", "signal": "sygnał wyjścia", "time": "limit czasu"}.get(t.reason, t.reason)
+            chg = (t.exit_price / t.entry_price - 1) * 100
+            lines.append(f"     ✔️ zamknięta: {display_name(t.symbol)} {chg:+.1f}% ({t.pnl_pln:+.2f} zł, {why}, "
+                         f"{int(t.days)} sesji)")
+    if not positions_shown:
+        for p in res.positions:
+            chg = (p.last_close / p.entry_price - 1) * 100
+            qty = f"{int(p.shares)} szt." if p.market == "GPW" else f"{p.shares:.3f} szt."
+            lines.append(f"     • {display_name(p.symbol)}: {qty} od {pd.Timestamp(p.entry_date):%d.%m} po "
+                         f"{_fmt_price(p.entry_price, p.market)}, teraz {chg:+.1f}%, SL {_fmt_price(p.stop, p.market)}")
+    return lines
 
 
 def write_daily(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, message: str) -> None:
