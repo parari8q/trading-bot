@@ -1,5 +1,5 @@
 {
-  "data_until": "2026-11-12",
+  "data_until": "2026-11-13",
   "variants": {
     "A1": {
       "strategy": "A_reversal",
@@ -92,6 +92,32 @@
           "score": 1.424
         }
       ]
+    },
+    "B5": {
+      "strategy": "B_breakout",
+      "role": "challenger",
+      "paper_start": "2026-11-13",
+      "trades": 0,
+      "final_equity": 1000.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "return_after_tax_pct": 0.0,
+      "sharpe": 0.0,
+      "open_positions": [],
+      "signals_next_session": []
+    },
+    "C2": {
+      "strategy": "C_reclaim",
+      "role": "challenger",
+      "paper_start": "2026-11-13",
+      "trades": 0,
+      "final_equity": 1000.0,
+      "return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "return_after_tax_pct": 0.0,
+      "sharpe": 0.0,
+      "open_positions": [],
+      "signals_next_session": []
     }
   }
 }
