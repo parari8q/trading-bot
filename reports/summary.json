@@ -25,14 +25,7 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": [
-        {
-          "symbol": "ALE.WA",
-          "close": 64.0,
-          "stop": 59.6569,
-          "score": 1.5067
-        }
-      ]
+      "signals_next_session": []
     },
     "A3": {
       "strategy": "A_reversal",
@@ -78,29 +71,30 @@
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 0,
-      "final_equity": 996.65,
-      "return_pct": -0.34,
-      "max_drawdown_pct": -0.34,
-      "return_after_tax_pct": -0.34,
-      "sharpe": 0.0,
+      "final_equity": 991.14,
+      "return_pct": -0.89,
+      "max_drawdown_pct": -0.89,
+      "return_after_tax_pct": -0.89,
+      "sharpe": -45.75,
       "open_positions": [
         {
           "symbol": "PGE.WA",
           "entry_date": "2026-11-13",
           "entry_price": 16.3244,
           "stop": 14.7602,
+          "days": 2,
+          "pending_exit": null
+        },
+        {
+          "symbol": "DNP.WA",
+          "entry_date": "2026-11-16",
+          "entry_price": 38.8282,
+          "stop": 35.8191,
           "days": 1,
           "pending_exit": null
         }
       ],
-      "signals_next_session": [
-        {
-          "symbol": "DNP.WA",
-          "close": 38.77,
-          "stop": 35.8191,
-          "score": 1.1149
-        }
-      ]
+      "signals_next_session": []
     },
     "B5": {
       "strategy": "B_breakout",
@@ -126,7 +120,26 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "GPW.WA",
+          "close": 104.4,
+          "stop": 95.4168,
+          "score": 1.1704
+        },
+        {
+          "symbol": "UNH",
+          "close": 412.02,
+          "stop": 385.5094,
+          "score": 1.1199
+        },
+        {
+          "symbol": "CBF.WA",
+          "close": 199.0,
+          "stop": 185.0699,
+          "score": 1.0193
+        }
+      ]
     }
   }
 }
