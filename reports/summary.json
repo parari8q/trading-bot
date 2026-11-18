@@ -71,18 +71,18 @@
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 0,
-      "final_equity": 991.14,
-      "return_pct": -0.89,
-      "max_drawdown_pct": -0.89,
-      "return_after_tax_pct": -0.89,
-      "sharpe": -45.75,
+      "final_equity": 983.7,
+      "return_pct": -1.63,
+      "max_drawdown_pct": -1.63,
+      "return_after_tax_pct": -1.63,
+      "sharpe": -41.7,
       "open_positions": [
         {
           "symbol": "PGE.WA",
           "entry_date": "2026-11-13",
           "entry_price": 16.3244,
           "stop": 14.7602,
-          "days": 2,
+          "days": 3,
           "pending_exit": null
         },
         {
@@ -90,7 +90,7 @@
           "entry_date": "2026-11-16",
           "entry_price": 38.8282,
           "stop": 35.8191,
-          "days": 1,
+          "days": 2,
           "pending_exit": null
         }
       ],
@@ -114,32 +114,38 @@
       "role": "challenger",
       "paper_start": "2026-11-13",
       "trades": 0,
-      "final_equity": 1000.0,
-      "return_pct": 0.0,
-      "max_drawdown_pct": 0.0,
-      "return_after_tax_pct": 0.0,
-      "sharpe": 0.0,
-      "open_positions": [],
-      "signals_next_session": [
+      "final_equity": 999.28,
+      "return_pct": -0.07,
+      "max_drawdown_pct": -0.07,
+      "return_after_tax_pct": -0.07,
+      "sharpe": -11.22,
+      "open_positions": [
         {
           "symbol": "GPW.WA",
-          "close": 104.4,
+          "entry_date": "2026-11-17",
+          "entry_price": 104.7132,
           "stop": 95.4168,
-          "score": 1.1704
+          "days": 1,
+          "pending_exit": null
         },
         {
           "symbol": "UNH",
-          "close": 412.02,
-          "stop": 385.5094,
-          "score": 1.1199
+          "entry_date": "2026-11-17",
+          "entry_price": 399.4296,
+          "stop": 372.7194,
+          "days": 1,
+          "pending_exit": null
         },
         {
           "symbol": "CBF.WA",
-          "close": 199.0,
-          "stop": 185.0699,
-          "score": 1.0193
+          "entry_date": "2026-11-17",
+          "entry_price": 199.597,
+          "stop": 192.9421,
+          "days": 1,
+          "pending_exit": null
         }
-      ]
+      ],
+      "signals_next_session": []
     }
   }
 }

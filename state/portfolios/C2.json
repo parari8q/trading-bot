@@ -1,36 +1,51 @@
 {
   "variant": "C2",
-  "last_date": "2026-11-16",
-  "cash": 1000.0,
-  "equity": 1000.0,
-  "positions": [],
-  "pending": [
+  "last_date": "2026-11-17",
+  "cash": 291.892602,
+  "equity": 999.276279,
+  "positions": [
     {
       "symbol": "GPW.WA",
       "market": "GPW",
-      "date": "2026-11-16",
-      "close": 104.400002,
+      "shares": 2.0,
+      "entry_date": "2026-11-17",
+      "entry_price": 104.71320200599999,
       "stop": 95.41681672773228,
-      "score": 1.1703800444542265,
-      "atr": 3.5932741089070857
+      "initial_stop": 95.41681672773228,
+      "cost_pln": 209.42640401199998,
+      "risk_pln": 18.592770556535413,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 101.199997
     },
     {
       "symbol": "UNH",
       "market": "US",
-      "date": "2026-11-16",
-      "close": 412.019989,
-      "stop": 385.5094066437175,
-      "score": 1.1199043653019098,
-      "atr": 10.604232942513
+      "shares": 0.18714997550398824,
+      "entry_date": "2026-11-17",
+      "entry_price": 399.4296260055,
+      "stop": 372.7194286437175,
+      "initial_stop": 372.7194286437175,
+      "cost_pln": 299.08399447247234,
+      "risk_pln": 20.0,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 389.679993
     },
     {
       "symbol": "CBF.WA",
       "market": "GPW",
-      "date": "2026-11-16",
-      "close": 199.0,
-      "stop": 185.06985751241328,
-      "score": 1.0193356753559093,
-      "atr": 5.5720569950346865
+      "shares": 1.0,
+      "entry_date": "2026-11-17",
+      "entry_price": 199.59699999999998,
+      "stop": 192.9421226566891,
+      "initial_stop": 185.06985751241328,
+      "cost_pln": 199.59699999999998,
+      "risk_pln": 14.527142487586701,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 213.199997
     }
-  ]
+  ],
+  "pending": []
 }
