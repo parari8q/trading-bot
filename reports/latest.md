@@ -1,5 +1,5 @@
-📊 Bot tradingowy – plan na kolejną sesję: GPW 18.11, USA 18.11 (dane z zamknięcia 17.11)
-🌡 Nastroje rynku (VIX): 25.5 – nerwowo (+31% w tydzień)
+📊 Bot tradingowy – plan na kolejną sesję: GPW 18.11, USA 19.11 (dane z zamknięcia: GPW 17.11, USA 18.11)
+🌡 Nastroje rynku (VIX): 24.6 – lekka nerwowość (+40% w tydzień)
 
 Strategia A – odbicie (mistrz A1):
   Brak nowych sygnałów.
@@ -16,6 +16,7 @@ Strategia B – wybicie (mistrz B1):
      szansa na sygnał w 5 sesji: 15% (2264 podobnych); gdy sygnał był (nerwowy rynek): 58% zyskownych, śr. +4.6% na transakcji (n=48)
 
 ⚠️ Kontrola danych:
+  • GPW: brak notowań z ostatniej sesji (Yahoo jeszcze ich nie opublikował) – dane z 17.11; portfele na niby z tym rynkiem czekają do następnego uruchomienia
   • GPW: brak świeżych notowań dla PZU (pomijane dziś)
   • kurs zamrożony (prawdopodobnie wezwanie/przejęcie albo zawieszenie) – pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
 
