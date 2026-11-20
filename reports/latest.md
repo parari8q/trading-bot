@@ -1,17 +1,17 @@
-📊 Bot tradingowy – plan na kolejną sesję: GPW 19.11, USA 19.11 (dane z zamknięcia 18.11)
-🌡 Nastroje rynku (VIX): 24.6 – lekka nerwowość (+40% w tydzień)
+📊 Bot tradingowy – plan na kolejną sesję: GPW 19.11, USA 20.11 (dane z zamknięcia: GPW 18.11, USA 19.11)
+🌡 Nastroje rynku (VIX): 28.4 – nerwowo (+52% w tydzień)
 
 Strategia A – odbicie (mistrz A1):
   Brak nowych sygnałów.
 
 Strategia B – wybicie (mistrz B1):
   🟢 KUP Allegro (ALE): limit ok. 67.95 zł, SL 63.43 zł (-6.7%), 4 szt. = ~272 zł (ryzyko ~18 zł)
-     Wyjście: SL ustaw od razu w XTB; bot codziennie poda wyższy SL (stop kroczący) – przesuwaj go. Sprzedaj, gdy bot napisze 🔴 SPRZEDAJ, najpóźniej ok. 16.12 (20 sesji).
+     Wyjście: SL ustaw od razu w XTB; bot codziennie poda wyższy SL (stop kroczący) – przesuwaj go. Sprzedaj, gdy bot napisze 🔴 SPRZEDAJ, najpóźniej ok. 17.12 (20 sesji).
      🧠 Model jakości: 44% szans na zysk wg podobnych sygnałów (słabsza połowa – wersja z modelem by go pominęła)
      📰 Ostatnie wiadomości (sprawdź przed kupnem):
+       – 19.11 UOKiK nałożył na Allegro karę 54,7 mln zł za akcję sadzenia drzew (Wykop)
+       – 19.11 **UOKiK nałożył na Allegro karę 54,7 mln zł za akcję sadzenia drzew** ... (@digital-nexus) (Wykop)
        – 19.11 Obiecywali drzewa za odbiór paczek. Allegro ukarane na blisko 55 mln zł (Zero.pl)
-       – 19.11 Akcje KGHM, XTB, CD Projekt, PGE, Modivo i Allegro! Wyniki, prognozy, skup akcji - analiza gigantów GPW (Comparic.pl)
-       – 18.11 GPW kontynuuje przecenę, Allegro liderem obrotów, a NewConnect pogłębia straty. NCIndex spada o 1,22%, NCFI… (Inwestycje.pl)
 
 🔍 Prawie sygnały (tylko informacyjnie, prawdopodobieństwa z 12 lat historii):
   • Pepco (PCO), strategia B – wybicie: brakuje ok. 1.8% wzrostu do rocznego szczytu
@@ -22,7 +22,9 @@ Strategia B – wybicie (mistrz B1):
      szansa na sygnał w 5 sesji: 10% (2541 podobnych); gdy sygnał był (nerwowy rynek): 69% zyskownych, śr. +1.1% na transakcji (n=54)
 
 ⚠️ Kontrola danych:
+  • GPW: brak notowań z ostatniej sesji (Yahoo jeszcze ich nie opublikował) – dane z 18.11; portfele na niby z tym rynkiem czekają do następnego uruchomienia
   • GPW: brak świeżych notowań dla PZU (pomijane dziś)
+  • US: brak świeżych notowań dla AbbVie (ABBV), Airbnb (ABNB), Allegion (ALLE), Amcor (AMCR), Arista Networks (ANET), AppLovin (APP), Ares Management (ARES), Bloom Energy (BE) i 59 innych (pomijane dziś)
   • kurs zamrożony (prawdopodobnie wezwanie/przejęcie albo zawieszenie) – pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
 
 Wyniki na niby (start 1000 zł):
