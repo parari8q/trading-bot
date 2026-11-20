@@ -1,18 +1,23 @@
 {
   "variant": "B1",
-  "last_date": "2026-11-18",
-  "cash": 1000.0,
-  "equity": 1000.0,
-  "positions": [],
-  "pending": [
+  "last_date": "2026-11-19",
+  "cash": 727.792312,
+  "equity": 997.432328,
+  "positions": [
     {
       "symbol": "ALE.WA",
       "market": "GPW",
-      "date": "2026-11-18",
-      "close": 67.949997,
+      "shares": 4.0,
+      "entry_date": "2026-11-19",
+      "entry_price": 68.0519219955,
       "stop": 63.42857274799683,
-      "score": 1.5358036380509463,
-      "atr": 1.8085697008012656
+      "initial_stop": 63.42857274799683,
+      "cost_pln": 272.207687982,
+      "risk_pln": 18.493396990012656,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 67.410004
     }
-  ]
+  ],
+  "pending": []
 }

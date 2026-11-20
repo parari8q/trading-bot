@@ -1,8 +1,8 @@
 {
   "variant": "C1",
-  "last_date": "2026-11-18",
+  "last_date": "2026-11-19",
   "cash": 571.137682,
-  "equity": 989.39767,
+  "equity": 991.3177,
   "positions": [
     {
       "symbol": "PGE.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 14.760187154110108,
       "cost_pln": 195.89338798199998,
       "risk_pln": 18.771142132678698,
-      "days_held": 4,
+      "days_held": 5,
       "pending_exit": null,
-      "last_close": 16.184999
+      "last_close": 16.290001
     },
     {
       "symbol": "DNP.WA",
@@ -28,20 +28,20 @@
       "initial_stop": 35.819069626546074,
       "cost_pln": 232.96893,
       "risk_pln": 18.054512240723568,
-      "days_held": 3,
+      "days_held": 4,
       "pending_exit": null,
-      "last_close": 37.34
+      "last_close": 37.450001
     }
   ],
   "pending": [
     {
-      "symbol": "CDR.WA",
+      "symbol": "EBP.WA",
       "market": "GPW",
-      "date": "2026-11-18",
-      "close": 282.899994,
-      "stop": 260.1548701939268,
-      "score": 1.083215961297163,
-      "atr": 9.098049522429276
+      "date": "2026-11-19",
+      "close": 802.400024,
+      "stop": 743.1338711900244,
+      "score": 1.1928676502400226,
+      "atr": 23.706461123990273
     }
   ]
 }
