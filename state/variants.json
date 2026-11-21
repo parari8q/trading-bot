@@ -226,11 +226,50 @@
       "origin": "decyzja właściciela: rachunek w USD (bez przewalutowania) + większa baza; test 8 lat WIG20+mWIG40+S&P 500: +292% vs C1 +157% (t=3,30), ale MA25 słabo – wrażliwa na parametry",
       "changes": "markets: GPW → GPW+US; include_mwig40: False → True; include_sp500: False → True",
       "note": "14.11.2026: test z 13.11 (+292%) był liczony na błędnych danych S&P 500 (445 plików z notowaniami innych spółek). Na poprawionych danych 8 lat: +59% (t=1,39, maks. spadek −31%) – słabiej niż C1 (+157%); MA15 +395%, MA25 +152% – wynik zależy od parametrów (szum). Decyzja właściciela (14.11.2026): C2 zostaje."
+    },
+    {
+      "id": "C3",
+      "strategy": "C_reclaim",
+      "params": {
+        "markets": [
+          "GPW"
+        ],
+        "ma_len": 20,
+        "stop_atr": 2.5,
+        "trail_atr": 4.0,
+        "max_days": 20,
+        "market_filter": true,
+        "vix_mode": "off",
+        "vix_level": 25,
+        "meta_filter": false,
+        "include_mwig40": false,
+        "include_sp500": false
+      },
+      "role": "challenger",
+      "created": "2026-11-21",
+      "paper_start": "2026-11-20",
+      "origin": "mutacja C1",
+      "changes": "trail_atr: 3.0 → 4.0",
+      "backtest": {
+        "years": 8,
+        "fold_wins": "4/4",
+        "trades": 193,
+        "final_equity": 2719.91,
+        "return_pct": 171.99,
+        "max_drawdown_pct": -13.18,
+        "return_after_tax_pct": 137.58,
+        "sharpe": 1.08,
+        "win_rate_pct": 53.9,
+        "avg_r": 0.318,
+        "profit_factor": 1.92,
+        "avg_days": 16.6,
+        "t_stat": 3.55
+      }
     }
   ],
   "next_id": {
     "A": 5,
     "B": 6,
-    "C": 3
+    "C": 4
   }
 }
