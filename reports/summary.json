@@ -18,22 +18,18 @@
       "strategy": "B_breakout",
       "role": "champion",
       "paper_start": "2026-11-06",
-      "trades": 0,
-      "final_equity": 997.43,
-      "return_pct": -0.26,
-      "max_drawdown_pct": -0.26,
-      "return_after_tax_pct": -0.26,
-      "sharpe": -5.29,
-      "open_positions": [
-        {
-          "symbol": "ALE.WA",
-          "entry_date": "2026-11-19",
-          "entry_price": 68.0519,
-          "stop": 63.4286,
-          "days": 1,
-          "pending_exit": null
-        }
-      ],
+      "trades": 1,
+      "final_equity": 981.13,
+      "return_pct": -1.89,
+      "max_drawdown_pct": -1.89,
+      "return_after_tax_pct": -1.89,
+      "sharpe": -5.84,
+      "win_rate_pct": 0.0,
+      "avg_r": -1.021,
+      "profit_factor": 0.0,
+      "avg_days": 1.0,
+      "t_stat": 0.0,
+      "open_positions": [],
       "signals_next_session": []
     },
     "A3": {
@@ -80,18 +76,18 @@
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 0,
-      "final_equity": 991.32,
-      "return_pct": -0.87,
-      "max_drawdown_pct": -1.63,
-      "return_after_tax_pct": -0.87,
-      "sharpe": -5.0,
+      "final_equity": 975.84,
+      "return_pct": -2.42,
+      "max_drawdown_pct": -2.42,
+      "return_after_tax_pct": -2.42,
+      "sharpe": -8.56,
       "open_positions": [
         {
           "symbol": "PGE.WA",
           "entry_date": "2026-11-13",
           "entry_price": 16.3244,
           "stop": 14.7602,
-          "days": 5,
+          "days": 6,
           "pending_exit": null
         },
         {
@@ -99,39 +95,28 @@
           "entry_date": "2026-11-16",
           "entry_price": 38.8282,
           "stop": 35.8191,
-          "days": 4,
+          "days": 5,
           "pending_exit": null
         }
       ],
-      "signals_next_session": [
-        {
-          "symbol": "EBP.WA",
-          "close": 802.4,
-          "stop": 743.1339,
-          "score": 1.1929
-        }
-      ]
+      "signals_next_session": []
     },
     "B5": {
       "strategy": "B_breakout",
       "role": "challenger",
       "paper_start": "2026-11-13",
-      "trades": 0,
-      "final_equity": 997.43,
-      "return_pct": -0.26,
-      "max_drawdown_pct": -0.26,
-      "return_after_tax_pct": -0.26,
-      "sharpe": -7.94,
-      "open_positions": [
-        {
-          "symbol": "ALE.WA",
-          "entry_date": "2026-11-19",
-          "entry_price": 68.0519,
-          "stop": 63.4286,
-          "days": 1,
-          "pending_exit": null
-        }
-      ],
+      "trades": 1,
+      "final_equity": 981.13,
+      "return_pct": -1.89,
+      "max_drawdown_pct": -1.89,
+      "return_after_tax_pct": -1.89,
+      "sharpe": -8.45,
+      "win_rate_pct": 0.0,
+      "avg_r": -1.021,
+      "profit_factor": 0.0,
+      "avg_days": 1.0,
+      "t_stat": 0.0,
+      "open_positions": [],
       "signals_next_session": []
     },
     "C2": {
@@ -139,11 +124,11 @@
       "role": "challenger",
       "paper_start": "2026-11-13",
       "trades": 1,
-      "final_equity": 986.77,
-      "return_pct": -1.32,
-      "max_drawdown_pct": -1.32,
-      "return_after_tax_pct": -1.32,
-      "sharpe": -14.46,
+      "final_equity": 965.53,
+      "return_pct": -3.45,
+      "max_drawdown_pct": -3.45,
+      "return_after_tax_pct": -3.45,
+      "sharpe": -12.65,
       "win_rate_pct": 0.0,
       "avg_r": -1.004,
       "profit_factor": 0.0,
@@ -155,7 +140,7 @@
           "entry_date": "2026-11-17",
           "entry_price": 104.7132,
           "stop": 95.4168,
-          "days": 3,
+          "days": 4,
           "pending_exit": null
         },
         {
@@ -163,7 +148,7 @@
           "entry_date": "2026-11-17",
           "entry_price": 199.597,
           "stop": 195.3787,
-          "days": 3,
+          "days": 4,
           "pending_exit": null
         },
         {
@@ -171,7 +156,7 @@
           "entry_date": "2026-11-19",
           "entry_price": 16.2093,
           "stop": 14.6352,
-          "days": 1,
+          "days": 2,
           "pending_exit": null
         }
       ],

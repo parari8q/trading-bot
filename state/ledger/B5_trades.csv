@@ -1,0 +1,2 @@
+symbol,market,entry_date,entry_price,exit_date,exit_price,shares,pnl_pln,r_multiple,days,reason
+ALE.WA,GPW,2026-11-19,68.0519219955,2026-11-20,63.42857274799683,4.0,-18.873968426500625,-1.0205787739642151,1,stop
