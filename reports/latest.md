@@ -1,5 +1,5 @@
-📊 Bot tradingowy – plan na kolejną sesję: GPW 20.11, USA 20.11 (dane z zamknięcia 19.11)
-🌡 Nastroje rynku (VIX): 28.4 – nerwowo (+52% w tydzień)
+📊 Bot tradingowy – plan na kolejną sesję: GPW 20.11, USA 23.11 (dane z zamknięcia: GPW 19.11, USA 20.11)
+🌡 Nastroje rynku (VIX): 35.9 – panika (+86% w tydzień)
 
 Strategia A – odbicie (mistrz A1):
   Brak nowych sygnałów.
@@ -18,7 +18,9 @@ Strategia B – wybicie (mistrz B1):
      szansa na sygnał w 5 sesji: 6% (5477 podobnych); gdy sygnał był (nerwowy rynek): 69% zyskownych, śr. +1.1% na transakcji (n=54)
 
 ⚠️ Kontrola danych:
+  • GPW: brak notowań z ostatniej sesji (Yahoo jeszcze ich nie opublikował) – dane z 19.11; portfele na niby z tym rynkiem czekają do następnego uruchomienia
   • GPW: brak świeżych notowań dla PZU (pomijane dziś)
+  • US: brak świeżych notowań dla Sandisk (SNDK) (pomijane dziś)
   • kurs zamrożony (prawdopodobnie wezwanie/przejęcie albo zawieszenie) – pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
 
 Wyniki na niby (start 1000 zł):
