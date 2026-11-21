@@ -158,15 +158,21 @@ def variant_block(v: dict, res: Result, md: MarketData, risk: dict, with_signals
 
 def daily_message(md: MarketData, reg: dict, results: dict[str, Result], risk: dict, news_fn=None,
                   earnings_fn=None, data_issues: list[str] | None = None,
-                  extra_lines: list[str] | None = None, quality_fn=None) -> str:
+                  extra_lines: list[str] | None = None, quality_fn=None, now: pd.Timestamp | None = None) -> str:
+    from .fillcheck import timing_note
+
     last = md.last_date
     if md.lagging:
         g, u = md.market_last("GPW") or last, md.market_last("US") or last
         out = [f"📊 Bot tradingowy – plan na kolejną sesję: GPW {next_session(g, 'GPW'):%d.%m}, "
                f"USA {next_session(u, 'US'):%d.%m} (dane z zamknięcia: GPW {g:%d.%m}, USA {u:%d.%m})"]
     else:
+        g = last
         out = [f"📊 Bot tradingowy – plan na kolejną sesję: GPW {next_session(last, 'GPW'):%d.%m}, "
                f"USA {next_session(last, 'US'):%d.%m} (dane z zamknięcia {last:%d.%m})"]
+    note = timing_note(md, now, next_session(md.market_last("GPW") or g, "GPW"))
+    if note:
+        out.append(note)
     mood = market_mood(md)
     if mood:
         out.append(mood)

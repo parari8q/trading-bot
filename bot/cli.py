@@ -43,6 +43,7 @@ def _prepare(fetch: bool):
 
 def cmd_daily(args):
     md, reg = _prepare(not args.no_fetch)
+    now = pd.Timestamp.now(tz="UTC")
     risk, costs = data.load_config("risk.yaml"), data.load_config("costs.yaml")
     before = {v["id"]: (portfolio.load_state(v["id"]) or {}).get("last_date") for v in V.active(reg)}
     results = {v["id"]: portfolio.advance(md, v, risk, costs) for v in V.active(reg)}
@@ -76,7 +77,7 @@ def cmd_daily(args):
     msg = report.daily_message(md, reg, results, risk, extra_lines=extra, quality_fn=quality,
                                news_fn=news.headlines if online else None,
                                earnings_fn=news.earnings_warning if online else None,
-                               data_issues=data.health(md))
+                               data_issues=data.health(md), now=now if online else None)
     report.write_daily(md, reg, results, risk, msg)
     notes = V.pop_notifications()
     if notes:
@@ -89,6 +90,9 @@ def cmd_daily(args):
         return
     if not args.no_send:
         telegram.send(msg)
+        from . import fillcheck
+
+        fillcheck.log_report(md, now)  # godzina raportu – do sprawdzania, czy wejścia na niby były osiągalne
 
 
 def cmd_weekly(args):
@@ -129,7 +133,16 @@ def cmd_weekly(args):
     except Exception as e:  # noqa: BLE001
         logging.exception("Kalibracja: %s", e)
         calib = []
-    text = report.weekly_report(md, reg, paper, hist, changes, risk, extra_lines=model_lines + calib)
+    fill_lines = []
+    if not args.no_fetch:
+        from . import fillcheck
+
+        try:
+            fill_lines = fillcheck.check(md, reg, costs)
+        except Exception as e:  # noqa: BLE001 – pomiar informacyjny nie może zablokować raportu
+            logging.exception("Sprawdzenie osiągalności wejść: %s", e)
+    text = report.weekly_report(md, reg, paper, hist, changes, risk,
+                                extra_lines=model_lines + calib + ([""] + fill_lines if fill_lines else []))
     V.pop_notifications()  # zmiany są już w raporcie tygodniowym
     print(text)
     if not args.no_send:
