@@ -1,36 +1,33 @@
 {
   "variant": "C3",
-  "last_date": "2026-11-23",
-  "cash": 1000.0,
-  "equity": 1000.0,
-  "positions": [],
-  "pending": [
+  "last_date": "2026-11-24",
+  "cash": 807.59182,
+  "equity": 987.59182,
+  "positions": [
     {
       "symbol": "PGE.WA",
       "market": "GPW",
-      "date": "2026-11-23",
-      "close": 16.01,
+      "shares": 12.0,
+      "entry_date": "2026-11-24",
+      "entry_price": 16.034015000000004,
       "stop": 14.434315388250063,
-      "score": 1.376120858066118,
-      "atr": 0.6302738446999758
-    },
+      "initial_stop": 14.434315388250063,
+      "cost_pln": 192.40818000000004,
+      "risk_pln": 19.19639534099929,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 15.0
+    }
+  ],
+  "pending": [
     {
-      "symbol": "MBK.WA",
+      "symbol": "OPL.WA",
       "market": "GPW",
-      "date": "2026-11-23",
-      "close": 1665.5,
-      "stop": 1515.3676237300085,
-      "score": 1.24026858609432,
-      "atr": 60.052950507996556
-    },
-    {
-      "symbol": "EBP.WA",
-      "market": "GPW",
-      "date": "2026-11-23",
-      "close": 800.799988,
-      "stop": 737.4557033322149,
-      "score": 1.19061522495395,
-      "atr": 25.33771386711406
+      "date": "2026-11-24",
+      "close": 16.655001,
+      "stop": 15.428177979126547,
+      "score": 1.1462775544315236,
+      "atr": 0.49072920834938055
     }
   ]
 }

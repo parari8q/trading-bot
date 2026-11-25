@@ -23,7 +23,7 @@
       "return_pct": -1.89,
       "max_drawdown_pct": -1.89,
       "return_after_tax_pct": -1.89,
-      "sharpe": -5.56,
+      "sharpe": -5.31,
       "win_rate_pct": 0.0,
       "avg_r": -1.021,
       "profit_factor": 0.0,
@@ -76,18 +76,18 @@
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 0,
-      "final_equity": 986.46,
-      "return_pct": -1.35,
-      "max_drawdown_pct": -2.42,
-      "return_after_tax_pct": -1.35,
-      "sharpe": -3.42,
+      "final_equity": 970.26,
+      "return_pct": -2.97,
+      "max_drawdown_pct": -2.97,
+      "return_after_tax_pct": -2.97,
+      "sharpe": -6.11,
       "open_positions": [
         {
           "symbol": "PGE.WA",
           "entry_date": "2026-11-13",
           "entry_price": 16.3244,
           "stop": 14.7602,
-          "days": 7,
+          "days": 8,
           "pending_exit": null
         },
         {
@@ -95,16 +95,16 @@
           "entry_date": "2026-11-16",
           "entry_price": 38.8282,
           "stop": 35.8191,
-          "days": 6,
+          "days": 7,
           "pending_exit": null
         }
       ],
       "signals_next_session": [
         {
-          "symbol": "MBK.WA",
-          "close": 1665.5,
-          "stop": 1515.3676,
-          "score": 1.2403
+          "symbol": "OPL.WA",
+          "close": 16.655,
+          "stop": 15.4282,
+          "score": 1.1463
         }
       ]
     },
@@ -117,7 +117,7 @@
       "return_pct": -1.89,
       "max_drawdown_pct": -1.89,
       "return_after_tax_pct": -1.89,
-      "sharpe": -7.65,
+      "sharpe": -7.04,
       "win_rate_pct": 0.0,
       "avg_r": -1.021,
       "profit_factor": 0.0,
@@ -131,11 +131,11 @@
       "role": "challenger",
       "paper_start": "2026-11-13",
       "trades": 2,
-      "final_equity": 966.57,
-      "return_pct": -3.34,
-      "max_drawdown_pct": -3.45,
-      "return_after_tax_pct": -3.34,
-      "sharpe": -10.53,
+      "final_equity": 951.45,
+      "return_pct": -4.85,
+      "max_drawdown_pct": -4.85,
+      "return_after_tax_pct": -4.86,
+      "sharpe": -13.0,
       "win_rate_pct": 0.0,
       "avg_r": -1.017,
       "profit_factor": 0.0,
@@ -147,7 +147,7 @@
           "entry_date": "2026-11-17",
           "entry_price": 199.597,
           "stop": 195.3787,
-          "days": 5,
+          "days": 6,
           "pending_exit": null
         },
         {
@@ -155,16 +155,16 @@
           "entry_date": "2026-11-19",
           "entry_price": 16.2093,
           "stop": 14.6352,
-          "days": 3,
+          "days": 4,
           "pending_exit": null
         }
       ],
       "signals_next_session": [
         {
-          "symbol": "ASB.WA",
-          "close": 161.4,
-          "stop": 132.9659,
-          "score": 1.5642
+          "symbol": "OPL.WA",
+          "close": 16.655,
+          "stop": 15.4282,
+          "score": 1.1463
         }
       ]
     },
@@ -173,30 +173,27 @@
       "role": "challenger",
       "paper_start": "2026-11-20",
       "trades": 0,
-      "final_equity": 1000.0,
-      "return_pct": 0.0,
-      "max_drawdown_pct": 0.0,
-      "return_after_tax_pct": 0.0,
-      "sharpe": 0.0,
-      "open_positions": [],
-      "signals_next_session": [
+      "final_equity": 987.59,
+      "return_pct": -1.24,
+      "max_drawdown_pct": -1.24,
+      "return_after_tax_pct": -1.24,
+      "sharpe": -11.22,
+      "open_positions": [
         {
           "symbol": "PGE.WA",
-          "close": 16.01,
+          "entry_date": "2026-11-24",
+          "entry_price": 16.034,
           "stop": 14.4343,
-          "score": 1.3761
-        },
+          "days": 1,
+          "pending_exit": null
+        }
+      ],
+      "signals_next_session": [
         {
-          "symbol": "MBK.WA",
-          "close": 1665.5,
-          "stop": 1515.3676,
-          "score": 1.2403
-        },
-        {
-          "symbol": "EBP.WA",
-          "close": 800.8,
-          "stop": 737.4557,
-          "score": 1.1906
+          "symbol": "OPL.WA",
+          "close": 16.655,
+          "stop": 15.4282,
+          "score": 1.1463
         }
       ]
     }

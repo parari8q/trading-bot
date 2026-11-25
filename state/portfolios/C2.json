@@ -1,8 +1,8 @@
 {
   "variant": "C2",
-  "last_date": "2026-11-23",
+  "last_date": "2026-11-24",
   "cash": 566.647525,
-  "equity": 966.567528,
+  "equity": 951.447528,
   "positions": [
     {
       "symbol": "CBF.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 185.06985751241328,
       "cost_pln": 199.59699999999998,
       "risk_pln": 14.527142487586701,
-      "days_held": 5,
+      "days_held": 6,
       "pending_exit": null,
-      "last_close": 207.800003
+      "last_close": 204.800003
     },
     {
       "symbol": "PGE.WA",
@@ -28,20 +28,20 @@
       "initial_stop": 14.63516845965324,
       "cost_pln": 194.51131798200004,
       "risk_pln": 18.889296466161156,
-      "days_held": 3,
+      "days_held": 4,
       "pending_exit": null,
-      "last_close": 16.01
+      "last_close": 15.0
     }
   ],
   "pending": [
     {
-      "symbol": "ASB.WA",
+      "symbol": "OPL.WA",
       "market": "GPW",
-      "date": "2026-11-23",
-      "close": 161.399994,
-      "stop": 132.96589998261243,
-      "score": 1.564191284402996,
-      "atr": 11.373637606955025
+      "date": "2026-11-24",
+      "close": 16.655001,
+      "stop": 15.428177979126547,
+      "score": 1.1462775544315236,
+      "atr": 0.49072920834938055
     }
   ]
 }
