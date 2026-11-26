@@ -23,7 +23,7 @@
       "return_pct": -1.89,
       "max_drawdown_pct": -1.89,
       "return_after_tax_pct": -1.89,
-      "sharpe": -5.31,
+      "sharpe": -5.1,
       "win_rate_pct": 0.0,
       "avg_r": -1.021,
       "profit_factor": 0.0,
@@ -76,18 +76,18 @@
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 0,
-      "final_equity": 970.26,
-      "return_pct": -2.97,
+      "final_equity": 976.71,
+      "return_pct": -2.33,
       "max_drawdown_pct": -2.97,
-      "return_after_tax_pct": -2.97,
-      "sharpe": -6.11,
+      "return_after_tax_pct": -2.33,
+      "sharpe": -4.21,
       "open_positions": [
         {
           "symbol": "PGE.WA",
           "entry_date": "2026-11-13",
           "entry_price": 16.3244,
           "stop": 14.7602,
-          "days": 8,
+          "days": 9,
           "pending_exit": null
         },
         {
@@ -95,18 +95,19 @@
           "entry_date": "2026-11-16",
           "entry_price": 38.8282,
           "stop": 35.8191,
-          "days": 7,
+          "days": 8,
+          "pending_exit": null
+        },
+        {
+          "symbol": "OPL.WA",
+          "entry_date": "2026-11-25",
+          "entry_price": 16.68,
+          "stop": 15.4282,
+          "days": 1,
           "pending_exit": null
         }
       ],
-      "signals_next_session": [
-        {
-          "symbol": "OPL.WA",
-          "close": 16.655,
-          "stop": 15.4282,
-          "score": 1.1463
-        }
-      ]
+      "signals_next_session": []
     },
     "B5": {
       "strategy": "B_breakout",
@@ -117,7 +118,7 @@
       "return_pct": -1.89,
       "max_drawdown_pct": -1.89,
       "return_after_tax_pct": -1.89,
-      "sharpe": -7.04,
+      "sharpe": -6.56,
       "win_rate_pct": 0.0,
       "avg_r": -1.021,
       "profit_factor": 0.0,
@@ -131,11 +132,11 @@
       "role": "challenger",
       "paper_start": "2026-11-13",
       "trades": 2,
-      "final_equity": 951.45,
-      "return_pct": -4.85,
+      "final_equity": 959.34,
+      "return_pct": -4.07,
       "max_drawdown_pct": -4.85,
-      "return_after_tax_pct": -4.86,
-      "sharpe": -13.0,
+      "return_after_tax_pct": -4.07,
+      "sharpe": -8.45,
       "win_rate_pct": 0.0,
       "avg_r": -1.017,
       "profit_factor": 0.0,
@@ -147,7 +148,7 @@
           "entry_date": "2026-11-17",
           "entry_price": 199.597,
           "stop": 195.3787,
-          "days": 6,
+          "days": 7,
           "pending_exit": null
         },
         {
@@ -155,47 +156,49 @@
           "entry_date": "2026-11-19",
           "entry_price": 16.2093,
           "stop": 14.6352,
-          "days": 4,
+          "days": 5,
+          "pending_exit": null
+        },
+        {
+          "symbol": "OPL.WA",
+          "entry_date": "2026-11-25",
+          "entry_price": 16.68,
+          "stop": 15.4282,
+          "days": 1,
           "pending_exit": null
         }
       ],
-      "signals_next_session": [
-        {
-          "symbol": "OPL.WA",
-          "close": 16.655,
-          "stop": 15.4282,
-          "score": 1.1463
-        }
-      ]
+      "signals_next_session": []
     },
     "C3": {
       "strategy": "C_reclaim",
       "role": "challenger",
       "paper_start": "2026-11-20",
       "trades": 0,
-      "final_equity": 987.59,
-      "return_pct": -1.24,
+      "final_equity": 991.88,
+      "return_pct": -0.81,
       "max_drawdown_pct": -1.24,
-      "return_after_tax_pct": -1.24,
-      "sharpe": -11.22,
+      "return_after_tax_pct": -0.81,
+      "sharpe": -4.91,
       "open_positions": [
         {
           "symbol": "PGE.WA",
           "entry_date": "2026-11-24",
           "entry_price": 16.034,
           "stop": 14.4343,
+          "days": 2,
+          "pending_exit": null
+        },
+        {
+          "symbol": "OPL.WA",
+          "entry_date": "2026-11-25",
+          "entry_price": 16.68,
+          "stop": 15.4282,
           "days": 1,
           "pending_exit": null
         }
       ],
-      "signals_next_session": [
-        {
-          "symbol": "OPL.WA",
-          "close": 16.655,
-          "stop": 15.4282,
-          "score": 1.1463
-        }
-      ]
+      "signals_next_session": []
     }
   }
 }
