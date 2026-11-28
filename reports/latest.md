@@ -1,6 +1,6 @@
-📊 Bot tradingowy – plan na kolejną sesję: GPW 27.11, USA 27.11 (dane z zamknięcia 26.11)
-⏰ Sesja GPW 27.11 już trwa (raport z 15:19; Yahoo publikuje notowania GPW z opóźnieniem). Kupuj tylko, jeśli kurs jest nadal na limicie lub niżej – wyniki na niby zakładają zlecenie od otwarcia (raport tygodniowy sprawdza, czy wejścia były osiągalne).
-🌡 Nastroje rynku (VIX): 26.8 – nerwowo (-6% w tydzień)
+📊 Bot tradingowy – plan na kolejną sesję: GPW 27.11, USA 30.11 (dane z zamknięcia: GPW 26.11, USA 27.11)
+⏰ Sesja GPW 27.11 już się zakończyła (raport z 04:30) – sygnały GPW są nieaktualne, Yahoo nie opublikował jeszcze notowań z tej sesji.
+🌡 Nastroje rynku (VIX): 23.8 – lekka nerwowość (-34% w tydzień)
 
 Strategia A – odbicie (mistrz A1):
   Brak nowych sygnałów.
@@ -17,6 +17,7 @@ Strategia B – wybicie (mistrz B1):
      szansa na sygnał w 5 sesji: 6% (5038 podobnych); gdy sygnał był (nerwowy rynek): 69% zyskownych, śr. +1.1% na transakcji (n=54)
 
 ⚠️ Kontrola danych:
+  • GPW: brak notowań z ostatniej sesji (Yahoo jeszcze ich nie opublikował) – dane z 26.11; portfele na niby z tym rynkiem czekają do następnego uruchomienia
   • GPW: brak świeżych notowań dla PZU (pomijane dziś)
   • US: brak świeżych notowań dla Sandisk (SNDK) (pomijane dziś)
   • Nvidia (NVDA): ruch +31% w dniu 23.11 – sprawdź, czy to nie błąd danych
