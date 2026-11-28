@@ -199,16 +199,14 @@ def near_misses(md: MarketData, reg_champions: list[dict], costs: dict, top: int
 def format_lines(scen: list[Scenario]) -> list[str]:
     if not scen:
         return []
-    names = {"A_reversal": "A – odbicie", "B_breakout": "B – wybicie"}
-    out = ["🔍 Prawie sygnały (tylko informacyjnie, prawdopodobieństwa z 12 lat historii):"]
+    out = ["🔍 Prawie sygnały (info; szanse z 12 lat historii):"]
     for s in scen:
-        sig = f"szansa na sygnał w {HORIZON} sesji: {s.p_signal:.0%} ({s.n_signal} podobnych)" if s.p_signal is not None \
-            else "szansa na sygnał: za mało danych"
-        regime = "spokojny rynek" if s.calm else "nerwowy rynek"
-        win = (f"gdy sygnał był ({regime}): {s.p_win:.0%} zyskownych, śr. {s.avg_pnl:+.1%} na transakcji (n={s.n_win})"
-               if s.p_win is not None else "wynik po sygnale: za mało danych")
-        out.append(f"  • {display_name(s.symbol)}, strategia {names[s.strategy]}: brakuje ok. {s.need:.1%} {s.what}")
-        out.append(f"     {sig}; {win}")
+        sig = f"sygnał w {HORIZON} ses.: {s.p_signal:.0%} (n={s.n_signal})" if s.p_signal is not None \
+            else "sygnał: za mało danych"
+        regime = "spokojnie" if s.calm else "nerwowo"
+        win = (f"po sygnale ({regime}): {s.p_win:.0%} zysk., śr. {s.avg_pnl:+.1%} (n={s.n_win})"
+               if s.p_win is not None else "po sygnale: za mało danych")
+        out.append(f"  • {s.strategy[0]}: {display_name(s.symbol)} – brak ~{s.need:.1%} {s.what}; {sig}; {win}")
     return out
 
 
@@ -268,7 +266,6 @@ def calibration(md: MarketData, reg_champions: list[dict], costs: dict, path: Pa
             continue  # jeszcze nie minęło 5 sesji
         hits.append((r.p_signal, bool(f["entry"].iloc[i + 1:i + 1 + HORIZON].any())))
     if len(hits) < 5:
-        return [f"Kalibracja prognoz: za mało rozliczonych prognoz ({len(hits)}), wnioski później."]
+        return [f"Kalibracja prognoz: za mało rozliczonych ({len(hits)})."]
     h = pd.DataFrame(hits, columns=["p", "hit"])
-    return [f"Kalibracja prognoz ({len(h)} rozliczonych): zapowiadana szansa na sygnał średnio {h.p.mean():.0%}, "
-            f"faktycznie sygnał pojawił się w {h.hit.mean():.0%} przypadków."]
+    return [f"Kalibracja prognoz ({len(h)}): zapowiadana szansa na sygnał śr. {h.p.mean():.0%}, faktycznie {h.hit.mean():.0%}."]

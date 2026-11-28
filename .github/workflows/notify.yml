@@ -28,8 +28,8 @@ jobs:
           URL: ${{ github.event.head_commit.url }}
           TESTS: ${{ steps.tests.outcome }}
         run: |
-          python -m bot.cli notify "🔧 Zmiana w bocie (Claude):
-          ${MSG#\[claude\] }
+          MSG=$(printf '%s\n' "$MSG" | grep -v -E '^(Co-Authored-By|Claude-Session):')
+          if [ "$TESTS" = "success" ]; then T="✅ testy OK"; else T="❌ testy: ${TESTS}"; fi
+          python -m bot.cli notify "🔧 Claude: ${MSG#\[claude\] }
 
-          Testy: ${TESTS}
-          ${URL}"
+          ${T} · ${URL}"

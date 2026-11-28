@@ -129,26 +129,25 @@ def check(md: MarketData, reg: dict, costs: dict, days: int = 7, fetch=fetch_int
             continue
         if sent >= closes:
             known_n += 1
-            lines.append(f"  • {name}: ❌ raport dopiero po sesji ({t}) – wejście nieosiągalne")
+            lines.append(f"  • {name}: ❌ raport po sesji ({t})")
             continue
         bars = fetch(sym, entry_day)
         after = None if bars is None else bars[bars.index >= sent.floor("15min")]
         if after is None or after.empty:
-            lines.append(f"  • {name}: raport {t}, brak notowań 15-min do sprawdzenia")
+            lines.append(f"  • {name}: raport {t}, brak notowań 15-min")
             continue
         known_n += 1
         low = float(after["Low"].min())
         unit = "zł" if market == "GPW" else "$"
         if low <= limit * (1 - buf):
             ok_n += 1
-            lines.append(f"  • {name}: ✅ raport {t}, potem kurs zszedł do {low:.2f} {unit} (limit {limit:.2f})")
+            lines.append(f"  • {name}: ✅ raport {t}, potem min. {low:.2f} {unit} (limit {limit:.2f})")
         else:
-            lines.append(f"  • {name}: ❌ raport {t}, potem minimum {low:.2f} {unit} – powyżej limitu {limit:.2f}")
-    head = (f"Czy wejścia na niby były osiągalne po godzinie raportu (ostatnie {days} dni): "
-            f"{ok_n} z {known_n} sprawdzonych" if known_n else
-            f"Czy wejścia na niby były osiągalne po godzinie raportu (ostatnie {days} dni): nie dało się sprawdzić")
-    return [head + ":"] + lines + [
-        "  (Symulacja zakłada zlecenie od otwarcia; ❌ oznacza, że człowiek z raportem by tego nie kupił.)"]
+            lines.append(f"  • {name}: ❌ raport {t}, potem min. {low:.2f} {unit} > limit {limit:.2f}")
+    head = (f"Wejścia na niby osiągalne po godzinie raportu ({days} dni): "
+            + (f"{ok_n} z {known_n}" if known_n else "nie dało się sprawdzić")
+            + " (❌ = z raportem nie dałoby się kupić; symulacja kupuje od otwarcia)")
+    return [head + ":"] + lines
 
 
 def timing_note(md: MarketData, now: pd.Timestamp | None, next_gpw: pd.Timestamp) -> str | None:
@@ -158,10 +157,9 @@ def timing_note(md: MarketData, now: pd.Timestamp | None, next_gpw: pd.Timestamp
     opens, closes = session_bounds(next_gpw, "GPW")
     hhmm = now.tz_convert("Europe/Warsaw").strftime("%H:%M")
     if now >= closes:
-        return (f"⏰ Sesja GPW {next_gpw:%d.%m} już się zakończyła (raport z {hhmm}) – sygnały GPW są nieaktualne, "
-                f"Yahoo nie opublikował jeszcze notowań z tej sesji.")
+        return (f"⏰ Sesja GPW {next_gpw:%d.%m} już się zakończyła (raport z {hhmm}) – sygnały GPW nieaktualne, "
+                f"czekamy na notowania z Yahoo.")
     if now > opens:
-        return (f"⏰ Sesja GPW {next_gpw:%d.%m} już trwa (raport z {hhmm}; Yahoo publikuje notowania GPW z opóźnieniem). "
-                f"Kupuj tylko, jeśli kurs jest nadal na limicie lub niżej – wyniki na niby zakładają zlecenie od otwarcia "
-                f"(raport tygodniowy sprawdza, czy wejścia były osiągalne).")
+        return (f"⏰ Sesja GPW {next_gpw:%d.%m} już trwa (raport z {hhmm}, Yahoo się spóźnia) – kupuj tylko na limicie "
+                f"lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.")
     return None

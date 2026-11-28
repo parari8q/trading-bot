@@ -108,7 +108,7 @@ def cmd_weekly(args):
         try:
             m = meta.retrain(md, strategy, V.full_params(champ), costs)
             if m:
-                model_lines.append(f"Model jakości sygnałów {strategy}: douczony na {m['n_train']} zakończonych sygnałach "
+                model_lines.append(f"Model jakości {strategy[0]}: douczony na {m['n_train']} sygnałach "
                                    f"(zyskownych {m['win_rate_train']:.0%}).")
         except Exception as e:  # noqa: BLE001
             logging.exception("Douczanie modelu %s: %s", strategy, e)

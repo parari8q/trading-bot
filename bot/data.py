@@ -423,32 +423,32 @@ def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
     issues = []
     names = {"GPW": "GPW", "US": "USA"}
     for market, last in sorted(md.lagging.items()):
-        issues.append(f"{names.get(market, market)}: brak notowań z ostatniej sesji (Yahoo jeszcze ich nie opublikował) – "
-                      f"dane z {last:%d.%m}; portfele na niby z tym rynkiem czekają do następnego uruchomienia")
+        issues.append(f"{names.get(market, market)}: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z {last:%d.%m}, "
+                      f"portfele z tym rynkiem czekają")
     dups = duplicated_series(md.prices)
     if dups:
         shown = "; ".join(" = ".join(display_name(x) for x in g[:3]) for g in dups[:3])
-        issues.append(f"identyczne notowania różnych spółek (błąd pobierania) w {sum(len(g) for g in dups)} plikach, np. {shown}")
+        issues.append(f"identyczne notowania różnych spółek (błąd pobierania): {sum(len(g) for g in dups)} plików, np. {shown}")
     for market in sorted(set(md.market_of.values())):
         syms = [s for s, m in md.market_of.items() if m == market]
         last = max(md.prices[s].index[-1] for s in syms)
         stale = sorted(s for s in syms if md.prices[s].index[-1] < last)
         if stale:
             shown = ", ".join(display_name(x) for x in stale[:8]) + (f" i {len(stale) - 8} innych" if len(stale) > 8 else "")
-            issues.append(f"{market}: brak świeżych notowań dla {shown} (pomijane dziś)")
+            issues.append(f"{names.get(market, market)}: brak świeżych notowań, pomijane: {shown}")
         for s in syms:
             r = md.prices[s]["Close"].pct_change().iloc[-lookback:]
             big = r[r.abs() > jump]
             for d, x in big.items():
-                issues.append(f"{display_name(s)}: ruch {x:+.0%} w dniu {d:%d.%m} – sprawdź, czy to nie błąd danych")
+                issues.append(f"{display_name(s)}: ruch {x:+.0%} {d:%d.%m} – możliwy błąd danych")
     from .indicators import pinned
     frozen = sorted(s for s, df in md.prices.items() if len(df) > 60 and bool(pinned(df).iloc[-1]))
     if frozen:
-        issues.append("kurs zamrożony (prawdopodobnie wezwanie/przejęcie albo zawieszenie) – pomijane: "
+        issues.append("kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: "
                       + ", ".join(display_name(x) for x in frozen[:8])
                       + (f" i {len(frozen) - 8} innych" if len(frozen) > 8 else ""))
     if md.vix is None:
-        issues.append("brak danych VIX – filtr nerwowości nieaktywny")
+        issues.append("brak VIX – filtr nerwowości nieaktywny")
     return issues
 
 
