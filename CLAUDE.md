@@ -15,7 +15,7 @@ Te zasady obowiązują w każdej sesji.
 4. Każda zmiana: `python -m pytest -q` musi przechodzić.
 5. Dopisz wpis do `state/changelog.md` (data, co, dlaczego, na jakich danych).
 6. Commit na `main` z opisem zaczynającym się od `[claude] ` i krótkim podsumowaniem po polsku
-   (2–4 zdania: co się zmieniło i dlaczego). Taki commit wysyła powiadomienie na Telegram.
+   (1–2 krótkie zdania: co się zmieniło i dlaczego – decyzja właściciela z 28.11.2026; szczegóły tylko w changelogu). Taki commit wysyła powiadomienie na Telegram.
 7. Przed pushem: `git pull --rebase` (bot codziennie commituje dane i raporty).
 
 ## Co wolno
