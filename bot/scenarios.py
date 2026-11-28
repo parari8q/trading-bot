@@ -153,6 +153,7 @@ class Scenario:
     avg_pnl: float | None
     n_win: int
     calm: bool
+    asof: pd.Timestamp | None = None   # sesja, z której pochodzą dane tej spółki (data prognozy)
 
 
 def near_misses(md: MarketData, reg_champions: list[dict], costs: dict, top: int = 3,
@@ -173,6 +174,9 @@ def near_misses(md: MarketData, reg_champions: list[dict], costs: dict, top: int
         for sym, f in feats.items():
             if sym in exclude or f.index[-1] != md.prices[sym].index[-1] or f.index[-1] < last - pd.Timedelta(days=4):
                 continue
+            m_last = md.market_last(md.market_of[sym])
+            if m_last is not None and f.index[-1] < m_last:
+                continue  # brak świeżych notowań tej spółki (np. zawieszony obrót) – „Kontrola danych” też ją pomija
             need = f["need"].iloc[-1]
             if not np.isfinite(need) or need <= 0 or need > max_need or bool(f["entry"].iloc[-1]):
                 continue
@@ -187,7 +191,7 @@ def near_misses(md: MarketData, reg_champions: list[dict], costs: dict, top: int
             p_win = float((out.pnl_pct > 0).mean()) if len(out) >= MIN_SAMPLES else None
             avg = float(out.pnl_pct.mean()) if len(out) >= MIN_SAMPLES else None
             cands.append(Scenario(sym, m, strategy, float(need), f["what"].iloc[-1], p_sig, len(sim),
-                                  p_win, avg, len(out), calm_now))
+                                  p_win, avg, len(out), calm_now, f.index[-1]))
     cands.sort(key=lambda s: (-(s.p_signal or 0), s.need))
     return cands[:top]
 
@@ -209,19 +213,39 @@ def format_lines(scen: list[Scenario]) -> list[str]:
 
 
 def log_forecasts(scen: list[Scenario], date: pd.Timestamp, path: Path = FORECASTS) -> None:
+    """Zapisuje prognozy z datą sesji, z której pochodzą dane spółki (`Scenario.asof`).
+
+    Wcześniej datą była najnowsza sesja dowolnego rynku. Gdy Yahoo nie opublikował jeszcze
+    sesji GPW, a USA już tak (np. 28.11.2026), prognoza z danych GPW z 26.11 trafiała do
+    pliku drugi raz z datą 27.11 i była rozliczana na przesuniętym o sesję oknie.
+    """
     if not scen:
         return
     rows = pd.DataFrame([{
-        "date": date.date(), "symbol": s.symbol, "strategy": s.strategy, "need": round(s.need, 5),
+        "date": (s.asof if s.asof is not None else date).date(), "symbol": s.symbol, "strategy": s.strategy,
+        "need": round(s.need, 5),
         "p_signal": None if s.p_signal is None else round(s.p_signal, 4),
         "p_win": None if s.p_win is None else round(s.p_win, 4),
     } for s in scen])
     if path.exists():
         old = pd.read_csv(path)
-        if (old["date"].astype(str) == str(date.date())).any():
-            return  # prognozy z tego dnia już zapisane
+        done = set(zip(old["date"].astype(str), old["symbol"], old["strategy"]))
+        rows = rows[[(str(d), sy, st) not in done for d, sy, st in zip(rows["date"], rows["symbol"], rows["strategy"])]]
+        if rows.empty:
+            return  # prognozy z danych tej sesji już zapisane
     path.parent.mkdir(parents=True, exist_ok=True)
     rows.to_csv(path, mode="a", header=not path.exists(), index=False)
+
+
+def _drop_repeats(fc: pd.DataFrame) -> pd.DataFrame:
+    """Usuwa prognozy-powtórki: ta sama spółka i strategia z identyczną odległością od sygnału
+    i szansą jak w poprzednim wpisie tej spółki oznacza, że dane się nie zmieniły (rynek bez nowej
+    sesji albo zamrożone notowania) – to ta sama prognoza zapisana drugi raz pod nowszą datą."""
+    fc = fc.sort_values("date")
+    key = ["need", "p_signal"]
+    prev = fc.groupby(["symbol", "strategy"])[key].shift(1)
+    rep = (fc[key] == prev).all(axis=1)
+    return fc[~rep]
 
 
 def calibration(md: MarketData, reg_champions: list[dict], costs: dict, path: Path = FORECASTS) -> list[str]:
@@ -231,6 +255,7 @@ def calibration(md: MarketData, reg_champions: list[dict], costs: dict, path: Pa
     fc = pd.read_csv(path, parse_dates=["date"]).dropna(subset=["p_signal"])
     if fc.empty:
         return []
+    fc = _drop_repeats(fc)
     params = {c["strategy"]: STRATEGIES[c["strategy"]].params(c["params"]) for c in reg_champions}
     feats = {st: _features(md, st, p) for st, p in params.items()}
     hits = []

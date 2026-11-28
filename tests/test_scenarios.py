@@ -30,3 +30,26 @@ def test_signal_outcomes_are_consistent(md, costs):
     assert out.filled.all()
     # R i % wyniku mają ten sam znak
     assert ((out.r > 0) == (out.pnl_pct > 0)).all()
+
+
+def test_forecast_dated_by_symbol_session(tmp_path):
+    """Prognoza dostaje datę sesji z danych spółki, nie najnowszej sesji innego rynku –
+    bez duplikatu, gdy GPW czeka na publikację, a USA ma już nowszą sesję."""
+    path = tmp_path / "fc.csv"
+    s = scenarios.Scenario("PKO.WA", "GPW", "A_reversal", 0.04, "x", 0.06, 100, 0.6, 0.01, 50, False,
+                           pd.Timestamp("2026-11-26"))
+    scenarios.log_forecasts([s], pd.Timestamp("2026-11-26"), path)
+    scenarios.log_forecasts([s], pd.Timestamp("2026-11-27"), path)  # USA ma 27.11, GPW nadal 26.11
+    fc = pd.read_csv(path)
+    assert list(fc["date"]) == ["2026-11-26"]
+
+
+def test_calibration_drops_repeated_forecasts():
+    fc = pd.DataFrame({
+        "date": pd.to_datetime(["2026-11-25", "2026-11-26", "2026-11-27", "2026-11-26"]),
+        "symbol": ["OPL.WA", "OPL.WA", "OPL.WA", "PKO.WA"],
+        "strategy": ["B_breakout"] * 3 + ["A_reversal"],
+        "need": [0.035, 0.032, 0.032, 0.04], "p_signal": [0.11, 0.12, 0.12, 0.06]})
+    out = scenarios._drop_repeats(fc)
+    assert len(out) == 3
+    assert pd.Timestamp("2026-11-27") not in set(out["date"])
