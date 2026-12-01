@@ -1,8 +1,8 @@
 {
   "variant": "C1",
-  "last_date": "2026-11-27",
+  "last_date": "2026-11-30",
   "cash": 320.937929,
-  "equity": 986.39795,
+  "equity": 990.492917,
   "positions": [
     {
       "symbol": "PGE.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 14.760187154110108,
       "cost_pln": 195.89338798199998,
       "risk_pln": 18.771142132678698,
-      "days_held": 11,
+      "days_held": 12,
       "pending_exit": null,
-      "last_close": 15.79
+      "last_close": 16.254999
     },
     {
       "symbol": "DNP.WA",
@@ -28,9 +28,9 @@
       "initial_stop": 35.819069626546074,
       "cost_pln": 232.96893,
       "risk_pln": 18.054512240723568,
-      "days_held": 10,
+      "days_held": 11,
       "pending_exit": null,
-      "last_close": 37.380001
+      "last_close": 37.07
     },
     {
       "symbol": "OPL.WA",
@@ -38,13 +38,13 @@
       "shares": 15.0,
       "entry_date": "2026-11-25",
       "entry_price": 16.6799835015,
-      "stop": 15.428177979126547,
+      "stop": 15.435725529336736,
       "initial_stop": 15.428177979126547,
       "cost_pln": 250.1997525225,
       "risk_pln": 18.77708283560181,
-      "days_held": 3,
+      "days_held": 4,
       "pending_exit": null,
-      "last_close": 16.780001
+      "last_close": 16.805
     }
   ],
   "pending": []
