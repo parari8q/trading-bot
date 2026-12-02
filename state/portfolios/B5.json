@@ -1,18 +1,8 @@
 {
   "variant": "B5",
-  "last_date": "2026-11-30",
+  "last_date": "2026-12-02",
   "cash": 981.126032,
   "equity": 981.126032,
   "positions": [],
-  "pending": [
-    {
-      "symbol": "BFT.WA",
-      "market": "GPW",
-      "date": "2026-11-30",
-      "close": 6845.0,
-      "stop": 6256.042330293407,
-      "score": 1.304788619784655,
-      "atr": 235.58306788263727
-    }
-  ]
+  "pending": []
 }
