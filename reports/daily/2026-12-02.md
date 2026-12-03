@@ -1,5 +1,5 @@
 📊 Plan: GPW 03.12, USA 03.12 (zamknięcie 02.12)
-🌡 VIX 19.3 – spokojnie (-27% w tydzień)
+🌡 VIX 18.4 – spokojnie (-35% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
 B – wybicie (👑 B1): brak sygnałów
@@ -10,6 +10,7 @@ B – wybicie (👑 B1): brak sygnałów
   • B: Allegro (ALE) – brak ~0.3% wzrostu do rocznego szczytu; sygnał w 5 ses.: 23% (n=222); po sygnale (spokojnie): 44% zysk., śr. +0.4% (n=236)
 
 ⚠️ Dane:
+  • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
 
 💼 Na niby (start 1000 zł):
