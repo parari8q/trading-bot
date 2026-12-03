@@ -1,0 +1,2 @@
+symbol,market,entry_date,entry_price,exit_date,exit_price,shares,pnl_pln,r_multiple,days,reason
+DNP.WA,GPW,2026-11-16,38.828155,2026-12-03,35.819069626546074,6.0,-18.376883867362466,-1.0178554603049181,13,stop

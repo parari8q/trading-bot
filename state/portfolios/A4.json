@@ -1,18 +1,8 @@
 {
   "variant": "A4",
-  "last_date": "2026-12-02",
+  "last_date": "2026-12-03",
   "cash": 1000.0,
   "equity": 1000.0,
   "positions": [],
-  "pending": [
-    {
-      "symbol": "EBP.WA",
-      "market": "GPW",
-      "date": "2026-12-02",
-      "close": 752.0,
-      "stop": 674.6720575625654,
-      "score": 1.1711718812119396,
-      "atr": 25.775980812478174
-    }
-  ]
+  "pending": []
 }
