@@ -1,5 +1,6 @@
 📊 Plan: GPW 04.12, USA 04.12 (zamknięcie 03.12)
-🌡 VIX 18.4 – spokojnie (-35% w tydzień)
+⏰ Sesja GPW 04.12 już trwa (raport z 11:49, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
+🌡 VIX 18.5 – spokojnie (-31% w tydzień)
 
 A – odbicie (👑 A1):
   🟢 KUP Żabka (ZAB): limit 32.22 zł, SL 31.66 zł (-1.7%), 15 szt. = ~483 zł, ryzyko ~8 zł
@@ -8,7 +9,7 @@ A – odbicie (👑 A1):
      📰 Sprawdź przed kupnem:
        – 04.12 Benefit Systems pierwszy w kolejce do WIG20 za Grupę Żabka. XTB kolejne w rankingu do awansu (Strefa Inwestorów)
        – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
-       – 03.12 Żabka zmienia właściciela. Kanadyjczycy przejęli 95 proc. akcji (DlaHandlu.pl)
+       – 03.12 Żabka ostatecznie przejęta. Są nowe informacje (Business Insider Polska)
   🟢 KUP PZU: limit 68.80 zł, SL 63.54 zł (-7.6%), 3 szt. = ~206 zł, ryzyko ~16 zł
      Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 72.32 zł), najpóźniej ok. 17.12 (10 sesji).
      🧠 Model: 57% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
@@ -20,7 +21,7 @@ A – odbicie (👑 A1):
      🧠 Model: 60% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
      📰 Sprawdź przed kupnem:
        – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
-       – 03.12 Dlaczego Dino i Budimex tak mocno spadają? Oto co mówią najnowsze rekomendacje (FXMAG)
+       – 03.12 Dlaczego Dino i Budimex tak mocno spadają? Oto co mówią najnowsze rekomendacje (TradingView)
        – 03.12 Mapa GPW: Creotech Quantum, Dino, XTB, Synektik i Comp w centrum uwagi (pb.pl)
 B – wybicie (👑 B1): brak sygnałów
 
