@@ -6,9 +6,9 @@ A – odbicie (👑 A1):
      Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 31.77 zł), najpóźniej ok. 17.12 (10 sesji).
      🧠 Model: 35% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
      📰 Sprawdź przed kupnem:
+       – 04.12 Benefit Systems pierwszy w kolejce do WIG20 za Grupę Żabka. XTB kolejne w rankingu do awansu (Strefa Inwestorów)
        – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
        – 03.12 Żabka zmienia właściciela. Kanadyjczycy przejęli 95 proc. akcji (DlaHandlu.pl)
-       – 03.12 Właściciel Circle K przejmuje Żabkę. Jest plan dotyczący przyszłości sieci (Do Rzeczy)
   🟢 KUP PZU: limit 68.80 zł, SL 63.54 zł (-7.6%), 3 szt. = ~206 zł, ryzyko ~16 zł
      Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 72.32 zł), najpóźniej ok. 17.12 (10 sesji).
      🧠 Model: 57% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
@@ -20,7 +20,7 @@ A – odbicie (👑 A1):
      🧠 Model: 60% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
      📰 Sprawdź przed kupnem:
        – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
-       – 03.12 Dlaczego Dino i Budimex tak mocno spadają? Oto co mówią najnowsze rekomendacje (TradingView)
+       – 03.12 Dlaczego Dino i Budimex tak mocno spadają? Oto co mówią najnowsze rekomendacje (FXMAG)
        – 03.12 Mapa GPW: Creotech Quantum, Dino, XTB, Synektik i Comp w centrum uwagi (pb.pl)
 B – wybicie (👑 B1): brak sygnałów
 
@@ -30,7 +30,7 @@ B – wybicie (👑 B1): brak sygnałów
   • B: Orange Polska (OPL) – brak ~3.1% wzrostu do rocznego szczytu; sygnał w 5 ses.: 13% (n=2617); po sygnale (spokojnie): 44% zysk., śr. +0.4% (n=236)
 
 ⚠️ Dane:
-  • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
+  • USA: brak świeżych notowań, pomijane: Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
 
 💼 Na niby (start 1000 zł):
