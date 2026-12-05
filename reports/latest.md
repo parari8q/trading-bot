@@ -1,23 +1,24 @@
-📊 Plan: GPW 04.12, USA 04.12 (zamknięcie 03.12)
-⏰ Sesja GPW 04.12 już trwa (raport z 11:49, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
-🌡 VIX 18.5 – spokojnie (-31% w tydzień)
+📊 Plan: GPW 04.12, USA 07.12 (zamknięcia: GPW 03.12, USA 04.12)
+⏰ Sesja GPW 04.12 już się zakończyła (raport z 04:03) – sygnały GPW nieaktualne, czekamy na notowania z Yahoo.
+🌡 VIX 21.7 – lekka nerwowość (-9% w tydzień)
 
 A – odbicie (👑 A1):
   🟢 KUP Żabka (ZAB): limit 32.22 zł, SL 31.66 zł (-1.7%), 15 szt. = ~483 zł, ryzyko ~8 zł
-     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 31.77 zł), najpóźniej ok. 17.12 (10 sesji).
+     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 31.77 zł), najpóźniej ok. 18.12 (10 sesji).
      🧠 Model: 35% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
      📰 Sprawdź przed kupnem:
+       – 04.12 Żabka zniknie z giełdy? Couche-Tard miał przekroczyć próg 95 proc. akcji (Portal spożywczy)
+       – 04.12 Nowy właściciel Żabki przeprowadził swój plan (wGospodarce)
        – 04.12 Benefit Systems pierwszy w kolejce do WIG20 za Grupę Żabka. XTB kolejne w rankingu do awansu (Strefa Inwestorów)
-       – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
-       – 03.12 Żabka ostatecznie przejęta. Są nowe informacje (Business Insider Polska)
   🟢 KUP PZU: limit 68.80 zł, SL 63.54 zł (-7.6%), 3 szt. = ~206 zł, ryzyko ~16 zł
-     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 72.32 zł), najpóźniej ok. 17.12 (10 sesji).
+     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 72.32 zł), najpóźniej ok. 18.12 (10 sesji).
      🧠 Model: 57% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
      📰 Sprawdź przed kupnem:
+       – 04.12 Obligacyjne ETF-y od TFI PZU debiutują na GPW (Analizy.pl)
        – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
-       – 03.12 Prosty portfel ETF na lata. Jak połączyć akcje, obligacje i złoto w IKE i IKZE? (Comparic.pl)
+       – 03.12 Powszechny Zakład Ubezpieczeń (PZU) - Notowania - kurs i sesje (Parkiet.com)
   🟢 KUP Dino Polska (DNP): limit 35.80 zł, SL 32.57 zł (-9.0%), 6 szt. = ~215 zł, ryzyko ~19 zł
-     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 36.81 zł), najpóźniej ok. 17.12 (10 sesji).
+     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 36.81 zł), najpóźniej ok. 18.12 (10 sesji).
      🧠 Model: 60% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
      📰 Sprawdź przed kupnem:
        – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
@@ -26,11 +27,12 @@ A – odbicie (👑 A1):
 B – wybicie (👑 B1): brak sygnałów
 
 🔍 Prawie sygnały (info; szanse z 12 lat historii):
-  • B: PGE – brak ~1.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1499); po sygnale (spokojnie): 44% zysk., śr. +0.4% (n=236)
-  • B: Allegro (ALE) – brak ~1.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1518); po sygnale (spokojnie): 44% zysk., śr. +0.4% (n=236)
-  • B: Orange Polska (OPL) – brak ~3.1% wzrostu do rocznego szczytu; sygnał w 5 ses.: 13% (n=2617); po sygnale (spokojnie): 44% zysk., śr. +0.4% (n=236)
+  • B: PGE – brak ~1.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1499); po sygnale (nerwowo): 57% zysk., śr. +4.4% (n=49)
+  • B: Allegro (ALE) – brak ~1.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1518); po sygnale (nerwowo): 57% zysk., śr. +4.4% (n=49)
+  • B: Orange Polska (OPL) – brak ~3.1% wzrostu do rocznego szczytu; sygnał w 5 ses.: 13% (n=2617); po sygnale (nerwowo): 57% zysk., śr. +4.4% (n=49)
 
 ⚠️ Dane:
+  • GPW: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 03.12, portfele z tym rynkiem czekają
   • USA: brak świeżych notowań, pomijane: Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
 
