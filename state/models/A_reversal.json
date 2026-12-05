@@ -38,6 +38,6 @@
   "intercept": 0.5471247148008112,
   "n_train": 248,
   "threshold": 0.6177131387844649,
-  "trained_until": "2026-11-27",
+  "trained_until": "2026-12-04",
   "win_rate_train": 0.625
 }
