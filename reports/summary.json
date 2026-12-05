@@ -6,19 +6,22 @@
       "role": "champion",
       "paper_start": "2026-11-06",
       "trades": 0,
-      "final_equity": 1000.0,
-      "return_pct": 0.0,
-      "max_drawdown_pct": 0.0,
-      "return_after_tax_pct": 0.0,
-      "sharpe": 0.0,
-      "open_positions": [],
-      "signals_next_session": [
+      "final_equity": 996.28,
+      "return_pct": -0.37,
+      "max_drawdown_pct": -0.37,
+      "return_after_tax_pct": -0.37,
+      "sharpe": -3.64,
+      "open_positions": [
         {
           "symbol": "ZAB.WA",
-          "close": 32.22,
-          "stop": 31.6581,
-          "score": 1.1512
-        },
+          "entry_date": "2026-12-04",
+          "entry_price": 32.2483,
+          "stop": 31.6381,
+          "days": 1,
+          "pending_exit": "signal"
+        }
+      ],
+      "signals_next_session": [
         {
           "symbol": "PZU.WA",
           "close": 68.8,
@@ -26,10 +29,10 @@
           "score": 1.1163
         },
         {
-          "symbol": "DNP.WA",
-          "close": 35.8,
-          "stop": 32.5687,
-          "score": 1.0907
+          "symbol": "BDX.WA",
+          "close": 728.0,
+          "stop": 657.839,
+          "score": 1.075
         }
       ]
     },
@@ -42,14 +45,21 @@
       "return_pct": -1.89,
       "max_drawdown_pct": -1.89,
       "return_after_tax_pct": -1.89,
-      "sharpe": -4.2,
+      "sharpe": -4.09,
       "win_rate_pct": 0.0,
       "avg_r": -1.021,
       "profit_factor": 0.0,
       "avg_days": 1.0,
       "t_stat": 0.0,
       "open_positions": [],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "LPP.WA",
+          "close": 32920.0,
+          "stop": 30317.5007,
+          "score": 1.2871
+        }
+      ]
     },
     "A3": {
       "strategy": "A_reversal",
@@ -62,7 +72,14 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "BDX.WA",
+          "close": 728.0,
+          "stop": 657.839,
+          "score": 1.075
+        }
+      ]
     },
     "A4": {
       "strategy": "A_reversal",
@@ -88,18 +105,25 @@
       "return_after_tax_pct": 0.0,
       "sharpe": 0.0,
       "open_positions": [],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "LPP.WA",
+          "close": 32920.0,
+          "stop": 30317.5007,
+          "score": 1.2871
+        }
+      ]
     },
     "C1": {
       "strategy": "C_reclaim",
       "role": "champion",
       "paper_start": "2026-11-11",
       "trades": 1,
-      "final_equity": 1000.24,
-      "return_pct": 0.02,
+      "final_equity": 992.49,
+      "return_pct": -0.75,
       "max_drawdown_pct": -2.97,
-      "return_after_tax_pct": 0.02,
-      "sharpe": 0.1,
+      "return_after_tax_pct": -0.75,
+      "sharpe": -0.71,
       "win_rate_pct": 0.0,
       "avg_r": -1.018,
       "profit_factor": 0.0,
@@ -111,7 +135,7 @@
           "entry_date": "2026-11-13",
           "entry_price": 16.3244,
           "stop": 15.6614,
-          "days": 15,
+          "days": 16,
           "pending_exit": null
         },
         {
@@ -119,18 +143,19 @@
           "entry_date": "2026-11-25",
           "entry_price": 16.68,
           "stop": 16.0579,
-          "days": 7,
+          "days": 8,
+          "pending_exit": null
+        },
+        {
+          "symbol": "ZAB.WA",
+          "entry_date": "2026-12-04",
+          "entry_price": 32.2483,
+          "stop": 31.7318,
+          "days": 1,
           "pending_exit": null
         }
       ],
-      "signals_next_session": [
-        {
-          "symbol": "ZAB.WA",
-          "close": 32.22,
-          "stop": 31.7518,
-          "score": 1.1512
-        }
-      ]
+      "signals_next_session": []
     },
     "B5": {
       "strategy": "B_breakout",
@@ -141,25 +166,32 @@
       "return_pct": -1.89,
       "max_drawdown_pct": -1.89,
       "return_after_tax_pct": -1.89,
-      "sharpe": -4.91,
+      "sharpe": -4.74,
       "win_rate_pct": 0.0,
       "avg_r": -1.021,
       "profit_factor": 0.0,
       "avg_days": 1.0,
       "t_stat": 0.0,
       "open_positions": [],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "LPP.WA",
+          "close": 32920.0,
+          "stop": 30317.5007,
+          "score": 1.2871
+        }
+      ]
     },
     "C2": {
       "strategy": "C_reclaim",
       "role": "challenger",
       "paper_start": "2026-11-13",
       "trades": 2,
-      "final_equity": 997.96,
-      "return_pct": -0.2,
+      "final_equity": 995.73,
+      "return_pct": -0.43,
       "max_drawdown_pct": -4.85,
-      "return_after_tax_pct": -0.2,
-      "sharpe": -0.14,
+      "return_after_tax_pct": -0.43,
+      "sharpe": -0.36,
       "win_rate_pct": 0.0,
       "avg_r": -1.017,
       "profit_factor": 0.0,
@@ -171,7 +203,7 @@
           "entry_date": "2026-11-17",
           "entry_price": 199.597,
           "stop": 199.4108,
-          "days": 13,
+          "days": 14,
           "pending_exit": null
         },
         {
@@ -179,7 +211,7 @@
           "entry_date": "2026-11-19",
           "entry_price": 16.2093,
           "stop": 15.6614,
-          "days": 11,
+          "days": 12,
           "pending_exit": null
         },
         {
@@ -187,7 +219,7 @@
           "entry_date": "2026-11-25",
           "entry_price": 16.68,
           "stop": 16.0579,
-          "days": 7,
+          "days": 8,
           "pending_exit": null
         }
       ],
@@ -198,18 +230,18 @@
       "role": "challenger",
       "paper_start": "2026-11-20",
       "trades": 0,
-      "final_equity": 1027.03,
-      "return_pct": 2.7,
+      "final_equity": 1025.0,
+      "return_pct": 2.5,
       "max_drawdown_pct": -1.24,
-      "return_after_tax_pct": 2.7,
-      "sharpe": 5.15,
+      "return_after_tax_pct": 2.5,
+      "sharpe": 4.48,
       "open_positions": [
         {
           "symbol": "PGE.WA",
           "entry_date": "2026-11-24",
           "entry_price": 16.034,
           "stop": 15.0252,
-          "days": 8,
+          "days": 9,
           "pending_exit": null
         },
         {
@@ -217,7 +249,7 @@
           "entry_date": "2026-11-25",
           "entry_price": 16.68,
           "stop": 15.6139,
-          "days": 7,
+          "days": 8,
           "pending_exit": null
         },
         {
@@ -225,7 +257,7 @@
           "entry_date": "2026-11-27",
           "entry_price": 50.2152,
           "stop": 46.2638,
-          "days": 5,
+          "days": 6,
           "pending_exit": null
         }
       ],

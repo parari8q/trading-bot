@@ -1,8 +1,18 @@
 {
   "variant": "B4",
-  "last_date": "2026-12-03",
+  "last_date": "2026-12-04",
   "cash": 1000.0,
   "equity": 1000.0,
   "positions": [],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "LPP.WA",
+      "market": "GPW",
+      "date": "2026-12-04",
+      "close": 32920.0,
+      "stop": 30317.500729496194,
+      "score": 1.2870505698092098,
+      "atr": 1040.9997082015218
+    }
+  ]
 }

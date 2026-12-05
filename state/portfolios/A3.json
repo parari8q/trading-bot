@@ -1,8 +1,18 @@
 {
   "variant": "A3",
-  "last_date": "2026-12-03",
+  "last_date": "2026-12-04",
   "cash": 1000.0,
   "equity": 1000.0,
   "positions": [],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "BDX.WA",
+      "market": "GPW",
+      "date": "2026-12-04",
+      "close": 728.0,
+      "stop": 657.8389966486397,
+      "score": 1.0749692220167144,
+      "atr": 23.387001117120086
+    }
+  ]
 }
