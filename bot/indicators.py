@@ -39,13 +39,22 @@ def relative_return_z(close: pd.Series, index_close: pd.Series, n: int, vol_wind
     return rel / (vol * np.sqrt(n))
 
 
-def pinned(df: pd.DataFrame, short: int = 20, long: int = 250, ratio: float = 0.3) -> pd.Series:
+def pinned(df: pd.DataFrame, short: int = 20, long: int = 250, ratio: float = 0.3,
+           release: float = 0.5) -> pd.Series:
     """Kurs „zamrożony” – zmienność nienaturalnie niska względem historii spółki.
 
     Typowo: trwa wezwanie/przejęcie po stałej cenie (np. Żabka 2026 – wezwanie po 32 zł)
     albo obrót jest zawieszony. Takie spółki nie zachowują się jak normalny rynek – pomijamy je.
+
+    Histereza: spółka staje się „zamrożona”, gdy średni dzienny zakres z `short` sesji spada
+    poniżej `ratio` × typowego, a przestaje nią być dopiero, gdy wróci do `release` × typowego.
+    Bez tego jedna sesja z większym ruchem (Żabka 03.12.2026: +2,2% po wezwaniu, przed
+    przymusowym wykupem) zdejmowała filtr i dawała fikcyjny sygnał. Liczone tylko z przeszłości.
     """
     rng = (df["High"] - df["Low"]) / df["Close"]
     now = rng.rolling(short, min_periods=short).mean()
     usual = rng.rolling(long, min_periods=short * 3).median()
-    return (now < ratio * usual).fillna(False)
+    q = now / usual
+    state = pd.Series(np.where(q < ratio, 1.0, np.where((q >= release) | q.isna(), 0.0, np.nan)),
+                      index=df.index)
+    return state.ffill().fillna(0.0).astype(bool)

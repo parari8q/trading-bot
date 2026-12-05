@@ -82,6 +82,31 @@ def test_frozen_price_detected():
     assert bool(p.iloc[-1]) and not p.iloc[:300].any()
 
 
+def test_frozen_price_survives_single_spike():
+    """Żabka 03.12.2026: jedna sesja z ruchem ~2% w trakcie wezwania nie zdejmuje filtra."""
+    from bot.indicators import pinned
+
+    df = make_series(400, 8)
+    last = df.index[-40:]
+    df.loc[last, "Close"] = 32.0
+    df.loc[last, "Open"] = 31.98
+    df.loc[last, "High"] = 32.02
+    df.loc[last, "Low"] = 31.97
+    assert bool(pinned(df).iloc[-1])
+    # ostatnia sesja z większym ruchem: średni zakres z 20 sesji wraca do ~40% typowego
+    # (stary filtr bez histerezy już by go zdjął, próg zdjęcia to 50%)
+    usual = ((df["High"] - df["Low"]) / df["Close"]).iloc[:-40].tail(250).median()
+    d = df.index[-1]
+    spike = 0.4 * usual * 20 - 19 * (0.05 / 32.0)
+    df.loc[d, ["Open", "Low", "Close"]] = [32.0, 32.0, 32.0]
+    df.loc[d, "High"] = 32.0 * (1 + spike)
+    assert not bool(pinned(df, release=0.3).iloc[-1])  # tak działał filtr przed 05.12.2026
+    assert bool(pinned(df).iloc[-1])
+    # po powrocie normalnej zmienności filtr schodzi
+    df2 = pd.concat([df, make_series(60, 9).set_index(pd.bdate_range(d + pd.Timedelta(days=1), periods=60))])
+    assert not bool(pinned(df2).iloc[-1])
+
+
 def test_incomplete_newest_day_is_held_back(monkeypatch):
     raw = {}
     for i, inst in enumerate(data.instruments()):
