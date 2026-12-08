@@ -1,15 +1,15 @@
-📊 Plan: GPW 07.12, USA 07.12 (zamknięcie 04.12)
-🌡 VIX 21.7 – lekka nerwowość (-9% w tydzień)
+📊 Plan: GPW 07.12, USA 08.12 (zamknięcia: GPW 04.12, USA 07.12)
+⏰ Sesja GPW 07.12 już się zakończyła (raport z 08:20) – sygnały GPW nieaktualne, czekamy na notowania z Yahoo.
+🌡 VIX 23.3 – lekka nerwowość (+6% w tydzień)
 
 A – odbicie (👑 A1):
   🟢 KUP PZU: limit 68.80 zł, SL 63.54 zł (-7.6%), 3 szt. = ~206 zł, ryzyko ~16 zł
      ⏳ Sygnał z 03.12 (brakowało notowań kolejnej sesji) – sprawdź aktualny kurs przed złożeniem.
-     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 72.32 zł), najpóźniej ok. 18.12 (10 sesji).
+     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 72.32 zł), najpóźniej ok. 21.12 (10 sesji).
      🧠 Model: 57% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
      📰 Sprawdź przed kupnem:
-       – 04.12 Obligacyjne ETF-y od TFI PZU debiutują na GPW (Analizy.pl)
-       – 03.12 WIG20 przerywa serię wzrostów! Kruk i Żabka liderami zwyżek, Dino Polska i Budimex mocno tracą (Inwestycje.pl)
-       – 03.12 Powszechny Zakład Ubezpieczeń (PZU) - Notowania - kurs i sesje (Parkiet.com)
+       – 08.12 Obligacyjne ETF-y od TFI PZU debiutują na GPW (Analizy.pl)
+       – 04.12 ETFPZUCASH.PL (+0.08%) - PZU Obligacji Skarbowych Zmiennokuponowych Portfelowy FIZ ETF (Stooq)
   🔴 SPRZEDAJ Żabka (ZAB) na otwarciu – cel osiągnięty (odbicie); anuluj SL w XTB
 B – wybicie (👑 B1): brak sygnałów
 
@@ -19,8 +19,9 @@ B – wybicie (👑 B1): brak sygnałów
   • B: Pepco (PCO) – brak ~2.4% wzrostu do rocznego szczytu; sygnał w 5 ses.: 15% (n=2149); po sygnale (nerwowo): 57% zysk., śr. +4.4% (n=49)
 
 ⚠️ Dane:
+  • GPW: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 04.12, portfele z tym rynkiem czekają
   • GPW: brak świeżych notowań, pomijane: PZU
-  • USA: brak świeżych notowań, pomijane: Bio-Techne (TECH)
+  • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
 
 💼 Na niby (start 1000 zł):
