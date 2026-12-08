@@ -57,3 +57,6 @@ date,symbol,strategy,need,p_signal,p_win
 2026-12-04,ALE.WA,B_breakout,0.00956,0.203,0.5714
 2026-12-04,DNP.WA,A_reversal,0.01194,0.1736,0.6852
 2026-12-04,PCO.WA,B_breakout,0.02364,0.1517,0.5714
+2026-12-07,ALE.WA,B_breakout,0.0052,0.239,0.58
+2026-12-07,PCO.WA,B_breakout,0.0049,0.2379,0.58
+2026-12-07,CDR.WA,B_breakout,0.02484,0.1477,0.58

@@ -1,24 +1,9 @@
 {
   "variant": "A1",
-  "last_date": "2026-12-04",
-  "cash": 516.275485,
-  "equity": 996.275485,
-  "positions": [
-    {
-      "symbol": "ZAB.WA",
-      "market": "GPW",
-      "shares": 15.0,
-      "entry_date": "2026-12-04",
-      "entry_price": 32.2483010015,
-      "stop": 31.63811539716712,
-      "initial_stop": 31.63811539716712,
-      "cost_pln": 483.72451502250004,
-      "risk_pln": 9.152784064993256,
-      "days_held": 1,
-      "pending_exit": "signal",
-      "last_close": 32.0
-    }
-  ],
+  "last_date": "2026-12-07",
+  "cash": 995.555485,
+  "equity": 995.555485,
+  "positions": [],
   "pending": [
     {
       "symbol": "PZU.WA",
@@ -32,11 +17,11 @@
     {
       "symbol": "BDX.WA",
       "market": "GPW",
-      "date": "2026-12-04",
-      "close": 728.0,
-      "stop": 657.8389966486397,
-      "score": 1.0749692220167144,
-      "atr": 23.387001117120086
+      "date": "2026-12-07",
+      "close": 720.0,
+      "stop": 650.779068316594,
+      "score": 1.072447790311306,
+      "atr": 23.073643894468653
     }
   ]
 }
