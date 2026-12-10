@@ -1,18 +1,23 @@
 {
   "variant": "B5",
-  "last_date": "2026-12-09",
-  "cash": 981.126032,
-  "equity": 981.126032,
-  "positions": [],
-  "pending": [
+  "last_date": "2026-12-10",
+  "cash": 758.793032,
+  "equity": 977.993028,
+  "positions": [
     {
       "symbol": "PCO.WA",
       "market": "GPW",
-      "date": "2026-12-09",
-      "close": 55.5,
+      "shares": 4.0,
+      "entry_date": "2026-12-10",
+      "entry_price": 55.58325000000001,
       "stop": 50.96833248404322,
-      "score": 1.313849063562872,
-      "atr": 1.8126670063827117
+      "initial_stop": 50.96833248404322,
+      "cost_pln": 222.33300000000003,
+      "risk_pln": 18.459670063827133,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 54.799999
     }
-  ]
+  ],
+  "pending": []
 }
