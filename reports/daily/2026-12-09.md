@@ -1,5 +1,6 @@
 📊 Plan: GPW 10.12, USA 10.12 (zamknięcie 09.12)
-🌡 VIX 21.8 – lekka nerwowość (+13% w tydzień)
+⏰ Sesja GPW 10.12 już trwa (raport z 10:57, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
+🌡 VIX 20.7 – lekka nerwowość (+13% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
   Otwarte:
@@ -9,9 +10,9 @@ B – wybicie (👑 B1):
      Wyjście: SL od razu w XTB, przesuwaj za botem (stop kroczący); sprzedaj na 🔴 SPRZEDAJ, najpóźniej ok. 13.01 (20 sesji).
      🧠 Model: 57% szans na zysk (lepsza połowa)
      📰 Sprawdź przed kupnem:
-       – 09.12 Akcje Pepco prawie dwa razy droższe niż rok temu. Pora na rekord? (BitHub.pl)
-       – 09.12 Akcje Pepco zyskują ponad 4 proc., Modivo znów pod kreską. Inwestorzy reagują na nowe informacje (DlaHandlu.pl)
-       – 09.12 GPW odrabia część strat. Pepco mocno zyskuje, Orlen pod presją, a NewConnect nie wychodzi z przeceny (Inwestycje.pl)
+       – 10.12 Orlen w dół o ponad 5% po alarmie z Możejek, Pepco wystrzeliło, a Broadcom notuje +245% na chipach AI (FXMAG)
+       – 10.12 Orlen Lietuva ostrzega przed niewypłacalnością. Pepco z wyższą dywidendą, a GTC idzie do prokuratury (FXMAG)
+       – 10.12 Akcje XTB, Develia, Pepco i Dom Development mogą dziś namieszać! Dzieje się na GPW (FXMAG)
 
 🔍 Prawie sygnały (info; szanse z 12 lat historii):
   • B: Allegro (ALE) – brak ~0.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 22% (n=518); po sygnale (nerwowo): 58% zysk., śr. +4.6% (n=50)
