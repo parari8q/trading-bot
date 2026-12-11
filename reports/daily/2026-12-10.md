@@ -1,5 +1,6 @@
 📊 Plan: GPW 11.12, USA 11.12 (zamknięcie 10.12)
-🌡 VIX 20.7 – lekka nerwowość (+13% w tydzień)
+⏰ Sesja GPW 11.12 już trwa (raport z 12:07, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
+🌡 VIX 26.2 – nerwowo (+42% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
   Otwarte:
