@@ -1,23 +1,9 @@
 {
   "variant": "C1",
-  "last_date": "2026-12-10",
-  "cash": 527.06794,
-  "equity": 972.417925,
+  "last_date": "2026-12-11",
+  "cash": 715.78444,
+  "equity": 972.059425,
   "positions": [
-    {
-      "symbol": "PGE.WA",
-      "market": "GPW",
-      "shares": 12.0,
-      "entry_date": "2026-11-13",
-      "entry_price": 16.3244489985,
-      "stop": 15.661423762557861,
-      "initial_stop": 14.760187154110108,
-      "cost_pln": 195.89338798199998,
-      "risk_pln": 18.771142132678698,
-      "days_held": 20,
-      "pending_exit": "time",
-      "last_close": 16.0
-    },
     {
       "symbol": "OPL.WA",
       "market": "GPW",
@@ -28,9 +14,9 @@
       "initial_stop": 15.428177979126547,
       "cost_pln": 250.1997525225,
       "risk_pln": 18.77708283560181,
-      "days_held": 12,
+      "days_held": 13,
       "pending_exit": null,
-      "last_close": 16.889999
+      "last_close": 17.084999
     }
   ],
   "pending": []

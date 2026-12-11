@@ -1,8 +1,8 @@
 {
   "variant": "A3",
-  "last_date": "2026-12-10",
+  "last_date": "2026-12-11",
   "cash": 793.711018,
-  "equity": 992.611027,
+  "equity": 988.411024,
   "positions": [
     {
       "symbol": "PZU.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 63.505978799501335,
       "cost_pln": 206.288982018,
       "risk_pln": 15.771045619495993,
-      "days_held": 1,
+      "days_held": 2,
       "pending_exit": null,
-      "last_close": 66.300003
+      "last_close": 64.900002
     }
   ],
   "pending": []

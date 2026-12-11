@@ -1,8 +1,8 @@
 {
   "variant": "B4",
-  "last_date": "2026-12-10",
+  "last_date": "2026-12-11",
   "cash": 777.667,
-  "equity": 996.866996,
+  "equity": 993.187004,
   "positions": [
     {
       "symbol": "PCO.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 50.96833248404322,
       "cost_pln": 222.33300000000003,
       "risk_pln": 18.459670063827133,
-      "days_held": 1,
+      "days_held": 2,
       "pending_exit": null,
-      "last_close": 54.799999
+      "last_close": 53.880001
     }
   ],
   "pending": []
