@@ -1,5 +1,5 @@
 📊 Plan: GPW 14.12, USA 14.12 (zamknięcie 11.12)
-🌡 VIX 26.2 – nerwowo (+42% w tydzień)
+🌡 VIX 23.2 – lekka nerwowość (+7% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
   Otwarte:
@@ -11,11 +11,12 @@ B – wybicie (👑 B1): brak sygnałów
 🔍 Prawie sygnały (info; szanse z 12 lat historii):
   • B: CD Projekt (CDR) – brak ~0.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 22% (n=524); po sygnale (nerwowo): 58% zysk., śr. +4.6% (n=50)
   • B: Orange Polska (OPL) – brak ~2.1% wzrostu do rocznego szczytu; sygnał w 5 ses.: 15% (n=1961); po sygnale (nerwowo): 58% zysk., śr. +4.6% (n=50)
-  • B: Allegro (ALE) – brak ~4.3% wzrostu do rocznego szczytu; sygnał w 5 ses.: 9% (n=3159); po sygnale (nerwowo): 58% zysk., śr. +4.6% (n=50)
+  • B: Allegro (ALE) – brak ~4.3% wzrostu do rocznego szczytu; sygnał w 5 ses.: 9% (n=3157); po sygnale (nerwowo): 58% zysk., śr. +4.6% (n=50)
 
 ⚠️ Dane:
   • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
+  • niepełne notowania (brak >2 z 20 ostatnich sesji), pomijane: PZU
 
 💼 Na niby (start 1000 zł):
   👑 A1: 985 zł (-1.5%), 1 tr., od 06.11
