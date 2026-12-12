@@ -39,6 +39,27 @@ def relative_return_z(close: pd.Series, index_close: pd.Series, n: int, vol_wind
     return rel / (vol * np.sqrt(n))
 
 
+def gappy(df: pd.DataFrame, sessions: pd.DatetimeIndex | None, window: int = 20,
+          max_missing: int = 2) -> pd.Series:
+    """Niepełne notowania – spółce brakuje wielu sesji rynku w ostatnich `window` sesjach.
+
+    Np. PZU 10–12.2026: Yahoo zwrócił tylko pojedyncze dni (11.11, 12.11, 02.12, 03.12,
+    09.12…), więc „5 sesji” w sygnale odbicia obejmowało kilka tygodni, a ATR i średnie
+    były liczone z przypadkowych dni. `sessions` – sesje rynku (np. daty indeksu).
+    Liczone tylko z przeszłości (sesje do danego dnia włącznie).
+    """
+    if sessions is None or len(sessions) == 0 or df.empty:
+        return pd.Series(False, index=df.index)
+    ref = sessions[sessions >= df.index[0]]
+    if len(ref) == 0:
+        return pd.Series(False, index=df.index)
+    have = pd.Series(1.0, index=df.index).reindex(ref).fillna(0.0)
+    missing = (1.0 - have).rolling(window, min_periods=1).sum()
+    # dzień spółki spoza kalendarza rynku – bierzemy stan z ostatniej znanej sesji
+    flag = (missing > max_missing).reindex(df.index.union(ref)).ffill().reindex(df.index)
+    return flag.fillna(False).astype(bool)
+
+
 def pinned(df: pd.DataFrame, short: int = 20, long: int = 250, ratio: float = 0.3,
            release: float = 0.5) -> pd.Series:
     """Kurs „zamrożony” – zmienność nienaturalnie niska względem historii spółki.

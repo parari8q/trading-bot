@@ -107,6 +107,36 @@ def test_frozen_price_survives_single_spike():
     assert not bool(pinned(df2).iloc[-1])
 
 
+def test_gappy_history_detected():
+    """PZU 10–12.2026: Yahoo zwracał tylko pojedyncze sesje – sygnały z takich danych są fikcją."""
+    from bot.indicators import gappy
+
+    df = make_series(300, 8)
+    sessions = df.index
+    holes = df.drop(df.index[-30:-1:3])  # brakuje co trzeciej z ostatnich 30 sesji
+    g = gappy(holes, sessions)
+    assert bool(g.iloc[-1]) and not g.iloc[:250].any()
+    assert not gappy(df, sessions).any()
+    # pojedyncze braki (≤2 w 20 sesjach) nie blokują
+    two = df.drop(df.index[[-5, -12]])
+    assert not gappy(two, sessions).any()
+    # bez patrzenia w przyszłość: wynik do dnia D nie zależy od danych po D
+    cut = holes.index[-10]
+    assert gappy(holes[holes.index <= cut], sessions[sessions <= cut]).equals(g[g.index <= cut])
+
+
+def test_gappy_stock_listed_in_health():
+    from bot.data import MarketData, health
+
+    idx = make_series(300, 1)
+    full = make_series(300, 2)
+    holes = make_series(300, 3)
+    holes = holes.drop(holes.index[-30:-1:3])
+    md = MarketData({"AAA.WA": full, "PZU.WA": holes}, {"AAA.WA": "GPW", "PZU.WA": "GPW"},
+                    {"GPW": idx}, pd.Series(4.0, index=idx.index))
+    assert any("niepełne notowania" in i and "PZU" in i for i in health(md))
+
+
 def test_incomplete_newest_day_is_held_back(monkeypatch):
     raw = {}
     for i, inst in enumerate(data.instruments()):

@@ -35,7 +35,7 @@ def _features(md: MarketData, strategy: str, p: dict) -> dict[str, pd.DataFrame]
         if not in_universe(md, sym, p) or m not in md.index:
             continue
         f = s.prepare(df, md.index[m], p)
-        frozen = ind.pinned(df)
+        frozen = ind.pinned(df) | ind.gappy(df, md.index[m].index)
         f["entry"] = f["entry"] & vix_ok(md.vix, f.index, p) & ~frozen
         c = df["Close"]
         if strategy == "A_reversal":

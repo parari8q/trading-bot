@@ -429,9 +429,11 @@ def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
     if dups:
         shown = "; ".join(" = ".join(display_name(x) for x in g[:3]) for g in dups[:3])
         issues.append(f"identyczne notowania różnych spółek (błąd pobierania): {sum(len(g) for g in dups)} plików, np. {shown}")
+    last_by_market = {}
     for market in sorted(set(md.market_of.values())):
         syms = [s for s, m in md.market_of.items() if m == market]
         last = max(md.prices[s].index[-1] for s in syms)
+        last_by_market[market] = last
         stale = sorted(s for s in syms if md.prices[s].index[-1] < last)
         if stale:
             shown = ", ".join(display_name(x) for x in stale[:8]) + (f" i {len(stale) - 8} innych" if len(stale) > 8 else "")
@@ -447,6 +449,14 @@ def health(md: MarketData, lookback: int = 5, jump: float = 0.25) -> list[str]:
         issues.append("kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: "
                       + ", ".join(display_name(x) for x in frozen[:8])
                       + (f" i {len(frozen) - 8} innych" if len(frozen) > 8 else ""))
+    from .indicators import gappy
+    holes = sorted(s for s, df in md.prices.items()
+                   if md.market_of[s] in md.index and df.index[-1] >= last_by_market[md.market_of[s]]
+                   and bool(gappy(df, md.index[md.market_of[s]].index).iloc[-1]))
+    if holes:
+        issues.append("niepełne notowania (brak >2 z 20 ostatnich sesji), pomijane: "
+                      + ", ".join(display_name(x) for x in holes[:8])
+                      + (f" i {len(holes) - 8} innych" if len(holes) > 8 else ""))
     if md.vix is None:
         issues.append("brak VIX – filtr nerwowości nieaktywny")
     return issues

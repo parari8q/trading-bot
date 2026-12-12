@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .data import MarketData
-from .indicators import pinned
+from .indicators import gappy, pinned
 from .strategies import Strategy, in_universe, vix_ok
 
 
@@ -70,7 +70,8 @@ class Simulator:
             if not in_universe(md, sym, params) or m not in md.index:
                 continue
             f = strategy.prepare(df, md.index[m], params)
-            f["entry"] = f["entry"] & vix_ok(md.vix, f.index, params) & ~pinned(df)
+            f["entry"] = (f["entry"] & vix_ok(md.vix, f.index, params) & ~pinned(df)
+                          & ~gappy(df, md.index[m].index))
             f = f.join(df[["Open", "High", "Low", "Close"]])
             self.features[sym] = f
         if params.get("meta_filter"):
