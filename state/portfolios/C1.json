@@ -1,8 +1,8 @@
 {
   "variant": "C1",
-  "last_date": "2026-12-11",
+  "last_date": "2026-12-14",
   "cash": 715.78444,
-  "equity": 972.059425,
+  "equity": 992.834425,
   "positions": [
     {
       "symbol": "OPL.WA",
@@ -10,14 +10,33 @@
       "shares": 15.0,
       "entry_date": "2026-11-25",
       "entry_price": 16.6799835015,
-      "stop": 16.094021757913413,
+      "stop": 16.85904080887604,
       "initial_stop": 15.428177979126547,
       "cost_pln": 250.1997525225,
       "risk_pln": 18.77708283560181,
-      "days_held": 13,
+      "days_held": 14,
       "pending_exit": null,
-      "last_close": 17.084999
+      "last_close": 18.469999
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "DNP.WA",
+      "market": "GPW",
+      "date": "2026-12-14",
+      "close": 37.209999,
+      "stop": 34.33259103581636,
+      "score": 1.0734254377402446,
+      "atr": 1.150963185673459
+    },
+    {
+      "symbol": "KTY.WA",
+      "market": "GPW",
+      "date": "2026-12-14",
+      "close": 1265.0,
+      "stop": 1179.9064093319507,
+      "score": 1.0716100587077586,
+      "atr": 34.03743626721972
+    }
+  ]
 }

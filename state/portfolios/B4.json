@@ -1,8 +1,8 @@
 {
   "variant": "B4",
-  "last_date": "2026-12-11",
+  "last_date": "2026-12-14",
   "cash": 777.667,
-  "equity": 993.187004,
+  "equity": 987.346992,
   "positions": [
     {
       "symbol": "PCO.WA",
@@ -14,10 +14,29 @@
       "initial_stop": 50.96833248404322,
       "cost_pln": 222.33300000000003,
       "risk_pln": 18.459670063827133,
-      "days_held": 2,
+      "days_held": 3,
       "pending_exit": null,
-      "last_close": 53.880001
+      "last_close": 52.419998
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "OPL.WA",
+      "market": "GPW",
+      "date": "2026-12-14",
+      "close": 18.469999,
+      "stop": 17.12753384073003,
+      "score": 1.1464725107361573,
+      "atr": 0.536986063707988
+    },
+    {
+      "symbol": "CDR.WA",
+      "market": "GPW",
+      "date": "2026-12-14",
+      "close": 302.0,
+      "stop": 278.78081825482025,
+      "score": 1.1157588394400446,
+      "atr": 9.287672698071896
+    }
+  ]
 }
