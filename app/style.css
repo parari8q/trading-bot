@@ -66,3 +66,31 @@ svg.spark { display: block; }
 .howlist li { margin: 4px 0; }
 details.how { margin-bottom: 12px; }
 .sig.hit { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(76,154,255,.35); }
+
+.sigbox { margin-top: 10px; border-color: var(--accent); }
+.sigbox h3 { margin: 0; }
+.sigbox button#sigclose { padding: 2px 8px; }
+details.sect > summary { list-style: none; cursor: pointer; }
+details.sect > summary h2 { display: inline; }
+details.sect > summary::before { content: "▸ "; color: var(--muted); }
+details.sect[open] > summary::before { content: "▾ "; }
+details.drawbox { margin-top: 6px; }
+details.drawbox > summary { cursor: pointer; padding: 4px 0; }
+.show-sm { display: none; }
+[hidden] { display: none !important; }
+@media (max-width: 700px) {
+  body { font-size: 14px; }
+  .top { padding: 8px 12px; gap: 4px 10px; }
+  nav a { padding: 5px 8px; }
+  .fresh { font-size: 12px; padding: 5px 12px; }
+  h2 { font-size: 16px; margin: 18px 0 8px; }
+  .toolbar.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .toolbar.scroll::-webkit-scrollbar { display: none; }
+  .toolbar button { padding: 6px 9px; flex: 0 0 auto; }
+  .chartbox { height: 62vh; min-height: 320px; border-radius: 8px; }
+  .hide-sm { display: none; }
+  .show-sm { display: inline; }
+  th, td { padding: 7px 6px; }
+  .card { padding: 12px; }
+  .why { font-size: 13px; }
+}

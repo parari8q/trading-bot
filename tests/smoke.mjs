@@ -75,8 +75,9 @@ for (const [i, s] of syms.entries()) {
   for (const k of ["rsi", "macd"]) await page.click(`[data-ind="${k}"]`);
   const after = await count();
   ok(more > before && after === before, `Wskaźniki: włącz/wyłącz nie działa (${before} → ${more} → ${after})`);
+  if (await page.isHidden("#indbar")) await page.click("#indtoggle");
   for (const m of ["signals", "trades", "signals", "trades"]) await page.click(`[data-mark="${m}"]`);
-  if (await page.$(".sig")) await page.click(".sig");
+  if (await page.$(".sig")) { await page.click(".sig"); ok(await page.isVisible("#sigbox"), "Klik w opis sygnału: brak okienka z wyjaśnieniem"); }
   check(`Wykres ${s} przyciski`);
 }
 
@@ -84,6 +85,40 @@ await go("#/variants", "Strategie", "details.how");
 const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
+
+// telefon: pulpit, wykres i dotknięcie znacznika sygnału
+{
+  const { devices } = await import("playwright");
+  const m = await browser.newContext({ ...devices["iPhone 13"], serviceWorkers: "block" });
+  await m.route(/^https:\/\/(?!localhost)/, (r) => r.fulfill({ status: 204, body: "" }));
+  const mp = await m.newPage();
+  mp.on("pageerror", (e) => errs.push(e.message));
+  await mp.goto(URL0 + "#/"); await mp.waitForSelector("table");
+  const sx = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(sx <= 2, `Telefon: pulpit szerszy niż ekran o ${sx}px`);
+  const sym = syms.find(Boolean);
+  for (const s of syms) {
+    await mp.goto(URL0 + `#/chart/${s}`); await mp.waitForSelector("#kchart canvas");
+    const pos = await mp.evaluate(() => {
+      const c = window.appChart, list = c.getDataList(); const sig = [...document.querySelectorAll(".sig")].map((e) => +e.dataset.t);
+      const last = sig.find((t) => list.length && t >= list[Math.max(0, list.length - 40)].timestamp);
+      if (!last) return null;
+      const bar = list.find((b) => b.timestamp === last);
+      const px = c.convertToPixel({ timestamp: last, value: (bar.high + bar.low) / 2 }, { paneId: "candle_pane" });
+      const r = document.getElementById("kchart").getBoundingClientRect();
+      return { x: r.left + px.x, y: r.top + px.y };
+    });
+    if (!pos) continue;
+    await mp.touchscreen.tap(pos.x, pos.y);
+    await mp.waitForTimeout(300);
+    ok(await mp.isVisible("#sigbox"), `Telefon: dotknięcie sygnału na wykresie ${s} nie pokazuje wyjaśnienia`);
+    const top = await mp.evaluate(() => document.getElementById("kchart").getBoundingClientRect().top);
+    ok(top < 844, "Telefon: wykres poza pierwszym ekranem");
+    break;
+  }
+  check("Telefon");
+  await m.close();
+}
 
 // okno zgłoszeń
 await page.click(".poebug");
