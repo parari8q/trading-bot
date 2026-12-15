@@ -269,12 +269,20 @@ function applyRange(key) {
   chart.setBarSpace(Math.max(1, Math.min(40, w / Math.max(n, 5))));
   chart.scrollToRealTime();
 }
+function focusSignal(key) {
+  const el = document.querySelector(`.sig[data-key="${key}"]`);
+  if (!el) return;
+  document.querySelectorAll('.sig.hit').forEach(x => x.classList.remove('hit'));
+  el.classList.add('hit');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
 async function mountChart(f, p, show) {
   disposeChart();
   chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
   chart.setStyles('dark');
   chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  window.appChart = chart; // do testów
   curBars = barsFor(f, p);
   const kbars = curBars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
   chart.setSymbol({ ticker: f.ticker, pricePrecision: 2, volumePrecision: 0 });
@@ -285,6 +293,21 @@ async function mountChart(f, p, show) {
   for (const k of Object.keys(panes)) delete panes[k];
   for (const k of Object.keys(IND)) if (indState[k]) setIndicator(k, true);
   if (p === 'D1') drawMarkers(f, show);
+  // klik w kolumnę świecy z sygnałem (w znacznik A/B/C nad nią albo w samą świecę) → opis sygnału pod wykresem
+  const kel = document.getElementById('kchart');
+  kel.onclick = null;
+  if (p === 'D1') {
+    const byT = new Map(f.signals.map(s => [s.t, s]));
+    const el = kel;
+    el.onclick = e => {
+      if (!chart || chart.getPeriod()?.type !== 'day' || !show.signals) return;
+      const r = el.getBoundingClientRect();
+      const pt = chart.convertFromPixel([{ x: e.clientX - r.left, y: e.clientY - r.top }], { paneId: 'candle_pane' });
+      const ts = (Array.isArray(pt) ? pt[0] : pt)?.timestamp;
+      const s = ts != null && byT.get(ts);
+      if (s) focusSignal(`${s.t}-${s.strategy}`);
+    };
+  }
   window.addEventListener('resize', onResize);
   applyRange(p === 'D1' ? '3m' : p === 'W1' ? 'all' : (p === 'M5' || p === 'M15') ? '1d' : '1m');
 }
@@ -302,7 +325,7 @@ async function viewChart(sym) {
       <button data-mark="signals" class="${show.signals ? 'on' : ''}">Sygnały strategii</button>
       <button data-mark="trades" class="${show.trades ? 'on' : ''}">Transakcje na niby</button></div>
     <div class="toolbar" id="perbar">${Object.keys(PERIODS).map(p => `<button data-per="${p}" ${periodAvailable(f, p) ? '' : 'disabled title="Brak danych z sesji dla tej spółki"'}>${p}</button>`).join('')}
-      <span class="sep"></span>${Object.entries(RANGES).map(([k, r]) => `<button data-range="${k}">${r.label}</button>`).join('')}</div>
+</div>
     <div id="kchart" class="chartbox"></div>
     ${f.live ? `<p class="small muted">Teraz: <b>${num(f.live.price)} ${f.currency}</b> ${pct(f.live.change_pct, 2)} · ${timePL(f.live.time)}${f.live.delay_min ? ` (opóźnienie ok. ${f.live.delay_min} min)` : ''}</p>` : ''}
     <div class="toolbar">✏️ ${Object.entries(DRAW).map(([k, l]) => `<button data-draw="${k}">${l}</button>`).join('')}
@@ -314,8 +337,8 @@ async function viewChart(sym) {
         <td>${t.open ? '<i>otwarta</i>' : dmyy(t.exit_date)}</td><td class="num">${t.open ? num(t.last_close) : num(t.exit_price)}</td>
         <td class="num">${t.open ? pct(t.change_pct) : `${pct((t.exit_price / t.entry_price - 1) * 100)} (${num(t.pnl_pln)} zł)`}</td>
         <td>${t.open ? `SL ${num(t.stop)}` : (REASON[t.reason] || esc(t.reason))}</td></tr>`).join('')}</tbody></table></div>` : ''}
-    <h2>Dlaczego strategia dała sygnał <span class="muted small">(ostatnie 3 lata, kliknij, by przewinąć wykres)</span></h2>
-    <div class="siglist">${sigs.length ? sigs.map(s => `<div class="sig" data-t="${s.t}">
+    <h2>Dlaczego strategia dała sygnał <span class="muted small">(ostatnie 3 lata; kliknij znacznik A/B/C na wykresie, by przejść do opisu, albo opis, by przewinąć wykres)</span></h2>
+    <div class="siglist">${sigs.length ? sigs.map(s => `<div class="sig" data-t="${s.t}" data-key="${s.t}-${s.strategy}">
       <div class="row spread"><b><span class="dot" style="background:${STRAT_COLOR[s.strategy]}"></span>${dmyy(s.date)} · ${STRAT_LETTER[s.strategy]} (${s.variants.join(', ')})</b><span>${num(s.price)} ${f.currency}</span></div>
       <div class="small">${esc(s.why)}</div></div>`).join('') : '<p class="muted">Brak sygnałów w tym okresie.</p>'}</div>`;
 
@@ -327,7 +350,6 @@ async function viewChart(sym) {
   document.getElementById('perbar').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.per) { per = b.dataset.per; localStorage.setItem('per', per); await mountChart(f, per, show); markPeriod(); }
-    if (b.dataset.range) applyRange(b.dataset.range);
   });
   window.addEventListener('resize', onResize);
 

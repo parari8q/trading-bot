@@ -65,3 +65,4 @@ svg.spark { display: block; }
 .howlist { margin: 8px 0 4px; padding-left: 20px; font-size: 14px; }
 .howlist li { margin: 4px 0; }
 details.how { margin-bottom: 12px; }
+.sig.hit { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(76,154,255,.35); }
