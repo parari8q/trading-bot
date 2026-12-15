@@ -154,8 +154,48 @@ async function viewSymbols() {
     <div class="tablewrap symlist"><table><thead><tr><th>Symbol</th><th>Spółka</th><th>Indeks</th><th class="num">Kurs</th><th class="num">Dzień</th><th class="num">Sygnały</th></tr></thead><tbody id="rows">${rows('')}</tbody></table></div>`;
   document.getElementById('q').addEventListener('input', e => {
     document.getElementById('rows').innerHTML = rows(e.target.value.trim().toLowerCase());
+    applySort(e.target.closest('#view').querySelector('table'));
   });
 }
+
+// --- sortowanie tabel: klik w nagłówek kolumny (drugi klik odwraca kolejność) -----------------
+function cellValue(td) {
+  const s = (td?.dataset.v ?? td?.textContent ?? '').trim();
+  const m = s.replace(/\u00a0/g, ' ').match(/^[^\d+\-−–]*([+\-−]?\d[\d ]*(?:,\d+)?)/);
+  if (m && /^[^a-ząćęłńóśźż]*$/i.test(s.replace(/zł|\$|%|szt\.?|dni?|R|SL|×/g, ''))) {
+    const n = parseFloat(m[1].replace(/ /g, '').replace(',', '.').replace('−', '-'));
+    if (!Number.isNaN(n)) {
+      const d = s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
+      return d ? +`${d[3]}${d[2]}${d[1]}` : n;
+    }
+  }
+  const d = s.match(/(\d{2})\.(\d{2})\.(\d{4})/);
+  if (d) return +`${d[3]}${d[2]}${d[1]}`;
+  return s.replace(/^[^\p{L}\d]+/u, '').toLowerCase();
+}
+function applySort(table) {
+  if (!table || table.dataset.sortCol == null) return;
+  const col = +table.dataset.sortCol, dir = +table.dataset.sortDir;
+  const body = table.tBodies[0]; if (!body) return;
+  const rows = [...body.rows];
+  rows.sort((r1, r2) => {
+    const a = cellValue(r1.cells[col]), b = cellValue(r2.cells[col]);
+    if (a === '' || a === '–') return 1; if (b === '' || b === '–') return -1;
+    return (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'pl')) * dir;
+  });
+  rows.forEach(r => body.appendChild(r));
+  table.querySelectorAll('th').forEach((th, i) => th.dataset.sort = i === col ? (dir > 0 ? 'asc' : 'desc') : '');
+}
+document.addEventListener('click', e => {
+  const th = e.target.closest('thead th');
+  if (!th) return;
+  const table = th.closest('table');
+  const col = [...th.parentNode.children].indexOf(th);
+  const same = +table.dataset.sortCol === col && table.dataset.sortCol != null;
+  table.dataset.sortCol = col;
+  table.dataset.sortDir = same ? -table.dataset.sortDir : (th.classList.contains('num') ? -1 : 1);
+  applySort(table);
+});
 
 const IND = {
   ema200: { label: 'EMA 200', pane: 'candle_pane', create: { name: 'EMA', calcParams: [200] } },
@@ -314,19 +354,24 @@ async function mountChart(f, p, show) {
   kel.onpointerdown = kel.onpointerup = null;
   if (p === 'D1') {
     // dotknięcie / klik (bez przesuwania) w kolumnę świecy z sygnałem → okienko z wyjaśnieniem pod wykresem
-    const byT = new Map(f.signals.map(s => [s.t, s]));
     let down = null;
     kel.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; };
     kel.onpointerup = e => {
       if (!down || !chart || !show.signals) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = Date.now() - down.t;
       down = null;
-      if (moved > 10 || dt > 600) return;
-      const r = kel.getBoundingClientRect();
-      const pt = chart.convertFromPixel([{ x: e.clientX - r.left, y: e.clientY - r.top }], { paneId: 'candle_pane' });
-      const ts = (Array.isArray(pt) ? pt[0] : pt)?.timestamp;
-      const s = ts != null && byT.get(ts);
-      if (s) focusSignal(`${s.t}-${s.strategy}`);
+      if (moved > 16 || dt > 900) return;
+      // trafienie palcem bywa niedokładne: bierzemy najbliższy sygnał w promieniu ~28 px (w poziomie)
+      const r = kel.getBoundingClientRect(), x = e.clientX - r.left;
+      let best = null, bestD = e.pointerType === 'mouse' ? 14 : 28;
+      for (const s of f.signals) {
+        const px = chart.convertToPixel([{ timestamp: s.t, value: 0 }], { paneId: 'candle_pane' });
+        const sx = (Array.isArray(px) ? px[0] : px)?.x;
+        if (sx == null) continue;
+        const d = Math.abs(sx - x);
+        if (d < bestD) { bestD = d; best = s; }
+      }
+      if (best) focusSignal(`${best.t}-${best.strategy}`);
     };
   }
   window.addEventListener('resize', onResize);
@@ -482,16 +527,153 @@ async function viewHistory(tab = 'changelog', which) {
 }
 
 // --- routing ---------------------------------------------------------------------------------
+// --- zadania z wykresów („jak szachowe”): long czy short? -------------------------------------
+const PZ_KEY = 'pz-done';
+const pzDone = () => JSON.parse(localStorage.getItem(PZ_KEY) || '{}');
+const SETUP_DIR = { long: '⬆ long', short: '⬇ short' };
+
+function pzScore(idx) {
+  const done = pzDone(), keys = new Set(idx.puzzles.map(p => p.key));
+  const mine = Object.entries(done).filter(([k]) => keys.has(k));
+  return { n: mine.length, ok: mine.filter(([, v]) => v.ok).length, total: idx.puzzles.length };
+}
+function pzNext(idx, skip) {
+  const done = pzDone();
+  const left = idx.puzzles.filter(p => !done[p.key] && p.id !== skip);
+  const pool = left.length ? left : idx.puzzles.filter(p => p.id !== skip);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function pzStatsTable(idx) {
+  const rows = Object.values(idx.setups).map(s => `<div class="pzstat"><div><b>${esc(s.name)}</b> <span class="muted small">${SETUP_DIR[s.dir]}</span></div>
+    <div class="small">trafione <b>${num(s.hit_pct, 1)}%</b> · średnio ${pct(s.avg_ret_pct, 2)} · ${s.n.toLocaleString('pl-PL')} przypadków</div></div>`).join('');
+  return `<div class="card">${rows}</div>
+    <p class="small muted">„Trafione” = kurs po ${idx.horizon} sesjach poszedł w kierunku układu. „Średnio” = średnia zmiana kursu w stronę układu.
+    Dla porównania zwykły, losowy dzień: wzrost w ${num(idx.base_up_pct, 1)}% przypadków, średnio ${num(idx.base_ret_pct, 2)}%.</p>`;
+}
+
+async function viewPuzzles() {
+  const idx = await load('puzzles/index.json');
+  const sc = pzScore(idx);
+  $view.innerHTML = `<h1>🧩 Zadania z wykresów</h1>
+    <div class="card">
+      <p>Widzisz wykres prawdziwej spółki do <b>dnia decyzji</b> (ostatnia świeca). Zdecyduj: <b>long</b> (kurs w ciągu ${idx.horizon} sesji wzrośnie) czy <b>short</b> (spadnie).
+      Nazwa spółki i daty są ukryte do odpowiedzi. Potem zobaczysz, co było dalej, i wyjaśnienie: co dało się wyczytać z wykresu, co mówią poradniki i badania.</p>
+      <p class="small muted">Na wykresie są średnie 50 i 200 dni, wolumen i RSI(14). Uczciwie: zadania wybrałem tak, że ok. ${Math.round((1 - idx.trap_share) * 100)}% to przypadki, gdy układ zadziałał wyraźnie,
+      a ok. ${Math.round(idx.trap_share * 100)}% to pułapki. W prawdziwych danych przewaga takich układów jest dużo mniejsza – tabela niżej.</p>
+      <div class="row"><a class="btn primary" href="#/zadania/${pzNext(idx).id}">${sc.n ? 'Następne zadanie →' : 'Zacznij →'}</a>
+      <span class="muted">Rozwiązane: ${sc.n}/${sc.total}${sc.n ? ` · trafne: ${sc.ok} (${Math.round(sc.ok / sc.n * 100)}%)` : ''}</span>
+      ${sc.n ? '<button id="pzreset">Zacznij od nowa</button>' : ''}</div>
+    </div>
+    <h2>Jak często te układy działają naprawdę</h2>
+    <p class="small muted">Wszystkie wystąpienia w naszych danych (GPW i USA, od 2014 r.), nie tylko te z zadań.</p>
+    ${pzStatsTable(idx)}`;
+  const r = document.getElementById('pzreset');
+  if (r) r.onclick = () => { localStorage.removeItem(PZ_KEY); viewPuzzles(); };
+}
+
+async function mountPuzzleChart(p, reveal) {
+  disposeChart();
+  chart = klinecharts.init('kchart', { timezone: 'UTC' });
+  window.appChart = chart;
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } }, indicator: { tooltip: { showRule: 'follow_cross' } } });
+  if (!reveal) chart.setFormatter({ formatDate: () => '' });
+  const n = reveal ? p.bars.length : p.decision + 1;
+  const kb = p.bars.slice(0, n).map((b, i) => ({ timestamp: Date.parse(p.dates[i] + 'T00:00:00Z'), open: b[0], high: b[1], low: b[2], close: b[3], volume: b[4] }));
+  chart.setSymbol({ ticker: reveal ? p.name : '???', pricePrecision: 2, volumePrecision: 0 });
+  chart.setPeriod({ type: 'day', span: 1 });
+  await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); } }));
+  chart.createIndicator({ name: 'MA', calcParams: [50, 200], paneId: 'candle_pane' }, true);
+  chart.createIndicator({ name: 'VOL' });
+  chart.createIndicator({ name: 'RSI', calcParams: [14], precision: 0 });
+  chart.setBarSpace(isSmall() ? 4 : 7);
+  if (reveal) {
+    const d = kb[p.decision];
+    chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: 'decyzja', points: [{ timestamp: d.timestamp, value: d.high }] });
+    chart.createOverlay({ name: 'priceLine', lock: true, points: [{ timestamp: d.timestamp, value: d.close }] });
+  }
+  chart.scrollToRealTime();
+  window.addEventListener('resize', onResize);
+}
+
+async function viewPuzzle(id) {
+  const idx = await load('puzzles/index.json');
+  const p = await load(`puzzles/${id}.json`);
+  const key = `${p.symbol}@${p.date}`;
+  const prev = pzDone()[key];
+  const sc = pzScore(idx);
+  $view.innerHTML = `<div class="row" style="justify-content:space-between"><h1 style="margin:0">🧩 Zadanie ${p.id}</h1>
+      <a class="btn" href="#/zadania">Wszystkie · ${sc.ok}/${sc.n}</a></div>
+    <p class="muted small">Ostatnia świeca to dzień decyzji (zamknięcie). Co będzie przez kolejne ${idx.horizon} sesji?</p>
+    <div id="kchart" class="chartbox pzchart"></div>
+    <div id="pzask" class="row pzask"><button class="pzbtn up" data-a="long">⬆ Long</button><button class="pzbtn down" data-a="short">⬇ Short</button></div>
+    <div id="pzres"></div>`;
+  await mountPuzzleChart(p, false);
+  const answer = async a => {
+    const ok = a === p.answer;
+    const done = pzDone();
+    if (!done[key]) { done[key] = { ok, a }; localStorage.setItem(PZ_KEY, JSON.stringify(done)); }
+    document.getElementById('pzask').hidden = true;
+    await mountPuzzleChart(p, true);
+    showPuzzleResult(idx, p, a, ok);
+    const s2 = pzScore(idx), top = document.querySelector('#view .row .btn');
+    if (top) top.textContent = `Wszystkie · ${s2.ok}/${s2.n}`;
+  };
+  document.querySelectorAll('#pzask .pzbtn').forEach(b => b.onclick = () => answer(b.dataset.a));
+  if (prev) answer(prev.a);
+}
+
+function pzVerdict(idx, s) {
+  const base = s.dir === 'long' ? idx.base_up_pct : 100 - idx.base_up_pct;
+  const edge = s.hit_pct - base;
+  let v = edge >= 3 ? `To o ${num(edge, 0)} pkt proc. lepiej niż losowy dzień – realna, ale skromna przewaga.`
+    : edge > -1 ? 'To prawie tyle samo co losowo: sam ten układ niewiele mówi, potrzebny jest dodatkowy kontekst (rynek, wiadomości, stop loss).'
+    : 'To nawet gorzej niż losowo – w naszych danych ten układ sam w sobie się nie sprawdzał.';
+  if (s.dir === 'short') v += ' Akcje częściej rosną, niż spadają, więc gra na spadki zaczyna z gorszej pozycji.';
+  return v;
+}
+
+function showPuzzleResult(idx, p, a, ok) {
+  const s = idx.setups[p.setup];
+  const cur = p.market === 'GPW' ? 'GPW' : 'USA';
+  const trap = p.kind === 'trap';
+  const src = s.sources.map(x => `<li>${esc(x)}</li>`).join('');
+  const el = document.getElementById('pzres');
+  el.innerHTML = `<div class="card pzcard ${ok ? 'ok' : 'bad'}">
+      <h3>${ok ? '✅ Dobrze!' : '❌ Tym razem nie.'} Właściwa odpowiedź: ${SETUP_DIR[p.answer]}</h3>
+      <p><b>${esc(p.name)}</b> (${esc(p.symbol)}, ${cur}), decyzja ${dmyy(p.date)}. Po ${idx.horizon} sesjach (${dmyy(p.end)}): ${pct(p.ret_pct)}
+      <span class="muted small">· po drodze najwyżej ${pct(p.best_pct)}, najniżej ${pct(p.worst_pct)}</span></p>
+    </div>
+    <div class="card" style="margin-top:10px">
+      <h3>Co było widać: ${esc(s.name)} (${SETUP_DIR[s.dir]})</h3>
+      <p>${esc(s.look)}</p>
+      <ul>${p.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+      ${trap ? `<p class="warn">⚠️ To była <b>pułapka</b>: układ wskazywał ${SETUP_DIR[s.dir]}, a kurs poszedł w drugą stronę. Tak kończy się ok. ${num(100 - s.hit_pct, 0)}% takich układów w naszych danych – dlatego zawsze stop loss i mała pozycja.</p>` : ''}
+      <h3>Co mówią poradniki</h3><p>${esc(s.guides)}</p>
+      <h3>Co mówią badania</h3><p>${esc(s.research)}</p>
+      <h3>Jak często to działa naprawdę</h3>
+      <p>W naszych danych ten układ wystąpił ${s.n.toLocaleString('pl-PL')} razy. Kurs poszedł w jego stronę w <b>${num(s.hit_pct, 1)}%</b> przypadków, średnio ${pct(s.avg_ret_pct, 2)} w ${idx.horizon} sesji.
+      Dla porównania zwykły dzień: wzrost w ${num(idx.base_up_pct, 1)}%, średnio ${num(idx.base_ret_pct, 2)}%.
+      ${pzVerdict(idx, s)}</p>
+      <details><summary class="small"><b>Źródła</b></summary><ul class="small">${src}</ul></details>
+    </div>
+    <div class="row" style="margin-top:10px"><a class="btn primary" href="#/zadania/${pzNext(idx, p.id).id}">Następne zadanie →</a><a class="btn" href="#/zadania">Wyniki i statystyki</a></div>`;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history' }[page])));
-  if (page !== 'chart' || !a) disposeChart();
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history', zadania: 'zadania' }[page])));
+  if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
     else if (page === 'variants') await viewVariants();
     else if (page === 'variant') await viewVariant(a);
     else if (page === 'history') await viewHistory(a, b);
+    else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
     else await viewHome();
   } catch (e) {
     console.error(e);
