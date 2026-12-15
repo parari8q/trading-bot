@@ -1,0 +1,33 @@
+name: Testy aplikacji
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "bot/**", "tests/**", "package.json", ".github/workflows/tests.yml"]
+  pull_request:
+  workflow_dispatch: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Testy bota
+        run: python -m pytest -q
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Samotest aplikacji (wszystkie widoki)
+        run: |
+          mkdir -p _site
+          cp -r app/. _site/
+          python -m bot.cli export --out _site/data
+          node tests/smoke.mjs _site

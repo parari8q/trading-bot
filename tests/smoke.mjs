@@ -1,0 +1,102 @@
+// Samotest aplikacji: otwiera każdy widok (pulpit, lista spółek, wykres we wszystkich interwałach i zakresach,
+// wskaźniki, strategie, każda wersja, historia) i okno zgłoszeń. Pada na każdym błędzie JavaScript.
+// Wymaga zbudowanej strony: cp -r app/. _site/ && python -m bot.cli export --out _site/data
+// Uruchom: node tests/smoke.mjs [katalog=_site]  (sam startuje serwer na wolnym porcie)
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", process.argv[2] || "_site");
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".css": "text/css",
+  ".png": "image/png", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json" };
+const srv = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/trading-bot/, "");
+  if (p.endsWith("/")) p += "index.html";
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r) => srv.listen(0, r));
+const URL0 = `http://localhost:${srv.address().port}/trading-bot/`;
+
+const fails = [];
+let checks = 0;
+const ok = (cond, msg) => { checks++; if (!cond) fails.push(msg); };
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" });
+const posted = [];
+await ctx.route(/^https:\/\/(?!localhost)/, async (route) => {
+  const u = route.request().url();
+  if (u.includes("firestore.googleapis.com")) {
+    if (route.request().method() === "POST") { posted.push(route.request().postDataJSON()); return route.fulfill({ json: { name: "x/y" } }); }
+    return route.fulfill({ json: { documents: [{ name: "a/b/test1", fields: { opis: { stringValue: "Test" }, status: { stringValue: "nie-blad" }, odpowiedz: { stringValue: "Odp" }, createdAt: { stringValue: "2026-12-15T10:00:00Z" } } }] } });
+  }
+  return route.fulfill({ status: 204, body: "" });
+});
+
+const page = await ctx.newPage();
+const errs = [];
+page.on("pageerror", (e) => errs.push(e.message));
+page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+const check = (name) => { ok(!errs.length, `${name}: ${errs.join(" | ")}`); errs.length = 0; };
+async function go(hash, name, selector) {
+  await page.goto(URL0 + hash);
+  await page.waitForLoadState("networkidle");
+  if (selector) ok(await page.waitForSelector(selector, { timeout: 8000 }).catch(() => null), `${name}: brak elementu ${selector}`);
+  ok(!(await page.textContent("#view")).includes("Nie udało się wczytać"), `${name}: błąd wczytywania danych`);
+  check(name);
+}
+
+await go("#/", "Pulpit", "table");
+ok(!(await page.textContent("#fresh")).includes("Brak danych"), "Pasek świeżości: brak danych");
+await go("#/chart", "Lista spółek", "#rows tr");
+const syms = await page.$$eval("#rows tr", (rows) => rows.map((r) => r.getAttribute("onclick").match(/chart\/([^']+)/)[1]));
+ok(syms.length > 20, `Lista spółek: tylko ${syms.length}`);
+await page.fill("#q", "orlen");
+ok((await page.$$("#rows tr")).length >= 1, "Szukaj: nie znajduje Orlenu");
+check("Szukaj");
+
+// wykres: pierwsza spółka ze wszystkimi przyciskami, co dziesiąta na szybko
+for (const [i, s] of syms.entries()) {
+  if (i % 10) continue;
+  await go(`#/chart/${s}`, `Wykres ${s}`, "#kchart canvas");
+  if (i > 0) continue;
+  for (const b of await page.$$eval("[data-per]:not([disabled])", (x) => x.map((e) => e.dataset.per))) {
+    await page.click(`[data-per="${b}"]`); await page.waitForTimeout(150); check(`Wykres ${s} ${b}`);
+  }
+  await page.click('[data-per="D1"]');
+  const count = () => page.$$eval("#kchart canvas", (c) => c.length);
+  const before = await count();
+  for (const k of ["rsi", "macd"]) await page.click(`[data-ind="${k}"]`);
+  const more = await count();
+  for (const k of ["rsi", "macd"]) await page.click(`[data-ind="${k}"]`);
+  const after = await count();
+  ok(more > before && after === before, `Wskaźniki: włącz/wyłącz nie działa (${before} → ${more} → ${after})`);
+  for (const m of ["signals", "trades", "signals", "trades"]) await page.click(`[data-mark="${m}"]`);
+  if (await page.$(".sig")) await page.click(".sig");
+  check(`Wykres ${s} przyciski`);
+}
+
+await go("#/variants", "Strategie", "details.how");
+const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
+for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
+for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
+
+// okno zgłoszeń
+await page.click(".poebug");
+ok(await page.isVisible(".poebugd"), "Zgłoś błąd: okno się nie otwiera");
+await page.waitForSelector(".poebugd li");
+ok((await page.textContent(".poebugd ul")).includes("Odp"), "Zgłoś błąd: brak odpowiedzi na liście");
+await page.fill(".poebugd textarea", "test zgłoszenia");
+await page.click(".poebugd button.pri");
+await page.waitForTimeout(300);
+ok(posted.length === 1 && posted[0].fields.status.stringValue === "nowe", "Zgłoś błąd: zgłoszenie nie zostało wysłane");
+check("Zgłoś błąd");
+
+await browser.close();
+srv.close();
+if (fails.length) { console.error(`❌ ${fails.length} z ${checks} sprawdzeń:\n- ` + fails.join("\n- ")); process.exit(1); }
+console.log(`✅ ${checks} sprawdzeń OK`);

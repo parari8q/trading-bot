@@ -41,6 +41,14 @@ jobs:
           mkdir -p _site
           cp -r app/. _site/
           python -m bot.cli export --out _site/data --live
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Samotest strony przed publikacją
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node tests/smoke.mjs _site
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
