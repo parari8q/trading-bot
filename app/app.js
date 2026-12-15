@@ -663,10 +663,116 @@ function showPuzzleResult(idx, p, a, ok) {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// --- analiza: skaner pojęć z analizy technicznej ----------------------------------------------
+const AN_IND = {
+  ema200: { name: 'EMA', calcParams: [200], paneId: 'candle_pane' },
+  ma50_200: { name: 'MA', calcParams: [50, 200], paneId: 'candle_pane' },
+  boll: { name: 'BOLL', paneId: 'candle_pane' },
+  rsi: { name: 'RSI', calcParams: [14], precision: 0 },
+  macd: { name: 'MACD' },
+};
+const DIRL = { long: '⬆ long', short: '⬇ short' };
+function anVerdict(c) {
+  if (c.id === 'gap') return `zamknięta tego samego dnia: <b>${num(c.hit_pct, 0)}%</b>, w 5 sesji: <b>${num(c.fill5_pct, 0)}%</b>`;
+  const edge = c.hit_pct - c.base_hit_pct;
+  const tag = edge >= 2 ? '<span class="up">lepiej niż losowo</span>' : edge > -1 ? '<span class="muted">jak losowo</span>' : '<span class="down">gorzej niż losowo</span>';
+  return `trafione <b>${num(c.hit_pct, 1)}%</b> · losowo ${num(c.base_hit_pct, 1)}% · ${tag}`;
+}
+
+async function viewAnalysis() {
+  const idx = await load('analysis/index.json');
+  const cards = idx.concepts.map(c => `<a class="card ancard" href="#/analiza/${c.id}">
+      <div class="row" style="justify-content:space-between"><b>${esc(c.name)}</b>${c.today ? `<span class="badge champion">dziś: ${c.today}</span>` : '<span class="muted small">dziś brak</span>'}</div>
+      <div class="small" style="margin-top:4px">${anVerdict(c)}</div></a>`).join('');
+  $view.innerHTML = `<h1>🔎 Analiza wykresu</h1>
+    <div class="card"><p>Pojęcia z analizy technicznej (luki, średnie, wskaźniki z XTB i TradingView, formacje). Dla każdego widzisz,
+      <b>gdzie wystąpiło na ostatnich sesjach</b> (spółki z zakładki Wykresy), przykłady z historii na wykresie i to, <b>jak często naprawdę działało</b>
+      w naszych danych (GPW i USA od 2014 r.). Bez portfeli na niby – to skaner i nauka.</p>
+      <p class="small muted">„Losowo” = jak często kurs szedłby w tę stronę w zwykły dzień. Akcje częściej rosną, niż spadają, więc sygnał long ma łatwiej.</p></div>
+    <div class="angrid">${cards}</div>
+    <p class="small muted">Dane do ${dmyy(idx.generated_for)}.</p>`;
+}
+
+async function mountItemChart(c, it) {
+  disposeChart();
+  chart = klinecharts.init('kchart', { timezone: 'UTC' });
+  window.appChart = chart;
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } }, indicator: { tooltip: { showRule: 'follow_cross' } } });
+  const kb = it.bars.map((b, i) => ({ timestamp: Date.parse(it.dates[i] + 'T00:00:00Z'), open: b[0], high: b[1], low: b[2], close: b[3], volume: b[4] }));
+  chart.setSymbol({ ticker: it.name, pricePrecision: 2, volumePrecision: 0 });
+  chart.setPeriod({ type: 'day', span: 1 });
+  await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); } }));
+  for (const k of c.chart) { const d = AN_IND[k]; chart.createIndicator({ ...d }, !!d.paneId); }
+  chart.createIndicator({ name: 'VOL' });
+  const e = kb[it.at];
+  const label = c.id === 'gap' ? `luka ${it.gap_pct > 0 ? '+' : ''}${num(it.gap_pct, 1)}%` : DIRL[it.dir];
+  chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: label, points: [{ timestamp: e.timestamp, value: it.dir === 'long' ? e.low : e.high }] });
+  if (it.level != null) chart.createOverlay({ name: 'priceLine', lock: true, points: [{ timestamp: kb[Math.max(0, it.at - 1)].timestamp, value: it.level }] });
+  if (it.ret_pct != null && kb[it.at + c.horizon]) {
+    const z = kb[it.at + c.horizon];
+    chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `po ${c.horizon} sesjach ${it.ret_pct > 0 ? '+' : ''}${num(it.ret_pct, 1)}%`, points: [{ timestamp: z.timestamp, value: z.high }] });
+  }
+  chart.setBarSpace(isSmall() ? 5 : 8);
+  chart.scrollToRealTime();
+  window.addEventListener('resize', onResize);
+}
+
+function anItemText(c, it) {
+  const where = `<b>${esc(it.name)}</b> <span class="muted">${esc(it.symbol.replace('.WA', ''))}</span>, ${dmyy(it.date)}`;
+  if (c.id === 'gap') {
+    const fade = it.dir === 'long' ? 'w dół' : 'w górę';
+    const res = it.ok == null ? (it.fill_day === 0 ? '✅ zamknięta tego samego dnia' : it.fill_day != null ? `zamknięta po ${it.fill_day} ses.` : `jeszcze otwarta (${it.sessions} ses.)`) : it.fill_day === 0 ? '✅ zamknięta tego samego dnia' : it.fill_day != null ? `zamknięta po ${it.fill_day} ses.` : '❌ niezamknięta w 5 sesji';
+    return `${where}: luka ${fade} ${num(Math.abs(it.gap_pct), 1)}%, poziom zamknięcia ${num(it.level)} · ${res}`;
+  }
+  const res = it.ok == null ? '<span class="muted">wynik za ' + c.horizon + ' sesji</span>' : `${it.ok ? '✅' : '❌'} po ${c.horizon} sesjach ${pct(it.dir === 'long' ? it.ret_pct : -it.ret_pct)}`;
+  return `${where}: ${DIRL[it.dir]} przy ${num(it.close)} · ${res}`;
+}
+
+async function viewConcept(id) {
+  const c = await load(`analysis/${id}.json`);
+  const SPLIT = { 'm:GPW': 'GPW', 'm:USA': 'USA', 'd:long': 'sygnały long', 'd:short': 'sygnały short', 't:zgodnie': 'zgodnie z trendem (średnia 200)', 't:pod prąd': 'pod prąd trendu' };
+  const splitBase = g => c.id === 'gap' ? '' : g === 'd:long' ? ` · losowo ${num(c.base_up_pct, 1)}%` : g === 'd:short' ? ` · losowo ${num(100 - c.base_up_pct, 1)}%` : '';
+  const split = Object.entries(c.split || {}).map(([g, v]) => `<li>${SPLIT[g] || g}: <b>${num(v.hit_pct, 1)}%</b> <span class="muted small">(${v.n.toLocaleString('pl-PL')}${splitBase(g)})</span></li>`).join('');
+  const list = (arr, kind) => arr.map((it, i) => `<li class="anitem" data-k="${kind}" data-i="${i}">${anItemText(c, it)}</li>`).join('');
+  $view.innerHTML = `<div class="row" style="justify-content:space-between"><h1 style="margin:0">🔎 ${esc(c.name)}</h1><a class="btn" href="#/analiza">Wszystkie pojęcia</a></div>
+    <p class="small">${anVerdict(c)}</p>
+    <div id="kchart" class="chartbox pzchart"></div>
+    <p id="ancur" class="small"></p>
+    <h2>Dziś na rynku</h2>
+    ${c.today_items.length ? `<ul class="anlist">${list(c.today_items, 't')}</ul>` : '<p class="muted">Na ostatnich sesjach brak – zajrzyj później (skaner odświeża się co ~15 min w trakcie sesji, na zamknięciach dziennych).</p>'}
+    <h2>Przykłady z historii</h2><p class="small muted">Najnowsze udane i nieudane, różne spółki. Dotknij, żeby zobaczyć na wykresie.</p>
+    <ul class="anlist">${list(c.examples, 'e')}</ul>
+    <div class="card" style="margin-top:12px">
+      <h3>Na czym polega</h3><p>${esc(c.what)}</p>
+      <h3>Jak to liczymy</h3><p>${esc(c.rule)}</p>
+      <h3>Gdzie to znaleźć w XTB i TradingView</h3><p>${esc(c.where)}</p>
+      <h3>Co mówią poradniki</h3><p>${esc(c.guides)}</p>
+      <h3>Co mówią badania</h3><p>${esc(c.research)}</p>
+      <h3>Jak często działa naprawdę</h3>
+      <p>${c.id === 'gap'
+        ? `W naszych danych ${c.n.toLocaleString('pl-PL')} luk. Tego samego dnia zamknęło się <b>${num(c.hit_pct, 1)}%</b>, w ciągu 5 sesji <b>${num(c.fill5_pct, 1)}%</b>. Gra „pod zamknięcie” w dniu luki (wejście na otwarciu, wyjście na poziomie luki albo na zamknięciu dnia) dawała średnio ${pct(c.avg_ret_pct, 2)} na transakcję – przed kosztami.`
+        : `W naszych danych ${c.n.toLocaleString('pl-PL')} przypadków. Kurs poszedł we wskazaną stronę w <b>${num(c.hit_pct, 1)}%</b>, średnio ${pct(c.avg_ret_pct, 2)} w ${c.horizon} sesji. Losowy dzień z tym samym podziałem long/short: ${num(c.base_hit_pct, 1)}%.`}</p>
+      ${split ? `<p class="small"><b>W podziale:</b></p><ul class="small">${split}</ul>` : ''}
+      <details><summary class="small"><b>Źródła</b></summary><ul class="small">${c.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>
+    </div>`;
+  const items = { t: c.today_items, e: c.examples };
+  const show = async (k, i) => {
+    const it = items[k][i]; if (!it) return;
+    document.querySelectorAll('.anitem').forEach(x => x.classList.toggle('on', x.dataset.k === k && +x.dataset.i === i));
+    document.getElementById('ancur').innerHTML = anItemText(c, it) + ` · <a href="#/chart/${encodeURIComponent(it.symbol)}">pełny wykres →</a>`;
+    await mountItemChart(c, it);
+  };
+  document.querySelectorAll('.anitem').forEach(x => x.onclick = () => { show(x.dataset.k, +x.dataset.i); document.getElementById('kchart').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  if (c.today_items.length) await show('t', 0); else if (c.examples.length) await show('e', 0);
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history', zadania: 'zadania' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history', zadania: 'zadania', analiza: 'analiza' }[page])));
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
@@ -674,6 +780,7 @@ async function route() {
     else if (page === 'variant') await viewVariant(a);
     else if (page === 'history') await viewHistory(a, b);
     else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
+    else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
     else await viewHome();
   } catch (e) {
     console.error(e);

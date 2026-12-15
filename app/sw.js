@@ -1,5 +1,5 @@
 // Prosty service worker: aplikacja działa offline, dane zawsze najpierw z sieci (najświeższe).
-const SHELL = 'shell-v3';
+const SHELL = 'shell-v4';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'report.js', 'vendor/klinecharts.min.js', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
