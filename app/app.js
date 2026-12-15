@@ -265,6 +265,26 @@ async function viewChart(sym) {
 }
 
 // --- Strategie -------------------------------------------------------------------------------
+const howList = s => s && s.how && s.how.length ? `<ul class="howlist">${s.how.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+const CHANGE_WORDS = { trail_atr: 'odległość stopu kroczącego (× ATR)', stop_atr: 'początkowy stop (× ATR)', vix_mode: 'filtr nerwowości rynku (VIX)',
+  vix_level: 'próg VIX', meta_filter: 'model jakości sygnałów', include_mwig40: 'spółki z mWIG40', include_sp500: 'spółki z S&P 500',
+  market_filter: 'filtr rynku', markets: 'rynki', ma_len: 'długość średniej', z_entry: 'próg spadku względem rynku', max_days: 'maks. liczba sesji' };
+const VARIANT_NOTE = {
+  meta_filter: 'Model jakości (prosta regresja uczona na wcześniejszych sygnałach) ocenia każdy sygnał i bierze tylko lepszą połowę.',
+  vix_mode: 'Filtr VIX: wejścia tylko przy określonym poziomie nerwowości rynku amerykańskiego (indeks VIX).',
+  include_mwig40: 'Większa baza: oprócz WIG20 także średnie spółki z mWIG40 (wyższy koszt transakcji).',
+  include_sp500: 'Większa baza: także cały S&P 500 (rachunek w USD).',
+  trail_atr: 'Inna odległość stopu kroczącego – luźniejszy stop daje pozycji więcej miejsca na wahania.',
+};
+function variantDiff(v) {
+  if (!v.changes || v.changes === '-') return 'To podstawowa wersja strategii (pierwszy mistrz).';
+  const keys = Object.keys(VARIANT_NOTE).filter(k => v.changes.includes(k));
+  const words = v.changes.replace(/[a-z_0-9]+(?=:)/g, k => CHANGE_WORDS[k] || k)
+    .replace(/\bTrue\b/g, 'tak').replace(/\bFalse\b/g, 'nie').replace(/\boff\b/g, 'wyłączony')
+    .replace(/stress_only/g, 'tylko nerwowy rynek').replace(/calm_only/g, 'tylko spokojny rynek');
+  return `Różnica względem mistrza: ${esc(words)}.` + (keys.length ? ' ' + keys.map(k => esc(VARIANT_NOTE[k])).join(' ') : '');
+}
+
 async function viewVariants() {
   const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json')]);
   const groups = {};
@@ -272,7 +292,8 @@ async function viewVariants() {
   const order = { champion: 0, challenger: 1, retired: 2 };
   $view.innerHTML = Object.entries(groups).map(([st, vs]) => `
     <h2><span class="dot" style="background:${STRAT_COLOR[st]}"></span>${esc(meta.strategies[st]?.name || st)}</h2>
-    <p class="muted small">${esc(meta.strategies[st]?.description || '')}</p>
+    <details class="card how"><summary><b>Na czym polega?</b> <span class="muted small">${esc(meta.strategies[st]?.description || '')}</span></summary>
+      ${howList(meta.strategies[st])}</details>
     <div class="grid">${vs.sort((a, b) => order[a.role] - order[b.role]).map(v => `
       <a class="card ${v.experimental ? 'exp' : ''}" href="#/variant/${v.id}" style="color:inherit">
         <div class="row spread"><h3>${v.id}</h3>${badge(v)}</div>
@@ -282,7 +303,7 @@ async function viewVariants() {
 }
 
 async function viewVariant(id) {
-  const variants = await load('variants.json');
+  const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json')]);
   const v = variants.find(x => x.id === id);
   if (!v) { $view.innerHTML = '<p>Nie ma takiej wersji.</p>'; return; }
   const st = v.stats || {};
@@ -291,6 +312,8 @@ async function viewVariant(id) {
   $view.innerHTML = `
     <div class="row spread"><h2>${v.id} · ${esc(v.strategy_name)}</h2><a class="btn" href="#/variants">← strategie</a></div>
     <div class="row">${badge(v)} <span class="muted small">na niby od ${dmyy(v.paper_start)}${v.retired ? ` · emerytura ${dmyy(v.retired)}` : ''}</span></div>
+    <div class="card how" style="margin-top:12px"><h3>Na czym polega ${esc(v.strategy_name)}</h3>${howList(meta.strategies[v.strategy])}
+      <p class="small"><b>${v.id}:</b> ${variantDiff(v)}</p></div>
     <div class="card" style="margin-top:12px">
       <div class="row spread"><b>Kapitał na niby: ${num(v.final_equity, 2)} zł ${pct((v.final_equity / 1000 - 1) * 100)}</b>
         <span class="small muted">gotówka ${num(v.cash, 2)} zł</span></div>

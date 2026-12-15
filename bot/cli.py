@@ -166,7 +166,7 @@ def cmd_notify(args):
 
 def cmd_export(args):
     from . import export
-    print(json.dumps(export.export(args.out)))
+    print(json.dumps(export.export(args.out, live=args.live)))
 
 
 def main(argv=None):
@@ -187,6 +187,7 @@ def main(argv=None):
     p.add_argument("text")
     p = sub.add_parser("export", help="pliki JSON dla aplikacji (app/)")
     p.add_argument("--out", default="_site/data")
+    p.add_argument("--live", action="store_true", help="dociągnij świece 5-min z trwającej sesji (Yahoo)")
     args = ap.parse_args(argv)
     {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify, "export": cmd_export}[args.cmd](args)
 
