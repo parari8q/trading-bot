@@ -95,6 +95,16 @@ await go("#/variants", "Strategie", "details.how");
 const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
+await go("#/analiza", "Analiza", ".ancard");
+for (const c of (await (await fetch(`${URL0}data/analysis/index.json`)).json()).concepts) {
+  await go(`#/analiza/${c.id}`, `Analiza ${c.id}`, ".anitem");
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!window.appChart && window.appChart.getDataList().length > 50), `Analiza ${c.id}: pusty wykres`);
+  const items = await page.$$(".anitem");
+  if (items.length > 1) { await items[items.length - 1].click(); await page.waitForTimeout(300); }
+  ok(await page.evaluate(() => window.appChart.getOverlays().length >= 1), `Analiza ${c.id}: brak znacznika na wykresie`);
+  check(`Analiza ${c.id} wykres`);
+}
 await go("#/zadania", "Zadania", ".pzstat");
 // kilka zadań: wykres, odpowiedź, wynik z wyjaśnieniem
 const pzIds = (await (await fetch(`${URL0}data/puzzles/index.json`)).json()).puzzles.slice(0, 5).map((p) => p.id);
