@@ -102,14 +102,14 @@ async function viewHome() {
   }
   const posRows = Object.values(pos).sort((a, b) => (b.change_pct ?? 0) - (a.change_pct ?? 0)).map(p => `
     <tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'">
-      <td>${esc(p.name)}</td><td>${p.variants.join(', ')}</td><td>${dmy(p.entry_date)}</td>
+      <td>${esc(p.name)}</td><td class="hide-sm">${p.variants.join(', ')}</td><td class="hide-sm">${dmy(p.entry_date)}</td>
       <td class="num">${num(p.entry_price)} ${cur(p.market)}</td><td class="num">${num(p.last_close)}</td>
       <td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td></tr>`).join('');
   const ranked = [...active].sort((a, b) => (b.final_equity ?? 0) - (a.final_equity ?? 0));
   const varRows = ranked.map(v => `<tr class="click" onclick="location.hash='#/variant/${v.id}'">
-      <td><b>${v.id}</b></td><td>${badge(v)}</td><td>${esc(v.strategy_name)}</td>
+      <td><b>${v.id}</b> <span class="show-sm">${v.role === 'champion' ? '👑' : v.role === 'challenger' ? '🥊' : ''}${v.experimental ? '🧪' : ''}</span></td><td class="hide-sm">${badge(v)}</td><td class="hide-sm">${esc(v.strategy_name)}</td>
       <td class="num">${num(v.final_equity, 0)} zł</td><td class="num">${pct((v.final_equity / 1000 - 1) * 100)}</td>
-      <td class="num">${v.trades.length}</td><td>${spark(v.equity)}</td></tr>`).join('');
+      <td class="num hide-sm">${v.trades.length}</td><td>${spark(v.equity, isSmall() ? 70 : 120)}</td></tr>`).join('');
   const STATUS = { below: '🔴 kurs zszedł do SL', near: '🟠 blisko SL (<2%)', ok: '🟢 ok' };
   const anyOpen = live && Object.values(live.markets).some(m => m.open);
   const liveHtml = !live ? '' : `
@@ -124,11 +124,11 @@ async function viewHome() {
   $view.innerHTML = liveHtml + `
     <h2>Sygnały na następną sesję</h2>
     ${main.length ? `<div class="grid">${main.map(card).join('')}</div>` : '<p class="muted">Mistrzowie nie mają dziś sygnałów.</p>'}
-    ${other.length ? `<h2>Sygnały pretendentów i eksperymentów <span class="muted small">(tylko na niby)</span></h2><div class="grid">${other.map(card).join('')}</div>` : ''}
+    ${other.length ? `<details class="sect" ${isSmall() ? '' : 'open'}><summary><h2>Sygnały pretendentów i eksperymentów (${other.length}) <span class="muted small">tylko na niby</span></h2></summary><div class="grid">${other.map(card).join('')}</div></details>` : ''}
     <h2>Otwarte pozycje na niby</h2>
-    ${posRows ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th>Wersje</th><th>Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>${posRows}</tbody></table></div>` : '<p class="muted">Brak otwartych pozycji.</p>'}
+    ${posRows ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th class="hide-sm">Wersje</th><th class="hide-sm">Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>${posRows}</tbody></table></div>` : '<p class="muted">Brak otwartych pozycji.</p>'}
     <h2>Ranking wersji <span class="muted small">(start 1000 zł)</span></h2>
-    <div class="tablewrap"><table><thead><tr><th>Wersja</th><th>Rola</th><th>Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num">Zamknięte tr.</th><th>Przebieg</th></tr></thead><tbody>${varRows}</tbody></table></div>`;
+    <div class="tablewrap"><table><thead><tr><th>Wersja</th><th class="hide-sm">Rola</th><th class="hide-sm">Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zamknięte tr.</th><th>Przebieg</th></tr></thead><tbody>${varRows}</tbody></table></div>`;
 }
 
 // --- Wykresy ---------------------------------------------------------------------------------
@@ -269,12 +269,26 @@ function applyRange(key) {
   chart.setBarSpace(Math.max(1, Math.min(40, w / Math.max(n, 5))));
   chart.scrollToRealTime();
 }
-function focusSignal(key) {
+let chartMeta = null, chartSignals = [];
+const isSmall = () => window.matchMedia('(max-width: 700px)').matches;
+function focusSignal(key, fromChart = true) {
   const el = document.querySelector(`.sig[data-key="${key}"]`);
-  if (!el) return;
   document.querySelectorAll('.sig.hit').forEach(x => x.classList.remove('hit'));
-  el.classList.add('hit');
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (el) el.classList.add('hit');
+  const s = chartSignals.find(x => `${x.t}-${x.strategy}` === key);
+  const box = document.getElementById('sigbox');
+  if (!s || !box) return;
+  const st = chartMeta?.strategies?.[s.strategy];
+  box.innerHTML = `<div class="row spread"><h3><span class="dot" style="background:${STRAT_COLOR[s.strategy]}"></span>${STRAT_LETTER[s.strategy]} · ${esc(st?.name || s.strategy)}</h3>
+      <button id="sigclose" aria-label="Zamknij">✕</button></div>
+    <p class="small muted">Sygnał z ${dmyy(s.date)} przy kursie ${num(s.price)} · wersje ${s.variants.join(', ')}</p>
+    <p class="why">💡 <b>Dlaczego tutaj:</b> ${esc(s.why)}</p>
+    <details><summary class="small"><b>Na czym polega ta strategia</b></summary>${howList(st)}</details>
+    <div class="row" style="margin-top:8px"><a class="btn" href="#/variants">Wszystkie strategie</a>${el ? '<button id="siglist">Na liście sygnałów ↓</button>' : ''}</div>`;
+  box.hidden = false;
+  box.querySelector('#sigclose').onclick = () => { box.hidden = true; };
+  const lb = box.querySelector('#siglist'); if (lb) lb.onclick = () => el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (fromChart) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 async function mountChart(f, p, show) {
   disposeChart();
@@ -283,6 +297,7 @@ async function mountChart(f, p, show) {
   chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
   window.appChart = chart; // do testów
+  if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } }, indicator: { tooltip: { showRule: 'follow_cross' } } });
   curBars = barsFor(f, p);
   const kbars = curBars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
   chart.setSymbol({ ticker: f.ticker, pricePrecision: 2, volumePrecision: 0 });
@@ -295,13 +310,19 @@ async function mountChart(f, p, show) {
   if (p === 'D1') drawMarkers(f, show);
   // klik w kolumnę świecy z sygnałem (w znacznik A/B/C nad nią albo w samą świecę) → opis sygnału pod wykresem
   const kel = document.getElementById('kchart');
-  kel.onclick = null;
+  chartSignals = f.signals;
+  kel.onpointerdown = kel.onpointerup = null;
   if (p === 'D1') {
+    // dotknięcie / klik (bez przesuwania) w kolumnę świecy z sygnałem → okienko z wyjaśnieniem pod wykresem
     const byT = new Map(f.signals.map(s => [s.t, s]));
-    const el = kel;
-    el.onclick = e => {
-      if (!chart || chart.getPeriod()?.type !== 'day' || !show.signals) return;
-      const r = el.getBoundingClientRect();
+    let down = null;
+    kel.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; };
+    kel.onpointerup = e => {
+      if (!down || !chart || !show.signals) return;
+      const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = Date.now() - down.t;
+      down = null;
+      if (moved > 10 || dt > 600) return;
+      const r = kel.getBoundingClientRect();
       const pt = chart.convertFromPixel([{ x: e.clientX - r.left, y: e.clientY - r.top }], { paneId: 'candle_pane' });
       const ts = (Array.isArray(pt) ? pt[0] : pt)?.timestamp;
       const s = ts != null && byT.get(ts);
@@ -313,23 +334,27 @@ async function mountChart(f, p, show) {
 }
 
 async function viewChart(sym) {
-  const f = await load(`symbols/${sym}.json`);
+  const [f, meta] = await Promise.all([load(`symbols/${sym}.json`), load('meta.json')]);
+  chartMeta = meta;
   const show = JSON.parse(localStorage.getItem('marks') || '{"signals":true,"trades":true}');
   const sigs = [...f.signals].reverse();
   const trades = f.trades;
   $view.innerHTML = `
     <div class="row spread"><h2>${esc(f.name)} <span class="muted">${esc(f.ticker)} · ${esc(f.segment)}</span></h2>
       <a class="btn" href="#/chart">← wszystkie spółki</a></div>
-    <div class="toolbar" id="indbar">${Object.entries(IND).map(([k, d]) => `<button data-ind="${k}" class="${indState[k] ? 'on' : ''}">${d.label}</button>`).join('')}
+    <div class="toolbar scroll" id="perbar">${Object.keys(PERIODS).map(p => `<button data-per="${p}" ${periodAvailable(f, p) ? '' : 'disabled title="Brak danych z sesji dla tej spółki"'}>${p}</button>`).join('')}
+      <span class="sep"></span><button id="indtoggle">Wskaźniki ▾</button></div>
+    <div class="toolbar" id="indbar" ${isSmall() ? 'hidden' : ''}>${Object.entries(IND).map(([k, d]) => `<button data-ind="${k}" class="${indState[k] ? 'on' : ''}">${d.label}</button>`).join('')}
       <span class="sep"></span>
       <button data-mark="signals" class="${show.signals ? 'on' : ''}">Sygnały strategii</button>
       <button data-mark="trades" class="${show.trades ? 'on' : ''}">Transakcje na niby</button></div>
-    <div class="toolbar" id="perbar">${Object.keys(PERIODS).map(p => `<button data-per="${p}" ${periodAvailable(f, p) ? '' : 'disabled title="Brak danych z sesji dla tej spółki"'}>${p}</button>`).join('')}
-</div>
     <div id="kchart" class="chartbox"></div>
+    <div id="sigbox" class="card sigbox" hidden></div>
     ${f.live ? `<p class="small muted">Teraz: <b>${num(f.live.price)} ${f.currency}</b> ${pct(f.live.change_pct, 2)} · ${timePL(f.live.time)}${f.live.delay_min ? ` (opóźnienie ok. ${f.live.delay_min} min)` : ''}</p>` : ''}
-    <div class="toolbar">✏️ ${Object.entries(DRAW).map(([k, l]) => `<button data-draw="${k}">${l}</button>`).join('')}
-      <button data-draw="clear">Usuń rysunki</button></div>
+    <p class="small muted">Dotknij znacznika A/B/C (albo świecy pod nim), żeby zobaczyć, dlaczego strategia dała sygnał.</p>
+    <details class="drawbox" ${isSmall() ? '' : 'open'}><summary class="small muted">✏️ Rysowanie na wykresie</summary>
+      <div class="toolbar">${Object.entries(DRAW).map(([k, l]) => `<button data-draw="${k}">${l}</button>`).join('')}
+      <button data-draw="clear">Usuń rysunki</button></div></details>
     <div class="legend">${Object.entries(STRAT_LETTER).map(([k, l]) => `<span><span class="dot" style="background:${STRAT_COLOR[k]}"></span>${l} – ${{ A: 'odbicie', B: 'wybicie', C: 'powrót nad średnią 20' }[l]}</span>`).join('')}
       <span>Czerwona przerywana linia = stop loss otwartej pozycji</span></div>
     ${trades.length ? `<h2>Transakcje na niby</h2><div class="tablewrap"><table><thead><tr><th>Wersja</th><th>Wejście</th><th class="num">Cena</th><th>Wyjście</th><th class="num">Cena</th><th class="num">Wynik</th><th>Powód</th></tr></thead><tbody>
@@ -353,6 +378,9 @@ async function viewChart(sym) {
   });
   window.addEventListener('resize', onResize);
 
+  document.getElementById('indtoggle').addEventListener('click', () => {
+    const bar = document.getElementById('indbar'); bar.hidden = !bar.hidden;
+  });
   document.getElementById('indbar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ind) { const on = !indState[b.dataset.ind]; setIndicator(b.dataset.ind, on); b.classList.toggle('on', on); }
@@ -365,6 +393,7 @@ async function viewChart(sym) {
   }));
   $view.querySelectorAll('.sig').forEach(el => el.addEventListener('click', async () => {
     if (per !== 'D1') { per = 'D1'; localStorage.setItem('per', per); await mountChart(f, per, show); markPeriod(); }
+    focusSignal(el.dataset.key, false);
     chart.scrollToTimestamp(Number(el.dataset.t), 300);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
