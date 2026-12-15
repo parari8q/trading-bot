@@ -53,6 +53,16 @@ async function go(hash, name, selector) {
 await go("#/", "Pulpit", "table");
 ok(!(await page.textContent("#fresh")).includes("Brak danych"), "Pasek świeżości: brak danych");
 await go("#/chart", "Lista spółek", "#rows tr");
+{ // sortowanie po kolumnie „Dzień” (klik w nagłówek, drugi klik odwraca)
+  const col = async () => page.$$eval("#rows tr", (rs) => rs.map((r) => parseFloat(r.cells[4].textContent.replace(/[^\d,+\-−]/g, "").replace(",", ".").replace("−", "-"))).filter((x) => !Number.isNaN(x)));
+  await page.click("thead th:nth-child(5)");
+  const d1 = await col();
+  await page.click("thead th:nth-child(5)");
+  const d2 = await col();
+  const sorted = (a, f) => a.every((x, i) => !i || f(a[i - 1], x));
+  ok(d1.length > 3 && sorted(d1, (a, b) => a >= b) && sorted(d2, (a, b) => a <= b), "Sortowanie tabeli po kolumnie nie działa");
+  check("Sortowanie");
+}
 const syms = await page.$$eval("#rows tr", (rows) => rows.map((r) => r.getAttribute("onclick").match(/chart\/([^']+)/)[1]));
 ok(syms.length > 20, `Lista spółek: tylko ${syms.length}`);
 await page.fill("#q", "orlen");
@@ -85,6 +95,17 @@ await go("#/variants", "Strategie", "details.how");
 const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
+await go("#/zadania", "Zadania", ".pzstat");
+// kilka zadań: wykres, odpowiedź, wynik z wyjaśnieniem
+const pzIds = (await (await fetch(`${URL0}data/puzzles/index.json`)).json()).puzzles.slice(0, 5).map((p) => p.id);
+for (const id of pzIds) {
+  await go(`#/zadania/${id}`, `Zadanie ${id}`, ".pzbtn");
+  await page.click(id % 2 ? ".pzbtn.up" : ".pzbtn.down");
+  await page.waitForSelector(".pzcard", { timeout: 5000 }).catch(() => {});
+  ok(await page.isVisible(".pzcard"), `Zadanie ${id}: brak wyniku po odpowiedzi`);
+  ok(await page.evaluate(() => window.appChart.getDataList().length > 300), `Zadanie ${id}: wykres bez pełnej historii`);
+  check(`Zadanie ${id} odpowiedź`);
+}
 
 // telefon: pulpit, wykres i dotknięcie znacznika sygnału
 {
@@ -109,13 +130,21 @@ for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/
       return { x: r.left + px.x, y: r.top + px.y };
     });
     if (!pos) continue;
-    await mp.touchscreen.tap(pos.x, pos.y);
+    // niedokładny palec: obok świecy i nad nią
+    await mp.touchscreen.tap(pos.x + 12, pos.y - 25);
     await mp.waitForTimeout(300);
     ok(await mp.isVisible("#sigbox"), `Telefon: dotknięcie sygnału na wykresie ${s} nie pokazuje wyjaśnienia`);
     const top = await mp.evaluate(() => document.getElementById("kchart").getBoundingClientRect().top);
     ok(top < 844, "Telefon: wykres poza pierwszym ekranem");
     break;
   }
+  // zadania z wykresów na telefonie
+  await mp.goto(URL0 + "#/zadania"); await mp.waitForSelector(".btn.primary");
+  await mp.click(".btn.primary"); await mp.waitForSelector(".pzbtn");
+  await mp.click(".pzbtn.down"); await mp.waitForSelector(".pzcard", { timeout: 5000 }).catch(() => {});
+  ok(await mp.isVisible(".pzcard"), "Telefon: zadanie nie pokazuje wyniku po odpowiedzi");
+  const sx2 = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok(sx2 <= 2, `Telefon: zadanie szersze niż ekran o ${sx2}px`);
   check("Telefon");
   await m.close();
 }

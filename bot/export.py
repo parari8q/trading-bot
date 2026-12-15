@@ -12,6 +12,7 @@ Pliki:
   signals.json        – sygnały mistrzów na następną sesję (z wyjaśnieniem „dlaczego”)
   symbols.json        – lista spółek dostępnych na wykresach
   symbols/<SYM>.json  – notowania (3 lata), sygnały strategii z wyjaśnieniem, transakcje na niby
+  puzzles/index.json  – zadania z wykresów (long czy short?) i statystyki układów, puzzles/<id>.json – zadanie
   history.json        – dziennik zmian, raporty dzienne i tygodniowe, prognozy
 """
 from __future__ import annotations
@@ -398,10 +399,16 @@ def export(out_dir: Path, live: bool = False) -> dict:
     _write(out_dir / "variants.json", variants)
     _write(out_dir / "signals.json", signals)
     _write(out_dir / "symbols.json", index_list)
+    from . import puzzles as P
+    pz_index, pz = P.export_files(md.prices, {s: _name_only(s) for s in md.prices}, md.market_of)
+    _write(out_dir / "puzzles" / "index.json", pz_index)
+    for p in pz:
+        _write(out_dir / "puzzles" / f"{p['id']}.json", p)
     fc = _read_csv(STATE / "forecasts.csv")
     _write(out_dir / "history.json", {
         "changelog": _changelog(), "daily": _reports("daily"), "weekly": _reports("weekly"),
         "latest": (REPORTS / "latest.md").read_text(encoding="utf-8") if (REPORTS / "latest.md").exists() else "",
         "forecasts": fc.to_dict("records") if len(fc) else [],
     })
-    return {"symbols": len(syms), "variants": len(variants), "signals": len(signals), "live_quotes": len(quotes)}
+    return {"symbols": len(syms), "variants": len(variants), "signals": len(signals), "live_quotes": len(quotes),
+            "puzzles": len(pz)}

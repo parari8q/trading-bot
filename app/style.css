@@ -94,3 +94,22 @@ details.drawbox > summary { cursor: pointer; padding: 4px 0; }
   .card { padding: 12px; }
   .why { font-size: 13px; }
 }
+
+/* zadania z wykresów */
+.pzask { margin-top: 10px; gap: 10px; }
+.pzbtn { flex: 1; font-size: 1.15em; font-weight: 600; padding: 14px; }
+.pzbtn.up { border-color: var(--up); color: var(--up); }
+.pzbtn.down { border-color: var(--down); color: var(--down); }
+.pzcard { margin-top: 10px; }
+.pzcard.ok { border-color: var(--up); }
+.pzcard.bad { border-color: var(--down); }
+.pzcard h3 { margin-top: 0; }
+.btn.primary { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+p.warn { border-left: 3px solid var(--gold); padding: 4px 0 4px 10px; }
+.pzstat { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pzstat:last-child { border-bottom: 0; }
+@media (max-width: 700px) { .chartbox.pzchart { height: 54vh; } }
+thead th { cursor: pointer; user-select: none; white-space: nowrap; }
+thead th::after { content: ' ↕'; opacity: .3; font-size: .85em; }
+thead th[data-sort="asc"]::after { content: ' ▲'; opacity: .9; }
+thead th[data-sort="desc"]::after { content: ' ▼'; opacity: .9; }
