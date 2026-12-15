@@ -42,13 +42,14 @@ def test_session_open():
 def test_export_live_with_fake_quotes(tmp_path, monkeypatch):
     md = export.load_market_data()
 
-    def fake_fetch(symbols, **_):
+    def fake_fetch(symbols, period="5d", interval="5m"):
         out = {}
         for s in symbols[:12]:
             last = md.prices[s]
             day = (last.index[-1] + pd.offsets.BDay(1)).strftime("%Y-%m-%d")
             tz, start = ("Europe/Warsaw", "09:00") if md.market_of[s] == "GPW" else ("America/New_York", "09:30")
-            out[s] = _intraday(day, tz, start, float(last["Close"].iloc[-1]), drift=0.03)
+            out[s] = _intraday(day, tz, start, float(last["Close"].iloc[-1]), drift=0.03,
+                               n=30 if interval == "5m" else 17)
         return out
 
     monkeypatch.setattr(live, "fetch_intraday", fake_fetch)
@@ -60,4 +61,4 @@ def test_export_live_with_fake_quotes(tmp_path, monkeypatch):
     with_live = [s for s in syms if s.get("live")]
     assert len(with_live) == 12 and all(s["live"]["new_session"] for s in with_live)
     f = json.loads((tmp_path / "symbols" / f"{with_live[0]['symbol']}.json").read_text(encoding="utf-8"))
-    assert len(f["intraday"]) == 30
+    assert len(f["intraday"]) == 30 and len(f["intraday30"]) == 17

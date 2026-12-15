@@ -76,6 +76,7 @@ async function renderFresh() {
 // --- Pulpit ----------------------------------------------------------------------------------
 async function viewHome() {
   const [signals, variants] = await Promise.all([load('signals.json'), load('variants.json')]);
+  const live = await load('live.json').catch(() => null);
   const active = variants.filter(v => v.role !== 'retired');
   // ten sam sygnał u kilku wersji = jedna karta z listą wersji
   const grouped = {};
@@ -109,7 +110,18 @@ async function viewHome() {
       <td><b>${v.id}</b></td><td>${badge(v)}</td><td>${esc(v.strategy_name)}</td>
       <td class="num">${num(v.final_equity, 0)} zł</td><td class="num">${pct((v.final_equity / 1000 - 1) * 100)}</td>
       <td class="num">${v.trades.length}</td><td>${spark(v.equity)}</td></tr>`).join('');
-  $view.innerHTML = `
+  const STATUS = { below: '🔴 kurs zszedł do SL', near: '🟠 blisko SL (<2%)', ok: '🟢 ok' };
+  const anyOpen = live && Object.values(live.markets).some(m => m.open);
+  const liveHtml = !live ? '' : `
+    <h2>Teraz w trakcie sesji <span class="muted small">(${Object.entries(live.markets).map(([m, x]) => `${m}: ${x.open ? 'otwarta' : 'zamknięta'}${x.last_time ? `, dane z ${timePL(x.last_time)}` : ''}${x.delay_min ? `, opóźn. ~${x.delay_min} min` : ''}`).join(' · ')})</span></h2>
+    ${live.provisional.length ? `<p class="small muted">Wstępne sygnały: powstałyby, gdyby sesja zamknęła się po obecnej cenie. Potwierdzenie dopiero po zamknięciu.</p>
+      <div class="grid">${live.provisional.map(s => `<div class="card exp"><div class="row spread"><h3>⏳ ${esc(s.name)}</h3><span class="badge" style="color:${STRAT_COLOR[s.strategy]}">${s.variants.join(' · ')}</span></div>
+        <dl class="kv"><dt>Teraz</dt><dd>${num(s.price)} ${cur(s.market)}</dd><dt>Stop (wstępnie)</dt><dd>${num(s.stop)}</dd><dt>Strategia</dt><dd>${esc(s.strategy_name)}</dd></dl>
+        ${s.why ? `<p class="why">💡 ${esc(s.why)}</p>` : ''}<div class="row" style="margin-top:10px"><a class="btn" href="#/chart/${encodeURIComponent(s.symbol)}">Wykres</a></div></div>`).join('')}</div>`
+      : `<p class="muted small">${anyOpen ? 'Na razie żadna strategia nie daje wstępnego sygnału.' : 'Brak wstępnych sygnałów.'}</p>`}
+    ${live.positions.length ? `<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pozycja na niby</th><th>Wersja</th><th class="num">Teraz</th><th class="num">Od wejścia</th><th class="num">SL</th><th>Stan</th></tr></thead><tbody>
+      ${live.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}</td><td>${p.variant}</td><td class="num">${num(p.price)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td><td>${STATUS[p.status]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  $view.innerHTML = liveHtml + `
     <h2>Sygnały na następną sesję</h2>
     ${main.length ? `<div class="grid">${main.map(card).join('')}</div>` : '<p class="muted">Mistrzowie nie mają dziś sygnałów.</p>'}
     ${other.length ? `<h2>Sygnały pretendentów i eksperymentów <span class="muted small">(tylko na niby)</span></h2><div class="grid">${other.map(card).join('')}</div>` : ''}
@@ -160,10 +172,10 @@ const panes = {};
 function setIndicator(key, on) {
   const def = IND[key];
   if (on) {
-    const paneId = chart.createIndicator({ ...def.create, ...(def.pane ? { paneId: def.pane } : {}) }, !!def.pane);
-    panes[key] = def.pane || paneId;
+    // createIndicator zwraca id wskaźnika (nie panelu) – usuwamy po id, inaczej przycisk nie wyłącza wskaźnika
+    panes[key] = chart.createIndicator({ ...def.create, ...(def.pane ? { paneId: def.pane } : {}) }, !!def.pane);
   } else if (panes[key]) {
-    chart.removeIndicator({ paneId: panes[key], name: def.create.name });
+    chart.removeIndicator({ id: panes[key] });
     delete panes[key];
   }
   indState[key] = on;
@@ -205,6 +217,78 @@ function drawMarkers(f, show) {
   }
 }
 
+const PERIODS = {
+  M5: { type: 'minute', span: 5, ms: 5 * 6e4, src: 'intraday' }, M15: { type: 'minute', span: 15, ms: 15 * 6e4, src: 'intraday' },
+  M30: { type: 'minute', span: 30, ms: 30 * 6e4, src: 'intraday30' }, H1: { type: 'hour', span: 1, ms: 36e5, src: 'intraday30' },
+  H4: { type: 'hour', span: 4, ms: 4 * 36e5, src: 'intraday30' }, D1: { type: 'day', span: 1 }, W1: { type: 'week', span: 1 },
+};
+const RANGES = { '1d': { label: '1 dzień', ms: 864e5 }, '5d': { label: '5 dni', ms: 5 * 864e5 }, '1m': { label: '1 mies.', ms: 31 * 864e5 },
+  '3m': { label: '3 mies.', ms: 92 * 864e5 }, '1y': { label: '1 rok', ms: 366 * 864e5 }, all: { label: 'Wszystko', ms: Infinity } };
+const timePL = iso => new Date(iso).toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+function aggregate(bars, keyOf) {
+  const out = [];
+  for (const b of bars) {
+    const k = keyOf(b[0]);
+    const last = out[out.length - 1];
+    if (last && last[0] === k) { last[2] = Math.max(last[2], b[2]); last[3] = Math.min(last[3], b[3]); last[4] = b[4]; last[5] += b[5] || 0; }
+    else out.push([k, b[1], b[2], b[3], b[4], b[5] || 0]);
+  }
+  return out;
+}
+function intradaySource(f, p) {
+  const def = PERIODS[p];
+  if (def.src === 'intraday30') return f.intraday30 && f.intraday30.length ? f.intraday30 : f.intraday;
+  return f.intraday;
+}
+function periodAvailable(f, p) {
+  if (p === 'D1' || p === 'W1') return true;
+  const src = intradaySource(f, p);
+  return !!(src && src.length);
+}
+function barsFor(f, p) {
+  let daily = f.bars;
+  if (f.live && f.live.new_session) {
+    const t = Date.parse(f.live.session + 'T00:00:00Z');
+    daily = [...daily, [t, f.live.open, f.live.high, f.live.low, f.live.price, f.live.volume]];
+  }
+  if (p === 'D1') return daily;
+  if (p === 'W1') return aggregate(daily, t => t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5);
+  const src = intradaySource(f, p) || [];
+  const ms = PERIODS[p].ms;
+  const srcMs = src.length > 1 ? src[1][0] - src[0][0] : ms;
+  return ms <= srcMs ? src : aggregate(src, t => Math.floor(t / ms) * ms);
+}
+let curBars = [];
+function applyRange(key) {
+  if (!chart || !curBars.length) return;
+  const r = RANGES[key];
+  const lastT = curBars[curBars.length - 1][0];
+  const n = curBars.filter(b => b[0] > lastT - r.ms).length;
+  const w = document.getElementById('kchart').clientWidth - 70;
+  chart.setBarSpace(Math.max(1, Math.min(40, w / Math.max(n, 5))));
+  chart.scrollToRealTime();
+}
+async function mountChart(f, p, show) {
+  disposeChart();
+  chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  curBars = barsFor(f, p);
+  const kbars = curBars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
+  chart.setSymbol({ ticker: f.ticker, pricePrecision: 2, volumePrecision: 0 });
+  chart.setPeriod({ type: PERIODS[p].type, span: PERIODS[p].span });
+  await new Promise(resolve => chart.setDataLoader({
+    getBars: ({ type, callback }) => { callback(type === 'init' ? kbars : [], false); resolve(); },
+  }));
+  for (const k of Object.keys(panes)) delete panes[k];
+  for (const k of Object.keys(IND)) if (indState[k]) setIndicator(k, true);
+  if (p === 'D1') drawMarkers(f, show);
+  window.addEventListener('resize', onResize);
+  applyRange(p === 'D1' ? '3m' : p === 'W1' ? 'all' : (p === 'M5' || p === 'M15') ? '1d' : '1m');
+}
+
 async function viewChart(sym) {
   const f = await load(`symbols/${sym}.json`);
   const show = JSON.parse(localStorage.getItem('marks') || '{"signals":true,"trades":true}');
@@ -217,7 +301,10 @@ async function viewChart(sym) {
       <span class="sep"></span>
       <button data-mark="signals" class="${show.signals ? 'on' : ''}">Sygnały strategii</button>
       <button data-mark="trades" class="${show.trades ? 'on' : ''}">Transakcje na niby</button></div>
+    <div class="toolbar" id="perbar">${Object.keys(PERIODS).map(p => `<button data-per="${p}" ${periodAvailable(f, p) ? '' : 'disabled title="Brak danych z sesji dla tej spółki"'}>${p}</button>`).join('')}
+      <span class="sep"></span>${Object.entries(RANGES).map(([k, r]) => `<button data-range="${k}">${r.label}</button>`).join('')}</div>
     <div id="kchart" class="chartbox"></div>
+    ${f.live ? `<p class="small muted">Teraz: <b>${num(f.live.price)} ${f.currency}</b> ${pct(f.live.change_pct, 2)} · ${timePL(f.live.time)}${f.live.delay_min ? ` (opóźnienie ok. ${f.live.delay_min} min)` : ''}</p>` : ''}
     <div class="toolbar">✏️ ${Object.entries(DRAW).map(([k, l]) => `<button data-draw="${k}">${l}</button>`).join('')}
       <button data-draw="clear">Usuń rysunki</button></div>
     <div class="legend">${Object.entries(STRAT_LETTER).map(([k, l]) => `<span><span class="dot" style="background:${STRAT_COLOR[k]}"></span>${l} – ${{ A: 'odbicie', B: 'wybicie', C: 'powrót nad średnią 20' }[l]}</span>`).join('')}
@@ -232,33 +319,30 @@ async function viewChart(sym) {
       <div class="row spread"><b><span class="dot" style="background:${STRAT_COLOR[s.strategy]}"></span>${dmyy(s.date)} · ${STRAT_LETTER[s.strategy]} (${s.variants.join(', ')})</b><span>${num(s.price)} ${f.currency}</span></div>
       <div class="small">${esc(s.why)}</div></div>`).join('') : '<p class="muted">Brak sygnałów w tym okresie.</p>'}</div>`;
 
-  disposeChart();
-  chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
-  chart.setStyles('dark');
-  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
-    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
-  const kbars = f.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
-  chart.setSymbol({ ticker: f.ticker, pricePrecision: 2, volumePrecision: 0 });
-  chart.setPeriod({ type: 'day', span: 1 });
-  await new Promise(resolve => chart.setDataLoader({
-    getBars: ({ type, callback }) => { callback(type === 'init' ? kbars : [], false); resolve(); },
-  }));
-  for (const k of Object.keys(panes)) delete panes[k];
-  for (const k of Object.keys(IND)) if (indState[k]) setIndicator(k, true);
-  drawMarkers(f, show);
+  let per = localStorage.getItem('per') || 'D1';
+  if (!periodAvailable(f, per)) per = 'D1';
+  const markPeriod = () => document.querySelectorAll('[data-per]').forEach(b => b.classList.toggle('on', b.dataset.per === per));
+  await mountChart(f, per, show);
+  markPeriod();
+  document.getElementById('perbar').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.per) { per = b.dataset.per; localStorage.setItem('per', per); await mountChart(f, per, show); markPeriod(); }
+    if (b.dataset.range) applyRange(b.dataset.range);
+  });
   window.addEventListener('resize', onResize);
 
   document.getElementById('indbar').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ind) { const on = !indState[b.dataset.ind]; setIndicator(b.dataset.ind, on); b.classList.toggle('on', on); }
     if (b.dataset.mark) { show[b.dataset.mark] = !show[b.dataset.mark]; b.classList.toggle('on', show[b.dataset.mark]);
-      localStorage.setItem('marks', JSON.stringify(show)); drawMarkers(f, show); }
+      localStorage.setItem('marks', JSON.stringify(show)); if (chart.getPeriod()?.type === 'day') drawMarkers(f, show); }
   });
   $view.querySelectorAll('[data-draw]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.draw === 'clear') chart.removeOverlay({ groupId: 'draw' });
     else chart.createOverlay({ name: b.dataset.draw, groupId: 'draw', ...(b.dataset.draw === 'simpleAnnotation' ? { extendData: prompt('Tekst notatki:') || 'notatka' } : {}) });
   }));
-  $view.querySelectorAll('.sig').forEach(el => el.addEventListener('click', () => {
+  $view.querySelectorAll('.sig').forEach(el => el.addEventListener('click', async () => {
+    if (per !== 'D1') { per = 'D1'; localStorage.setItem('per', per); await mountChart(f, per, show); markPeriod(); }
     chart.scrollToTimestamp(Number(el.dataset.t), 300);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
@@ -367,4 +451,11 @@ async function route() {
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 renderFresh();
 route();
+// Odświeżanie co 5 minut (dane z sesji pojawiają się co ~15 min); wykres nie jest przeładowywany.
+setInterval(() => {
+  if (document.hidden) return;
+  for (const k of Object.keys(cache)) delete cache[k];
+  renderFresh();
+  if (!location.hash.startsWith('#/chart/')) route();
+}, 5 * 60e3);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
