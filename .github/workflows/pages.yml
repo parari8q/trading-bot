@@ -40,6 +40,8 @@ jobs:
         run: |
           mkdir -p _site
           cp -r app/. _site/
+          # wersja plików = commit, żeby przeglądarka nie łączyła nowego index.html ze starym app.js
+          sed -i "s/__V__/${GITHUB_SHA::8}/g" _site/index.html
           python -m bot.cli export --out _site/data --live
       - uses: actions/setup-node@v5
         with:
