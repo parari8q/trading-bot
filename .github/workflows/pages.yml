@@ -1,0 +1,51 @@
+name: Aplikacja (GitHub Pages)
+
+# Buduje aplikację (folder app/ + dane z bota w formacie JSON) i publikuje ją na GitHub Pages.
+# Uruchamia się po każdym przebiegu bota, po zmianach w kodzie na main i ręcznie.
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "bot/**", ".github/workflows/pages.yml"]
+  workflow_run:
+    workflows: ["Codzienne sygnały", "Samodoskonalenie (co tydzień)"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Eksport danych dla aplikacji
+        run: |
+          mkdir -p _site
+          cp -r app/. _site/
+          python -m bot.cli export --out _site/data
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

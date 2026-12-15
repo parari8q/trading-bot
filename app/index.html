@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Trading na niby</title>
+  <meta name="theme-color" content="#0f1419">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">📈 Trading na niby</a>
+    <nav>
+      <a href="#/" data-nav="home">Pulpit</a>
+      <a href="#/chart" data-nav="chart">Wykresy</a>
+      <a href="#/variants" data-nav="variants">Strategie</a>
+      <a href="#/history" data-nav="history">Historia</a>
+    </nav>
+  </header>
+  <div id="fresh" class="fresh"></div>
+  <main id="view"><p class="muted">Ładowanie…</p></main>
+  <footer class="foot">Sygnały z reguł, symulacja na niby – nie porada inwestycyjna.</footer>
+  <script src="vendor/klinecharts.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

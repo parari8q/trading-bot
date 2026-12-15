@@ -7,6 +7,19 @@ kwota), co sprzedać i jak radzą sobie poszczególne wersje strategii. Niczego 
 Co tydzień sam się poprawia: testuje nowe wersje strategii (pretendentów) obok obecnych (mistrzów)
 i podmienia mistrza dopiero wtedy, gdy pretendent wyraźnie wygrywa na transakcjach na niby.
 
+## Aplikacja (od 15.12.2026)
+Wyniki, sygnały i wykresy są w aplikacji: **https://parari8q.github.io/trading-bot/** (działa na komputerze i telefonie;
+na telefonie „Dodaj do ekranu głównego”). Aplikacja jest statyczna – po każdym przebiegu bota workflow
+„Aplikacja (GitHub Pages)” eksportuje dane (`python -m bot.cli export`) i publikuje folder `app/`.
+
+- **Pulpit:** sygnały na następną sesję z wyjaśnieniem „dlaczego”, otwarte pozycje na niby, ranking wersji.
+- **Wykresy:** świece (3 lata), EMA 200, średnia 20, Bollinger, RSI, MACD, wolumen; znaczniki sygnałów A/B/C,
+  wejścia i wyjścia na niby, stop loss otwartych pozycji; narzędzia do rysowania (linie, poziomy, kanał, Fibonacci).
+- **Strategie:** krzywa kapitału, transakcje, parametry i pochodzenie każdej wersji.
+- **Historia:** dziennik zmian, raporty dzienne i tygodniowe (zaimportowane od 06.11.2026).
+
+Lokalnie: `python -m bot.cli export --out app/data && python -m http.server -d app` → http://localhost:8000
+
 ## Strategie
 
 | | A – odbicie | B – wybicie |

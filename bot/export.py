@@ -1,0 +1,307 @@
+"""Eksport danych dla aplikacji (folder `app/`, strona na GitHub Pages).
+
+Aplikacja jest statyczna: czyta wyłącznie pliki JSON przygotowane tutaj. Eksport niczego nie
+zmienia w stanie bota – tylko czyta zamrożone portfele, dzienniki, raporty i notowania.
+
+  python -m bot.cli export --out _site/data
+
+Pliki:
+  meta.json           – kiedy wygenerowano, daty danych GPW/USA, VIX, zasady ryzyka
+  variants.json       – wszystkie wersje strategii z wynikami na niby, krzywą kapitału,
+                        transakcjami i otwartymi pozycjami
+  signals.json        – sygnały mistrzów na następną sesję (z wyjaśnieniem „dlaczego”)
+  symbols.json        – lista spółek dostępnych na wykresach
+  symbols/<SYM>.json  – notowania (3 lata), sygnały strategii z wyjaśnieniem, transakcje na niby
+  history.json        – dziennik zmian, raporty dzienne i tygodniowe, prognozy
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+
+import pandas as pd
+
+from . import indicators as ind
+from . import variants as V
+from .data import ROOT, display_name, load_config, load_market_data
+from .strategies import STRATEGIES
+
+STATE = ROOT / "state"
+REPORTS = ROOT / "reports"
+CHART_YEARS = 3
+STRATEGY_NAMES = {"A_reversal": "A – odbicie", "B_breakout": "B – wybicie",
+                  "C_reclaim": "C – powrót nad średnią 20"}
+
+
+def _num(x, nd: int = 4):
+    if x is None:
+        return None
+    try:
+        f = float(x)
+    except (TypeError, ValueError):
+        return None
+    if math.isnan(f) or math.isinf(f):
+        return None
+    return round(f, nd)
+
+
+def _write(path: Path, obj) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def _read_csv(path: Path) -> pd.DataFrame:
+    return pd.read_csv(path) if path.exists() else pd.DataFrame()
+
+
+def _short(symbol: str) -> str:
+    return symbol.replace(".WA", "")
+
+
+def _name_only(symbol: str) -> str:
+    """Sama nazwa spółki, np. 'Alior Bank' (bez symbolu)."""
+    full = display_name(symbol)
+    return re.sub(r"\s*\([^)]*\)$", "", full)
+
+
+# --- wyjaśnienia sygnałów -------------------------------------------------------------------
+
+def _fmt(x: float, nd: int = 2) -> str:
+    return f"{x:,.{nd}f}".replace(",", " ").replace(".", ",")
+
+
+def explain(strategy: str, p: dict, df: pd.DataFrame, index_df: pd.DataFrame, i: int, cur: str) -> str:
+    """Jedno-dwa zdania po polsku: dlaczego strategia dała sygnał w dniu o indeksie `i`."""
+    c = df["Close"]
+    close = float(c.iloc[i])
+    sma200 = ind.sma(c, 200).iloc[i]
+    parts: list[str] = []
+    if strategy == "A_reversal":
+        n = int(p["lookback"])
+        drop = (close / float(c.iloc[i - n]) - 1) * 100 if i >= n else float("nan")
+        ic = index_df["Close"].reindex(df.index).ffill()
+        idrop = (float(ic.iloc[i]) / float(ic.iloc[i - n]) - 1) * 100 if i >= n else float("nan")
+        z = ind.relative_return_z(c, index_df["Close"], n).iloc[i]
+        parts.append(f"W {n} sesji kurs zmienił się o {_fmt(drop, 1)}%, a indeks o {_fmt(idrop, 1)}% – "
+                     f"spadek mocniejszy niż rynek (z = {_fmt(z, 1)}, próg −{_fmt(float(p['z_entry']), 1)}).")
+        parts.append(f"Długi trend nadal w górę: kurs {_fmt(close)} {cur} nad średnią 200 ({_fmt(sma200)}).")
+    elif strategy == "B_breakout":
+        n = int(p["lookback"])
+        prior_high = float(df["High"].rolling(n, min_periods=n).max().shift(1).iloc[i])
+        vol = float(df["Volume"].iloc[i])
+        vavg = float(ind.sma(df["Volume"], 20).iloc[i] or 0)
+        mad = float(ind.mad_ratio(c).iloc[i])
+        parts.append(f"Zamknięcie {_fmt(close)} {cur} powyżej szczytu z ostatniego roku ({_fmt(prior_high)}).")
+        if vavg > 0:
+            parts.append(f"Obrót {_fmt(vol / vavg, 1)}× średniej z 20 dni (wymagane {_fmt(float(p['vol_mult']), 1)}×).")
+        parts.append(f"Średnia 21 / średnia 200 = {_fmt(mad, 2)} (silny trend od {_fmt(float(p['mad_min']), 2)}).")
+    elif strategy == "C_reclaim":
+        n = int(p["ma_len"])
+        ma = ind.sma(c, n)
+        parts.append(f"Kurs wrócił nad średnią {n} dni: wczoraj {_fmt(float(c.iloc[i - 1]))} pod nią, "
+                     f"dziś {_fmt(close)} {cur} nad nią ({_fmt(float(ma.iloc[i]))}).")
+        parts.append(f"Trend wzrostowy: kurs nad średnią 200 ({_fmt(sma200)}).")
+    if p.get("market_filter"):
+        parts.append("Rynek (indeks) nad swoją średnią 200 – filtr rynku przepuszcza sygnał.")
+    return " ".join(parts)
+
+
+# --- poszczególne pliki ------------------------------------------------------------------------
+
+def _variants(reg: dict, md) -> list[dict]:
+    summary = {}
+    sp = REPORTS / "summary.json"
+    if sp.exists():
+        summary = json.loads(sp.read_text(encoding="utf-8")).get("variants", {})
+    out = []
+    for v in reg["variants"]:
+        vid = v["id"]
+        eq = _read_csv(STATE / "ledger" / f"{vid}_equity.csv")
+        tr = _read_csv(STATE / "ledger" / f"{vid}_trades.csv")
+        pf_path = STATE / "portfolios" / f"{vid}.json"
+        pf = json.loads(pf_path.read_text(encoding="utf-8")) if pf_path.exists() else {}
+        s = summary.get(vid, {})
+        trades = []
+        for r in tr.to_dict("records"):
+            trades.append({
+                "symbol": r["symbol"], "name": display_name(r["symbol"]), "market": r["market"],
+                "entry_date": r["entry_date"], "entry_price": _num(r["entry_price"]),
+                "exit_date": r["exit_date"], "exit_price": _num(r["exit_price"]),
+                "shares": _num(r["shares"]), "pnl_pln": _num(r["pnl_pln"], 2),
+                "r": _num(r["r_multiple"], 2), "days": int(r["days"]), "reason": r["reason"],
+            })
+        positions = []
+        for p in pf.get("positions", []):
+            last = p.get("last_close")
+            positions.append({
+                "symbol": p["symbol"], "name": display_name(p["symbol"]), "market": p["market"],
+                "shares": _num(p["shares"]), "entry_date": p["entry_date"],
+                "entry_price": _num(p["entry_price"]), "stop": _num(p["stop"]),
+                "initial_stop": _num(p.get("initial_stop")), "last_close": _num(last),
+                "change_pct": _num((last / p["entry_price"] - 1) * 100, 2) if last else None,
+                "days_held": p.get("days_held"),
+            })
+        out.append({
+            "id": vid, "strategy": v["strategy"], "strategy_name": STRATEGY_NAMES.get(v["strategy"], v["strategy"]),
+            "role": v["role"], "experimental": bool(v.get("experimental")),
+            "params": V.full_params(v), "changes": v.get("changes"), "origin": v.get("origin"),
+            "note": v.get("note"), "created": v.get("created"), "paper_start": v.get("paper_start"),
+            "retired": v.get("retired"),
+            "equity": [[r["date"], _num(r["equity_pln"], 2)] for r in eq.to_dict("records")],
+            "final_equity": _num(pf.get("equity", eq["equity_pln"].iloc[-1] if len(eq) else None), 2),
+            "cash": _num(pf.get("cash"), 2),
+            "stats": {k: s.get(k) for k in ("trades", "return_pct", "max_drawdown_pct", "return_after_tax_pct",
+                                             "win_rate_pct", "avg_r", "profit_factor", "t_stat")} if s else {},
+            "backtest": v.get("backtest"),
+            "trades": trades, "positions": positions,
+            "pending": pf.get("pending", []),
+        })
+    return out
+
+
+def _signals(reg: dict, md) -> list[dict]:
+    sp = REPORTS / "summary.json"
+    summary = json.loads(sp.read_text(encoding="utf-8")).get("variants", {}) if sp.exists() else {}
+    out = []
+    for v in V.active(reg):
+        for s in summary.get(v["id"], {}).get("signals_next_session", []):
+            sym = s["symbol"]
+            df = md.prices.get(sym)
+            why = None
+            market = md.market_of.get(sym, "GPW")
+            if df is not None and market in md.index:
+                try:
+                    why = explain(v["strategy"], V.full_params(v), df, md.index[market], len(df) - 1,
+                                  "zł" if market == "GPW" else "$")
+                except Exception:  # noqa: BLE001
+                    why = None
+            close, stop = s.get("close"), s.get("stop")
+            out.append({
+                "variant": v["id"], "role": v["role"], "experimental": bool(v.get("experimental")),
+                "strategy": v["strategy"], "strategy_name": STRATEGY_NAMES.get(v["strategy"]),
+                "symbol": sym, "name": display_name(sym), "market": market,
+                "limit": _num(close), "stop": _num(stop),
+                "stop_pct": _num((stop / close - 1) * 100, 2) if close and stop else None,
+                "score": _num(s.get("score"), 3), "why": why,
+            })
+    return out
+
+
+def _chart_symbols(md, variants: list[dict], signals: list[dict]) -> list[str]:
+    syms = {k for k, seg in md.segment_of.items() if seg in ("WIG20", "mWIG40", "US")}
+    for v in variants:
+        syms |= {t["symbol"] for t in v["trades"]} | {p["symbol"] for p in v["positions"]}
+    syms |= {s["symbol"] for s in signals}
+    return sorted(s for s in syms if s in md.prices)
+
+
+def _symbol_file(sym: str, md, reg: dict, variants: list[dict]) -> dict:
+    df = md.prices[sym]
+    market = md.market_of[sym]
+    cur = "zł" if market == "GPW" else "$"
+    start = df.index[-1] - pd.DateOffset(years=CHART_YEARS)
+    view = df[df.index >= start]
+    first_i = len(df) - len(view)
+    bars = [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close), _num(r.Volume, 0)]
+            for ts, r in zip(view.index, view.itertuples())]
+    # Sygnały strategii (wersje mistrzów i pretendentów aktywnych, które obejmują tę spółkę).
+    from .strategies import in_universe
+    by_day: dict[tuple, dict] = {}
+    index_df = md.index.get(market)
+    for v in V.active(reg):
+        p = V.full_params(v)
+        if index_df is None or not in_universe(md, sym, p):
+            continue
+        try:
+            prep = STRATEGIES[v["strategy"]].prepare(df, index_df, p)
+        except Exception:  # noqa: BLE001
+            continue
+        entries = prep["entry"].to_numpy()
+        for i in range(first_i, len(df)):
+            if not entries[i]:
+                continue
+            k = (v["strategy"], i)
+            if k in by_day:
+                by_day[k]["variants"].append(v["id"])
+                continue
+            by_day[k] = {"t": int(df.index[i].timestamp() * 1000), "date": f"{df.index[i]:%Y-%m-%d}",
+                         "variants": [v["id"]], "strategy": v["strategy"], "price": _num(df["Close"].iloc[i]),
+                         "why": explain(v["strategy"], p, df, index_df, i, cur)}
+    signals = sorted(by_day.values(), key=lambda s: s["t"])
+    trades = []
+    for v in variants:
+        for t in v["trades"]:
+            if t["symbol"] == sym:
+                trades.append({**t, "variant": v["id"]})
+        for p in v["positions"]:
+            if p["symbol"] == sym:
+                trades.append({**p, "variant": v["id"], "open": True})
+    return {"symbol": sym, "ticker": _short(sym), "name": _name_only(sym), "market": market,
+            "segment": md.segment_of.get(sym), "currency": cur, "bars": bars,
+            "signals": signals, "trades": trades}
+
+
+def _changelog() -> list[dict]:
+    path = STATE / "changelog.md"
+    if not path.exists():
+        return []
+    out = []
+    for m in re.finditer(r"^- \*\*(\d{4}-\d{2}-\d{2})\*\* – (.*?)(?=^- \*\*\d{4}-|\Z)", path.read_text(encoding="utf-8"),
+                         re.M | re.S):
+        out.append({"date": m.group(1), "text": m.group(2).strip()})
+    return list(reversed(out))
+
+
+def _reports(kind: str) -> list[dict]:
+    folder = REPORTS / kind
+    if not folder.exists():
+        return []
+    return [{"date": p.stem, "text": p.read_text(encoding="utf-8")}
+            for p in sorted(folder.glob("*.md"), reverse=True)]
+
+
+def export(out_dir: Path) -> dict:
+    out_dir = Path(out_dir)
+    md = load_market_data(now=pd.Timestamp.now(tz="UTC"))
+    reg = V.load()
+    variants = _variants(reg, md)
+    signals = _signals(reg, md)
+    risk = load_config("risk.yaml")
+    vix = None
+    if md.vix is not None and len(md.vix) > 6:
+        vix = {"value": _num(md.vix.iloc[-1], 2), "week_change_pct": _num((md.vix.iloc[-1] / md.vix.iloc[-6] - 1) * 100, 1),
+               "date": f"{md.vix.index[-1]:%Y-%m-%d}"}
+    meta = {
+        "generated_utc": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "data": {m: f"{md.market_last(m):%Y-%m-%d}" for m in sorted(set(md.market_of.values()))},
+        "lagging": {m: f"{d:%Y-%m-%d}" for m, d in md.lagging.items()},
+        "vix": vix, "risk": risk,
+        "strategies": {k: {"name": STRATEGY_NAMES.get(k, k), "description": s.description, "stop": s.stop_type}
+                       for k, s in STRATEGIES.items()},
+    }
+    syms = _chart_symbols(md, variants, signals)
+    index_list = []
+    for sym in syms:
+        f = _symbol_file(sym, md, reg, variants)
+        _write(out_dir / "symbols" / f"{sym}.json", f)
+        last = f["bars"][-1] if f["bars"] else None
+        prev = f["bars"][-2] if len(f["bars"]) > 1 else None
+        index_list.append({"symbol": sym, "ticker": f["ticker"], "name": f["name"], "market": f["market"],
+                           "segment": f["segment"], "close": last[4] if last else None,
+                           "change_pct": _num((last[4] / prev[4] - 1) * 100, 2) if last and prev and prev[4] else None,
+                           "date": pd.Timestamp(last[0], unit="ms").strftime("%Y-%m-%d") if last else None,
+                           "signals": len(f["signals"])})
+    _write(out_dir / "meta.json", meta)
+    _write(out_dir / "variants.json", variants)
+    _write(out_dir / "signals.json", signals)
+    _write(out_dir / "symbols.json", index_list)
+    fc = _read_csv(STATE / "forecasts.csv")
+    _write(out_dir / "history.json", {
+        "changelog": _changelog(), "daily": _reports("daily"), "weekly": _reports("weekly"),
+        "latest": (REPORTS / "latest.md").read_text(encoding="utf-8") if (REPORTS / "latest.md").exists() else "",
+        "forecasts": fc.to_dict("records") if len(fc) else [],
+    })
+    return {"symbols": len(syms), "variants": len(variants), "signals": len(signals)}

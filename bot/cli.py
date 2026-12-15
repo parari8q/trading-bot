@@ -164,6 +164,11 @@ def cmd_notify(args):
     telegram.send(args.text)
 
 
+def cmd_export(args):
+    from . import export
+    print(json.dumps(export.export(args.out)))
+
+
 def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     ap = argparse.ArgumentParser(prog="bot")
@@ -180,8 +185,10 @@ def main(argv=None):
     p.add_argument("--no-fetch", action="store_true")
     p = sub.add_parser("notify")
     p.add_argument("text")
+    p = sub.add_parser("export", help="pliki JSON dla aplikacji (app/)")
+    p.add_argument("--out", default="_site/data")
     args = ap.parse_args(argv)
-    {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify}[args.cmd](args)
+    {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify, "export": cmd_export}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,347 @@
+// Aplikacja „Trading na niby” – statyczna strona czytająca pliki z data/ (eksport: python -m bot.cli export).
+const $view = document.getElementById('view');
+const $fresh = document.getElementById('fresh');
+const cache = {};
+const STRAT_COLOR = { A_reversal: '#4c9aff', B_breakout: '#f2c14e', C_reclaim: '#b18cff' };
+const STRAT_LETTER = { A_reversal: 'A', B_breakout: 'B', C_reclaim: 'C' };
+const ROLE = { champion: '👑 mistrz', challenger: '🥊 pretendent', retired: 'emerytowana' };
+const REASON = { stop: 'stop loss', signal: 'sygnał wyjścia', time: 'limit czasu', trail: 'stop kroczący' };
+
+async function load(name) {
+  if (!cache[name]) {
+    cache[name] = fetch(`data/${name}`, { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error(`${name}: ${r.status}`);
+      return r.json();
+    }).catch(e => { delete cache[name]; throw e; });
+  }
+  return cache[name];
+}
+
+// --- formatowanie ---------------------------------------------------------------------------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (x, d = 2) => x == null ? '–' : x.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x, d = 1) => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, d)}%</span>`;
+const cur = m => m === 'GPW' ? 'zł' : '$';
+const dmy = s => s ? `${s.slice(8, 10)}.${s.slice(5, 7)}` : '–';
+const dmyy = s => s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : '–';
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const badge = v => `<span class="badge ${v.role}">${ROLE[v.role] || v.role}</span>` + (v.experimental ? ' <span class="badge exp">🧪 eksperyment</span>' : '');
+
+function spark(points, w = 120, h = 32, base = 1000) {
+  if (!points || points.length < 2) return '<span class="muted small">brak danych</span>';
+  const ys = points.map(p => p[1]);
+  const lo = Math.min(base, ...ys), hi = Math.max(base, ...ys), span = hi - lo || 1;
+  const x = i => (i / (points.length - 1)) * (w - 2) + 1;
+  const y = v => h - 1 - ((v - lo) / span) * (h - 2);
+  const d = ys.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const col = ys[ys.length - 1] >= base ? 'var(--up)' : 'var(--down)';
+  return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <line x1="0" x2="${w}" y1="${y(base)}" y2="${y(base)}" stroke="var(--line)" stroke-dasharray="3 3"/>
+    <path d="${d}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`;
+}
+
+function equityChart(points, base = 1000) {
+  if (!points || points.length < 2) return '<p class="muted">Brak danych o kapitale.</p>';
+  const w = 800, h = 220, padL = 48, padB = 22;
+  const ys = points.map(p => p[1]);
+  const lo = Math.min(base, ...ys) * 0.995, hi = Math.max(base, ...ys) * 1.005, span = hi - lo || 1;
+  const x = i => padL + (i / (points.length - 1)) * (w - padL - 8);
+  const y = v => 8 + (1 - (v - lo) / span) * (h - padB - 8);
+  const d = ys.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  const ticks = [lo, base, hi].map(v => `<text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end" fill="var(--muted)" font-size="11">${Math.round(v)}</text>`).join('');
+  const n = points.length;
+  const xl = [0, Math.floor(n / 2), n - 1].map((i, j) => `<text x="${x(i)}" y="${h - 4}" text-anchor="${['start', 'middle', 'end'][j]}" fill="var(--muted)" font-size="11">${dmy(points[i][0])}</text>`).join('');
+  const col = ys[n - 1] >= base ? 'var(--up)' : 'var(--down)';
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Kapitał na niby">
+    <line x1="${padL}" x2="${w - 8}" y1="${y(base)}" y2="${y(base)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+    ${ticks}${xl}<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/></svg>`;
+}
+
+// --- pasek świeżości danych -------------------------------------------------------------------
+async function renderFresh() {
+  try {
+    const m = await load('meta.json');
+    const gen = new Date(m.generated_utc);
+    const genTxt = gen.toLocaleString('pl-PL', { timeZone: 'Europe/Warsaw', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const ageH = (Date.now() - gen.getTime()) / 36e5;
+    const parts = [`Notowania: GPW <b>${dmy(m.data.GPW)}</b> · USA <b>${dmy(m.data.US)}</b>`,
+      `aktualizacja <b>${genTxt}</b>` + (ageH > 30 ? ` <span class="warn">(${Math.round(ageH)} h temu)</span>` : '')];
+    if (m.vix) parts.push(`VIX <b>${num(m.vix.value, 1)}</b> (${m.vix.week_change_pct > 0 ? '+' : ''}${num(m.vix.week_change_pct, 0)}% w tydz.)`);
+    const lag = Object.keys(m.lagging || {});
+    if (lag.length) parts.push(`<span class="warn">czekamy na najnowszą sesję: ${lag.join(', ')}</span>`);
+    $fresh.innerHTML = parts.join(' · ');
+  } catch (e) { $fresh.innerHTML = '<span class="warn">Brak danych – eksport jeszcze nie działał.</span>'; }
+}
+
+// --- Pulpit ----------------------------------------------------------------------------------
+async function viewHome() {
+  const [signals, variants] = await Promise.all([load('signals.json'), load('variants.json')]);
+  const active = variants.filter(v => v.role !== 'retired');
+  // ten sam sygnał u kilku wersji = jedna karta z listą wersji
+  const grouped = {};
+  for (const s of signals) {
+    const k = `${s.symbol}|${s.strategy}|${s.limit}`;
+    const g = (grouped[k] ||= { ...s, variants: [], champion: false });
+    g.variants.push(s.variant);
+    if (s.role === 'champion' && !s.experimental) { g.champion = true; g.experimental = false; }
+  }
+  const main = Object.values(grouped).filter(s => s.champion);
+  const other = Object.values(grouped).filter(s => !s.champion);
+  const card = s => `<div class="card ${s.experimental ? 'exp' : ''}">
+      <div class="row spread"><h3>🟢 KUP ${esc(s.name)}</h3><span class="badge" style="color:${STRAT_COLOR[s.strategy]}">${s.variants.join(' · ')}</span></div>
+      <dl class="kv"><dt>Limit</dt><dd>${num(s.limit)} ${cur(s.market)}</dd>
+        <dt>Stop loss</dt><dd>${num(s.stop)} ${cur(s.market)} (${pct(s.stop_pct)})</dd>
+        <dt>Strategia</dt><dd>${esc(s.strategy_name)}</dd></dl>
+      ${s.why ? `<p class="why">💡 ${esc(s.why)}</p>` : ''}
+      <div class="row" style="margin-top:10px"><a class="btn" href="#/chart/${encodeURIComponent(s.symbol)}">Pokaż na wykresie</a></div></div>`;
+  // otwarte pozycje: spółka -> wersje
+  const pos = {};
+  for (const v of active) for (const p of v.positions) {
+    const k = p.symbol; (pos[k] ||= { ...p, variants: [] }).variants.push(v.id);
+  }
+  const posRows = Object.values(pos).sort((a, b) => (b.change_pct ?? 0) - (a.change_pct ?? 0)).map(p => `
+    <tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'">
+      <td>${esc(p.name)}</td><td>${p.variants.join(', ')}</td><td>${dmy(p.entry_date)}</td>
+      <td class="num">${num(p.entry_price)} ${cur(p.market)}</td><td class="num">${num(p.last_close)}</td>
+      <td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td></tr>`).join('');
+  const ranked = [...active].sort((a, b) => (b.final_equity ?? 0) - (a.final_equity ?? 0));
+  const varRows = ranked.map(v => `<tr class="click" onclick="location.hash='#/variant/${v.id}'">
+      <td><b>${v.id}</b></td><td>${badge(v)}</td><td>${esc(v.strategy_name)}</td>
+      <td class="num">${num(v.final_equity, 0)} zł</td><td class="num">${pct((v.final_equity / 1000 - 1) * 100)}</td>
+      <td class="num">${v.trades.length}</td><td>${spark(v.equity)}</td></tr>`).join('');
+  $view.innerHTML = `
+    <h2>Sygnały na następną sesję</h2>
+    ${main.length ? `<div class="grid">${main.map(card).join('')}</div>` : '<p class="muted">Mistrzowie nie mają dziś sygnałów.</p>'}
+    ${other.length ? `<h2>Sygnały pretendentów i eksperymentów <span class="muted small">(tylko na niby)</span></h2><div class="grid">${other.map(card).join('')}</div>` : ''}
+    <h2>Otwarte pozycje na niby</h2>
+    ${posRows ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th>Wersje</th><th>Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>${posRows}</tbody></table></div>` : '<p class="muted">Brak otwartych pozycji.</p>'}
+    <h2>Ranking wersji <span class="muted small">(start 1000 zł)</span></h2>
+    <div class="tablewrap"><table><thead><tr><th>Wersja</th><th>Rola</th><th>Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num">Zamknięte tr.</th><th>Przebieg</th></tr></thead><tbody>${varRows}</tbody></table></div>`;
+}
+
+// --- Wykresy ---------------------------------------------------------------------------------
+let chart = null;
+function disposeChart() {
+  if (chart) { klinecharts.dispose(document.getElementById('kchart')); chart = null; }
+  window.removeEventListener('resize', onResize);
+}
+function onResize() { chart && chart.resize(); }
+
+async function viewSymbols() {
+  const list = await load('symbols.json');
+  const signals = await load('signals.json');
+  const hot = new Set(signals.map(s => s.symbol));
+  const rows = q => list.filter(s => !q || (s.name + ' ' + s.ticker).toLowerCase().includes(q))
+    .sort((a, b) => (hot.has(b.symbol) - hot.has(a.symbol)) || a.name.localeCompare(b.name, 'pl'))
+    .map(s => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(s.symbol)}'">
+      <td>${hot.has(s.symbol) ? '🟢 ' : ''}<b>${esc(s.ticker)}</b></td><td>${esc(s.name)}</td><td>${esc(s.segment)}</td>
+      <td class="num">${num(s.close)} ${cur(s.market)}</td><td class="num">${pct(s.change_pct, 2)}</td><td class="num">${s.signals}</td></tr>`).join('');
+  $view.innerHTML = `<h2>Wykresy</h2>
+    <input type="search" id="q" placeholder="Szukaj spółki (np. Orlen, PKO, AAPL)…" autocomplete="off">
+    <p class="muted small">🟢 = sygnał na następną sesję. Ostatnia kolumna: liczba sygnałów strategii w ostatnich 3 latach.</p>
+    <div class="tablewrap symlist"><table><thead><tr><th>Symbol</th><th>Spółka</th><th>Indeks</th><th class="num">Kurs</th><th class="num">Dzień</th><th class="num">Sygnały</th></tr></thead><tbody id="rows">${rows('')}</tbody></table></div>`;
+  document.getElementById('q').addEventListener('input', e => {
+    document.getElementById('rows').innerHTML = rows(e.target.value.trim().toLowerCase());
+  });
+}
+
+const IND = {
+  ema200: { label: 'EMA 200', pane: 'candle_pane', create: { name: 'EMA', calcParams: [200] } },
+  ma20: { label: 'Średnia 20', pane: 'candle_pane', create: { name: 'MA', calcParams: [20] } },
+  boll: { label: 'Bollinger', pane: 'candle_pane', create: { name: 'BOLL' } },
+  vol: { label: 'Wolumen', create: { name: 'VOL' } },
+  rsi: { label: 'RSI 14', create: { name: 'RSI', calcParams: [14] } },
+  macd: { label: 'MACD', create: { name: 'MACD' } },
+};
+const DRAW = { segment: 'Linia trendu', horizontalStraightLine: 'Poziom', rayLine: 'Półprosta', parallelStraightLine: 'Kanał', fibonacciLine: 'Fibonacci', simpleAnnotation: 'Notatka' };
+const indState = JSON.parse(localStorage.getItem('ind') || '{"ema200":true,"vol":true}');
+const panes = {};
+
+function setIndicator(key, on) {
+  const def = IND[key];
+  if (on) {
+    const paneId = chart.createIndicator({ ...def.create, ...(def.pane ? { paneId: def.pane } : {}) }, !!def.pane);
+    panes[key] = def.pane || paneId;
+  } else if (panes[key]) {
+    chart.removeIndicator({ paneId: panes[key], name: def.create.name });
+    delete panes[key];
+  }
+  indState[key] = on;
+  localStorage.setItem('ind', JSON.stringify(indState));
+}
+
+function drawMarkers(f, show) {
+  chart.removeOverlay({ groupId: 'auto' });
+  const lowAt = {}, highAt = {};
+  for (const b of f.bars) { lowAt[b[0]] = b[3]; highAt[b[0]] = b[2]; }
+  const ts = d => new Date(d + 'T00:00:00Z').getTime();
+  const nearest = t => { let best = f.bars[0][0]; for (const b of f.bars) { if (b[0] <= t) best = b[0]; else break; } return best; };
+  if (show.signals) for (const s of f.signals) {
+    const c = STRAT_COLOR[s.strategy];
+    chart.createOverlay({ name: 'simpleAnnotation', groupId: 'auto', lock: true, extendData: STRAT_LETTER[s.strategy],
+      points: [{ timestamp: s.t, value: highAt[s.t] ?? s.price }],
+      styles: { text: { backgroundColor: c, borderColor: c, color: '#0f1419' }, line: { color: c }, polygon: { color: c } } });
+  }
+  const entryLabel = {};
+  for (const t of f.trades) (entryLabel[t.entry_date] ||= new Set()).add(t.variant);
+  const done = new Set();
+  if (show.trades) for (const t of f.trades) {
+    const e = nearest(ts(t.entry_date));
+    if (!done.has(t.entry_date)) chart.createOverlay({ name: 'simpleAnnotation', groupId: 'auto', lock: true, extendData: `kup ${[...entryLabel[t.entry_date]].join(', ')}`,
+      points: [{ timestamp: e, value: t.entry_price }],
+      styles: { text: { backgroundColor: '#26a69a', borderColor: '#26a69a', color: '#fff' }, line: { color: '#26a69a' }, polygon: { color: '#26a69a' } } });
+    done.add(t.entry_date);
+    if (t.open) {
+      chart.createOverlay({ name: 'priceLine', groupId: 'auto', lock: true, points: [{ timestamp: e, value: t.stop }],
+        styles: { line: { color: '#ef5350', style: 'dashed' }, text: { color: '#ef5350' } } });
+    } else if (t.exit_date) {
+      const x = nearest(ts(t.exit_date));
+      const col = t.pnl_pln >= 0 ? '#26a69a' : '#ef5350';
+      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'auto', lock: true,
+        extendData: `sprzedaż ${t.variant} ${t.pnl_pln >= 0 ? '+' : ''}${Math.round(t.pnl_pln)} zł`,
+        points: [{ timestamp: x, value: t.exit_price }],
+        styles: { text: { backgroundColor: col, borderColor: col, color: '#fff' }, line: { color: col }, polygon: { color: col } } });
+    }
+  }
+}
+
+async function viewChart(sym) {
+  const f = await load(`symbols/${sym}.json`);
+  const show = JSON.parse(localStorage.getItem('marks') || '{"signals":true,"trades":true}');
+  const sigs = [...f.signals].reverse();
+  const trades = f.trades;
+  $view.innerHTML = `
+    <div class="row spread"><h2>${esc(f.name)} <span class="muted">${esc(f.ticker)} · ${esc(f.segment)}</span></h2>
+      <a class="btn" href="#/chart">← wszystkie spółki</a></div>
+    <div class="toolbar" id="indbar">${Object.entries(IND).map(([k, d]) => `<button data-ind="${k}" class="${indState[k] ? 'on' : ''}">${d.label}</button>`).join('')}
+      <span class="sep"></span>
+      <button data-mark="signals" class="${show.signals ? 'on' : ''}">Sygnały strategii</button>
+      <button data-mark="trades" class="${show.trades ? 'on' : ''}">Transakcje na niby</button></div>
+    <div id="kchart" class="chartbox"></div>
+    <div class="toolbar">✏️ ${Object.entries(DRAW).map(([k, l]) => `<button data-draw="${k}">${l}</button>`).join('')}
+      <button data-draw="clear">Usuń rysunki</button></div>
+    <div class="legend">${Object.entries(STRAT_LETTER).map(([k, l]) => `<span><span class="dot" style="background:${STRAT_COLOR[k]}"></span>${l} – ${{ A: 'odbicie', B: 'wybicie', C: 'powrót nad średnią 20' }[l]}</span>`).join('')}
+      <span>Czerwona przerywana linia = stop loss otwartej pozycji</span></div>
+    ${trades.length ? `<h2>Transakcje na niby</h2><div class="tablewrap"><table><thead><tr><th>Wersja</th><th>Wejście</th><th class="num">Cena</th><th>Wyjście</th><th class="num">Cena</th><th class="num">Wynik</th><th>Powód</th></tr></thead><tbody>
+      ${trades.map(t => `<tr><td>${t.variant}</td><td>${dmyy(t.entry_date)}</td><td class="num">${num(t.entry_price)}</td>
+        <td>${t.open ? '<i>otwarta</i>' : dmyy(t.exit_date)}</td><td class="num">${t.open ? num(t.last_close) : num(t.exit_price)}</td>
+        <td class="num">${t.open ? pct(t.change_pct) : `${pct((t.exit_price / t.entry_price - 1) * 100)} (${num(t.pnl_pln)} zł)`}</td>
+        <td>${t.open ? `SL ${num(t.stop)}` : (REASON[t.reason] || esc(t.reason))}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <h2>Dlaczego strategia dała sygnał <span class="muted small">(ostatnie 3 lata, kliknij, by przewinąć wykres)</span></h2>
+    <div class="siglist">${sigs.length ? sigs.map(s => `<div class="sig" data-t="${s.t}">
+      <div class="row spread"><b><span class="dot" style="background:${STRAT_COLOR[s.strategy]}"></span>${dmyy(s.date)} · ${STRAT_LETTER[s.strategy]} (${s.variants.join(', ')})</b><span>${num(s.price)} ${f.currency}</span></div>
+      <div class="small">${esc(s.why)}</div></div>`).join('') : '<p class="muted">Brak sygnałów w tym okresie.</p>'}</div>`;
+
+  disposeChart();
+  chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  const kbars = f.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
+  chart.setSymbol({ ticker: f.ticker, pricePrecision: 2, volumePrecision: 0 });
+  chart.setPeriod({ type: 'day', span: 1 });
+  await new Promise(resolve => chart.setDataLoader({
+    getBars: ({ type, callback }) => { callback(type === 'init' ? kbars : [], false); resolve(); },
+  }));
+  for (const k of Object.keys(panes)) delete panes[k];
+  for (const k of Object.keys(IND)) if (indState[k]) setIndicator(k, true);
+  drawMarkers(f, show);
+  window.addEventListener('resize', onResize);
+
+  document.getElementById('indbar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ind) { const on = !indState[b.dataset.ind]; setIndicator(b.dataset.ind, on); b.classList.toggle('on', on); }
+    if (b.dataset.mark) { show[b.dataset.mark] = !show[b.dataset.mark]; b.classList.toggle('on', show[b.dataset.mark]);
+      localStorage.setItem('marks', JSON.stringify(show)); drawMarkers(f, show); }
+  });
+  $view.querySelectorAll('[data-draw]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.draw === 'clear') chart.removeOverlay({ groupId: 'draw' });
+    else chart.createOverlay({ name: b.dataset.draw, groupId: 'draw', ...(b.dataset.draw === 'simpleAnnotation' ? { extendData: prompt('Tekst notatki:') || 'notatka' } : {}) });
+  }));
+  $view.querySelectorAll('.sig').forEach(el => el.addEventListener('click', () => {
+    chart.scrollToTimestamp(Number(el.dataset.t), 300);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+}
+
+// --- Strategie -------------------------------------------------------------------------------
+async function viewVariants() {
+  const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json')]);
+  const groups = {};
+  for (const v of variants) (groups[v.strategy] ||= []).push(v);
+  const order = { champion: 0, challenger: 1, retired: 2 };
+  $view.innerHTML = Object.entries(groups).map(([st, vs]) => `
+    <h2><span class="dot" style="background:${STRAT_COLOR[st]}"></span>${esc(meta.strategies[st]?.name || st)}</h2>
+    <p class="muted small">${esc(meta.strategies[st]?.description || '')}</p>
+    <div class="grid">${vs.sort((a, b) => order[a.role] - order[b.role]).map(v => `
+      <a class="card ${v.experimental ? 'exp' : ''}" href="#/variant/${v.id}" style="color:inherit">
+        <div class="row spread"><h3>${v.id}</h3>${badge(v)}</div>
+        <div class="row spread"><span>${num(v.final_equity, 0)} zł ${pct((v.final_equity / 1000 - 1) * 100)}</span>${spark(v.equity)}</div>
+        <p class="small muted">${esc(v.changes && v.changes !== '-' ? v.changes : v.origin || '')}</p></a>`).join('')}</div>`).join('') +
+    `<h2>Zasady ryzyka</h2><p class="small">Kapitał ${num(meta.risk.start_capital_pln, 0)} zł na wersję · ryzyko ${num(meta.risk.risk_per_trade * 100, 0)}% na transakcję · max ${meta.risk.max_positions} pozycje · pozycja max ${num(meta.risk.max_position_pct * 100, 0)}% kapitału.</p>`;
+}
+
+async function viewVariant(id) {
+  const variants = await load('variants.json');
+  const v = variants.find(x => x.id === id);
+  if (!v) { $view.innerHTML = '<p>Nie ma takiej wersji.</p>'; return; }
+  const st = v.stats || {};
+  const params = Object.entries(v.params).map(([k, x]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(x) ? x.join(', ') : x)}</dd>`).join('');
+  const bt = v.backtest ? `<p class="small">Historia ${v.backtest.years} lat: ${pct(v.backtest.return_pct)} · ${v.backtest.trades} transakcji · maks. spadek ${pct(v.backtest.max_drawdown_pct)} · t = ${num(v.backtest.t_stat, 2)}</p>` : '';
+  $view.innerHTML = `
+    <div class="row spread"><h2>${v.id} · ${esc(v.strategy_name)}</h2><a class="btn" href="#/variants">← strategie</a></div>
+    <div class="row">${badge(v)} <span class="muted small">na niby od ${dmyy(v.paper_start)}${v.retired ? ` · emerytura ${dmyy(v.retired)}` : ''}</span></div>
+    <div class="card" style="margin-top:12px">
+      <div class="row spread"><b>Kapitał na niby: ${num(v.final_equity, 2)} zł ${pct((v.final_equity / 1000 - 1) * 100)}</b>
+        <span class="small muted">gotówka ${num(v.cash, 2)} zł</span></div>
+      ${equityChart(v.equity)}
+      ${st.trades != null ? `<p class="small muted">Transakcje ${st.trades} · trafność ${num(st.win_rate_pct, 0)}% · śr. wynik ${num(st.avg_r, 2)} R · maks. spadek ${num(st.max_drawdown_pct, 1)}%</p>` : ''}
+    </div>
+    <h2>Skąd ta wersja</h2><p class="small">${esc(v.origin || '')}${v.changes && v.changes !== '-' ? ` – zmiana: <code>${esc(v.changes)}</code>` : ''}</p>
+    ${v.note ? `<p class="small muted">${esc(v.note)}</p>` : ''}${bt}
+    ${v.positions.length ? `<h2>Otwarte pozycje</h2><div class="tablewrap"><table><thead><tr><th>Spółka</th><th class="num">Szt.</th><th>Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>
+      ${v.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}</td><td class="num">${num(p.shares, p.market === 'GPW' ? 0 : 3)}</td><td>${dmyy(p.entry_date)}</td><td class="num">${num(p.entry_price)}</td><td class="num">${num(p.last_close)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <h2>Zamknięte transakcje</h2>
+    ${v.trades.length ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th>Wejście</th><th>Wyjście</th><th class="num">Dni</th><th class="num">Wynik</th><th class="num">R</th><th>Powód</th></tr></thead><tbody>
+      ${[...v.trades].reverse().map(t => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(t.symbol)}'"><td>${esc(t.name)}</td><td>${dmyy(t.entry_date)} · ${num(t.entry_price)}</td><td>${dmyy(t.exit_date)} · ${num(t.exit_price)}</td><td class="num">${t.days}</td><td class="num ${t.pnl_pln >= 0 ? 'up' : 'down'}">${num(t.pnl_pln)} zł</td><td class="num">${num(t.r, 2)}</td><td>${REASON[t.reason] || esc(t.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Jeszcze bez zamkniętych transakcji.</p>'}
+    <h2>Parametry</h2><dl class="kv card">${params}</dl>`;
+}
+
+// --- Historia --------------------------------------------------------------------------------
+async function viewHistory(tab = 'changelog', which) {
+  const h = await load('history.json');
+  const tabs = { changelog: 'Dziennik zmian', daily: 'Raporty dzienne', weekly: 'Raporty tygodniowe', latest: 'Ostatni raport' };
+  let body = '';
+  if (tab === 'changelog') body = h.changelog.map(e => `<div class="log"><div class="d">${dmyy(e.date)}</div>${md(e.text)}</div>`).join('');
+  else if (tab === 'latest') body = `<pre class="report">${esc(h.latest)}</pre>`;
+  else {
+    const list = h[tab] || [];
+    const cur = list.find(r => r.date === which) || list[0];
+    body = `<div class="tabs">${list.map(r => `<a class="btn ${r === cur ? 'on' : ''}" href="#/history/${tab}/${r.date}">${dmy(r.date)}</a>`).join('')}</div>
+      ${cur ? `<pre class="report">${esc(cur.text)}</pre>` : '<p class="muted">Brak raportów.</p>'}`;
+  }
+  $view.innerHTML = `<div class="tabs">${Object.entries(tabs).map(([k, l]) => `<a class="btn" style="${k === tab ? 'border-color:var(--accent);color:var(--accent)' : ''}" href="#/history/${k}">${l}</a>`).join('')}</div>${body}`;
+}
+
+// --- routing ---------------------------------------------------------------------------------
+async function route() {
+  const [, page = '', a, b] = location.hash.split('/');
+  document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history' }[page])));
+  if (page !== 'chart' || !a) disposeChart();
+  try {
+    if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
+    else if (page === 'variants') await viewVariants();
+    else if (page === 'variant') await viewVariant(a);
+    else if (page === 'history') await viewHistory(a, b);
+    else await viewHome();
+  } catch (e) {
+    console.error(e);
+    $view.innerHTML = `<p class="warn">Nie udało się wczytać danych (${esc(e.message)}).</p>`;
+  }
+}
+
+window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+renderFresh();
+route();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
