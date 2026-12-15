@@ -31,6 +31,32 @@ from .strategies import STRATEGIES
 STATE = ROOT / "state"
 REPORTS = ROOT / "reports"
 CHART_YEARS = 3
+STRATEGY_HOW = {
+    "A_reversal": [
+        "Szukamy silnej spółki, czyli takiej, której kurs jest nad średnią z 200 dni (długi trend wzrostowy).",
+        "Sygnał pojawia się, gdy w ostatnich 5 sesjach spadła wyraźnie mocniej niż cały rynek (WIG20). "
+        "Takie przesadne spadki w zdrowych spółkach często odrabiają się w ciągu kilku dni.",
+        "Sprzedaż: gdy kurs zamknie się nad średnią z 5 dni, najpóźniej po 10 sesjach.",
+        "Stop loss jest szeroki (3× ATR, czyli trzykrotność typowego dziennego ruchu), bo przy odbiciach "
+        "ciasny stop częściej wyrzuca z dobrej pozycji.",
+    ],
+    "B_breakout": [
+        "Kupujemy, gdy kurs zamyka się powyżej najwyższej ceny z ostatniego roku.",
+        "Warunki: obrót wyraźnie większy niż zwykle (1,5× średniej z 20 dni), a średnia z 21 dni co najmniej "
+        "5% nad średnią z 200 dni, czyli silny trend.",
+        "Badania pokazują, że spółki przy rocznych szczytach mają skłonność do dalszych wzrostów, bo inwestorzy "
+        "boją się kupować „za drogo” i reagują z opóźnieniem.",
+        "Gramy tylko, gdy cały rynek jest nad swoją średnią 200 – to chroni przed krachami.",
+        "Sprzedaż: stop kroczący (3× ATR pod najwyższą ceną od zakupu, przesuwany tylko w górę) albo po 20 sesjach.",
+    ],
+    "C_reclaim": [
+        "Spółka jest w trendzie wzrostowym (kurs nad średnią z 200 dni), ale na chwilę spadła pod średnią z 20 dni.",
+        "Sygnał pojawia się, gdy kurs wraca nad średnią z 20 dni – to znak, że krótka korekta się kończy i trend wraca.",
+        "Gramy tylko, gdy cały rynek jest nad swoją średnią 200.",
+        "Sprzedaż: stop kroczący (3× ATR) albo po 20 sesjach.",
+        "Wersja eksperymentalna: w testach wynik mocno zależał od długości średniej, dlatego jej sygnały są tylko na niby.",
+    ],
+}
 STRATEGY_NAMES = {"A_reversal": "A – odbicie", "B_breakout": "B – wybicie",
                   "C_reclaim": "C – powrót nad średnią 20"}
 
@@ -198,7 +224,27 @@ def _chart_symbols(md, variants: list[dict], signals: list[dict]) -> list[str]:
     return sorted(s for s in syms if s in md.prices)
 
 
-def _symbol_file(sym: str, md, reg: dict, variants: list[dict]) -> dict:
+def _iso(ts) -> str:
+    return pd.Timestamp(ts).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _live_info(sym: str, md, q) -> dict | None:
+    """Bieżąca cena z sesji (świece 5-min) i zmiana względem ostatniego zamknięcia."""
+    if q is None or q.today is None:
+        return None
+    daily = md.prices[sym]
+    new_session = q.session_date > daily.index[-1]
+    ref = float(daily["Close"].iloc[-1]) if new_session else (float(daily["Close"].iloc[-2]) if len(daily) > 1 else None)
+    price = float(q.today["Close"])
+    from .live import DELAY_MIN
+    return {"price": _num(price), "time": _iso(q.last_time), "session": f"{q.session_date:%Y-%m-%d}",
+            "new_session": bool(new_session), "delay_min": DELAY_MIN.get(q.market, 0),
+            "change_pct": _num((price / ref - 1) * 100, 2) if ref else None,
+            "open": _num(q.today["Open"]), "high": _num(q.today["High"]), "low": _num(q.today["Low"]),
+            "volume": _num(q.today["Volume"], 0)}
+
+
+def _symbol_file(sym: str, md, reg: dict, variants: list[dict], q=None) -> dict:
     df = md.prices[sym]
     market = md.market_of[sym]
     cur = "zł" if market == "GPW" else "$"
@@ -239,9 +285,52 @@ def _symbol_file(sym: str, md, reg: dict, variants: list[dict]) -> dict:
         for p in v["positions"]:
             if p["symbol"] == sym:
                 trades.append({**p, "variant": v["id"], "open": True})
-    return {"symbol": sym, "ticker": _short(sym), "name": _name_only(sym), "market": market,
-            "segment": md.segment_of.get(sym), "currency": cur, "bars": bars,
-            "signals": signals, "trades": trades}
+    out = {"symbol": sym, "ticker": _short(sym), "name": _name_only(sym), "market": market,
+           "segment": md.segment_of.get(sym), "currency": cur, "bars": bars,
+           "signals": signals, "trades": trades}
+    if q is not None:
+        out["intraday"] = [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close),
+                            _num(r.Volume, 0)] for ts, r in zip(q.bars.index, q.bars.itertuples())]
+        out["live"] = _live_info(sym, md, q)
+    return out
+
+
+def _live_summary(md, reg: dict, variants: list[dict], quotes: dict, now: pd.Timestamp) -> dict:
+    """Plik live.json: stan rynków, wstępne sygnały z trwającej sesji, pozycje na niby wg bieżącej ceny."""
+    from . import live
+    from .strategies import in_universe
+    markets = {}
+    for m in sorted(set(md.market_of.values())):
+        qs = [q for q in quotes.values() if q.market == m]
+        markets[m] = {"open": live.session_open(m, now), "delay_min": live.DELAY_MIN.get(m, 0), "symbols": len(qs),
+                      "last_time": _iso(max(q.last_time for q in qs)) if qs else None}
+    prov = []
+    for s in live.provisional_signals(md, V.active(reg), quotes, V.full_params, in_universe):
+        cur = "zł" if s["market"] == "GPW" else "$"
+        try:
+            why = explain(s["strategy"], s["params"], s["df"], s["index_df"], s["i"], cur)
+        except Exception:  # noqa: BLE001
+            why = None
+        prov.append({"symbol": s["symbol"], "name": display_name(s["symbol"]), "market": s["market"],
+                     "strategy": s["strategy"], "strategy_name": STRATEGY_NAMES.get(s["strategy"]),
+                     "variants": s["variants"], "price": _num(s["price"]), "stop": _num(s["stop"]),
+                     "time": s["time"], "why": why})
+    positions = []
+    for v in variants:
+        if v["role"] == "retired":
+            continue
+        for p in v["positions"]:
+            q = quotes.get(p["symbol"])
+            if q is None or q.today is None:
+                continue
+            price = float(q.today["Close"])
+            low = float(q.today["Low"])
+            status = "below" if low <= p["stop"] else "near" if price <= p["stop"] * 1.02 else "ok"
+            positions.append({"variant": v["id"], "symbol": p["symbol"], "name": p["name"], "market": p["market"],
+                              "entry_price": p["entry_price"], "stop": p["stop"], "price": _num(price),
+                              "low": _num(low), "change_pct": _num((price / p["entry_price"] - 1) * 100, 2),
+                              "status": status, "time": _iso(q.last_time)})
+    return {"generated_utc": _iso(now), "markets": markets, "provisional": prov, "positions": positions}
 
 
 def _changelog() -> list[dict]:
@@ -263,7 +352,7 @@ def _reports(kind: str) -> list[dict]:
             for p in sorted(folder.glob("*.md"), reverse=True)]
 
 
-def export(out_dir: Path) -> dict:
+def export(out_dir: Path, live: bool = False) -> dict:
     out_dir = Path(out_dir)
     md = load_market_data(now=pd.Timestamp.now(tz="UTC"))
     reg = V.load()
@@ -279,13 +368,20 @@ def export(out_dir: Path) -> dict:
         "data": {m: f"{md.market_last(m):%Y-%m-%d}" for m in sorted(set(md.market_of.values()))},
         "lagging": {m: f"{d:%Y-%m-%d}" for m, d in md.lagging.items()},
         "vix": vix, "risk": risk,
-        "strategies": {k: {"name": STRATEGY_NAMES.get(k, k), "description": s.description, "stop": s.stop_type}
+        "strategies": {k: {"name": STRATEGY_NAMES.get(k, k), "description": s.description, "stop": s.stop_type,
+                           "how": STRATEGY_HOW.get(k, [])}
                        for k, s in STRATEGIES.items()},
     }
     syms = _chart_symbols(md, variants, signals)
+    quotes = {}
+    if live:
+        from . import live as L
+        raw = L.fetch_intraday(syms)
+        quotes = {s: L.build_quote(s, md.market_of[s], df) for s, df in raw.items() if s in md.market_of}
+        _write(out_dir / "live.json", _live_summary(md, reg, variants, quotes, pd.Timestamp.now(tz="UTC")))
     index_list = []
     for sym in syms:
-        f = _symbol_file(sym, md, reg, variants)
+        f = _symbol_file(sym, md, reg, variants, quotes.get(sym))
         _write(out_dir / "symbols" / f"{sym}.json", f)
         last = f["bars"][-1] if f["bars"] else None
         prev = f["bars"][-2] if len(f["bars"]) > 1 else None
@@ -293,7 +389,7 @@ def export(out_dir: Path) -> dict:
                            "segment": f["segment"], "close": last[4] if last else None,
                            "change_pct": _num((last[4] / prev[4] - 1) * 100, 2) if last and prev and prev[4] else None,
                            "date": pd.Timestamp(last[0], unit="ms").strftime("%Y-%m-%d") if last else None,
-                           "signals": len(f["signals"])})
+                           "signals": len(f["signals"]), "live": f.get("live")})
     _write(out_dir / "meta.json", meta)
     _write(out_dir / "variants.json", variants)
     _write(out_dir / "signals.json", signals)
@@ -304,4 +400,4 @@ def export(out_dir: Path) -> dict:
         "latest": (REPORTS / "latest.md").read_text(encoding="utf-8") if (REPORTS / "latest.md").exists() else "",
         "forecasts": fc.to_dict("records") if len(fc) else [],
     })
-    return {"symbols": len(syms), "variants": len(variants), "signals": len(signals)}
+    return {"symbols": len(syms), "variants": len(variants), "signals": len(signals), "live_quotes": len(quotes)}
