@@ -9,6 +9,10 @@ on:
   workflow_run:
     workflows: ["Codzienne sygnały", "Samodoskonalenie (co tydzień)"]
     types: [completed]
+  schedule:
+    # Dane z trwającej sesji co ~15 min, pon–pt 7:00–21:59 UTC (GPW 9:00–17:05, USA 15:30–22:00 czasu PL).
+    # GitHub potrafi opóźniać zaplanowane uruchomienia, więc w praktyce bywa rzadziej.
+    - cron: "*/15 7-21 * * 1-5"
   workflow_dispatch: {}
 
 permissions:
@@ -36,7 +40,7 @@ jobs:
         run: |
           mkdir -p _site
           cp -r app/. _site/
-          python -m bot.cli export --out _site/data
+          python -m bot.cli export --out _site/data --live
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

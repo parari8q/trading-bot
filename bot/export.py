@@ -378,10 +378,14 @@ def export(out_dir: Path, live: bool = False) -> dict:
         from . import live as L
         raw = L.fetch_intraday(syms)
         quotes = {s: L.build_quote(s, md.market_of[s], df) for s, df in raw.items() if s in md.market_of}
+        raw30 = L.fetch_intraday(syms, period="60d", interval="30m")
         _write(out_dir / "live.json", _live_summary(md, reg, variants, quotes, pd.Timestamp.now(tz="UTC")))
     index_list = []
     for sym in syms:
         f = _symbol_file(sym, md, reg, variants, quotes.get(sym))
+        if live and sym in raw30:
+            f["intraday30"] = [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close),
+                                _num(r.Volume, 0)] for ts, r in zip(raw30[sym].index, raw30[sym].itertuples())]
         _write(out_dir / "symbols" / f"{sym}.json", f)
         last = f["bars"][-1] if f["bars"] else None
         prev = f["bars"][-2] if len(f["bars"]) > 1 else None
