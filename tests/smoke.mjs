@@ -110,6 +110,12 @@ for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
 await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
 for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`, ".cfdcard");
+{
+  await go("#/cfd/US100", "Na żywo US100 (archiwum)", ".cfdcard");
+  const opts = await page.$$eval("#cfdDay option", (o) => o.map((x) => x.value));
+  if (opts.length > 1) { await page.selectOption("#cfdDay", opts[opts.length - 1]); await page.waitForTimeout(800); check("Na żywo: archiwum sesji");
+    ok(await page.$eval("#view", (e) => /archiwum/.test(e.textContent)) && !!(await page.$("#kchart canvas")), "Archiwum: brak wykresu sesji"); }
+}
 await go("#/variants/cfd", "Strategie CFD", "#view table tr.click");
 for (const h of await page.$$eval('a[href^="#/cfdstrat/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href")))].slice(0, 15)))
   await go(h, `Strategia CFD ${h}`, ".how");
@@ -137,6 +143,12 @@ await go("#/nauka", "Nauka", ".step");
 await go("#/narzedzia", "Kalkulator", "#mOut dl");
 ok(/szt\./.test(await page.$eval("#cOut", (e) => e.textContent)), "Kalkulator: brak liczby sztuk");
 await go("#/trening", "Zagraj sesję", "#trL");
+for (const k of await page.$$eval("[data-tind]", (x) => x.map((e) => e.dataset.tind))) {
+  await page.click(`[data-tind="${k}"]`); await page.click(`[data-tind="${k}"]`);
+}
+ok(await page.evaluate(() => window.appChart.getIndicators().length > 0), "Trening: brak wskaźników na wykresie");
+await page.click('[data-draw="horizontalStraightLine"]'); await page.click('[data-draw="clear"]');
+check("Trening: wskaźniki i rysowanie");
 await page.click("#trN6"); await page.click("#trL");
 ok(/long/.test(await page.$eval("#trinfo", (e) => e.textContent)), "Trening: pozycja nie otwarta");
 await page.click("#trN");
