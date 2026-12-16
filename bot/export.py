@@ -408,7 +408,7 @@ def export(out_dir: Path, live: bool = False) -> dict:
         _write(out_dir / "puzzles" / f"{p['id']}.json", p)
     from . import cfd as CFD
     try:
-        _write(out_dir / "cfd.json", CFD.export(fresh=None if live else CFD._clean(None)))
+        _write(out_dir / "cfd.json", CFD.export(fresh=None if live else CFD._clean(None), md=md))
     except Exception as e:  # noqa: BLE001 – laboratorium CFD nie może zatrzymać reszty aplikacji
         import logging
         logging.getLogger(__name__).warning("CFD: %s", e)

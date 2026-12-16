@@ -795,6 +795,34 @@ function cfdStats(st, label) {
   return `<div class="small">${label}: ${st.n} zagrań w ${st.days} ses. · trafione ${num(st.hit_pct, 0)}% · średnio <b>${rr(st.avg_r)}</b>${vs} · razem ${zl(st.pnl)}</div>`;
 }
 
+const FLOW = {
+  tom: ['Przełom miesiąca', 'ostatni dzień miesiąca i 3 pierwsze dni: wpłaty do funduszy, wypłaty emerytur, wyrównywanie portfeli'],
+  opex_day: ['Piątek wygasania opcji', 'trzeci piątek miesiąca: animatorzy opcji zamykają zabezpieczenia'],
+  opex_week: ['Tydzień wygasania opcji', 'poniedziałek–piątek tygodnia z trzecim piątkiem'],
+  triple: ['Potrójne wygasanie', 'trzeci piątek marca, czerwca, września i grudnia: wygasają opcje i kontrakty terminowe, fundusze indeksowe zmieniają skład'],
+};
+function cfdFlows(f) {
+  if (!f) return '';
+  const now = Object.entries(f.calendar.today || {}).filter(([, v]) => v).map(([k]) => FLOW[k][0]);
+  const up = (f.calendar.upcoming || []).map(u => `<li><b>${dmyy(u.date)}</b> · ${FLOW[u.kind][0]}${u.kind === 'triple' && u.date.slice(5, 7) === '12' ? ' + coroczna zmiana składu Nasdaq 100' : ''}</li>`).join('');
+  const row = (k, s) => !s || s.avg_pct == null ? '' : `<tr><td>${FLOW[k][0]}</td><td class="num">${pct(s.avg_pct, 2)}</td><td class="num">${pct(s.other_pct, 2)}</td>
+    <td class="num">${num(s.up_pct, 0)}% <span class="muted">/ ${num(s.other_up_pct, 0)}%</span></td><td class="num">${s.n}</td>
+    <td>${Math.abs(s.t) >= 2 ? `<b class="${s.avg_pct < s.other_pct ? 'down' : 'up'}">wyraźna różnica</b>` : '<span class="muted">jak zwykle</span>'}</td></tr>`;
+  const tables = Object.values(f.markets).map(m => `<h3>${esc(m.name)} <span class="muted small">${dmyy(m.from)}–${dmyy(m.to)}</span></h3>
+    <div class="tablewrap"><table><thead><tr><th>Dni</th><th class="num">Średnio</th><th class="num">Inne dni</th><th class="num">Wzrostowe</th><th class="num">Dni</th><th>Ocena</th></tr></thead>
+    <tbody>${['tom', 'opex_day', 'opex_week', 'triple'].map(k => row(k, m[k])).join('')}</tbody></table></div>`).join('');
+  return `<div class="card" style="margin-top:12px">
+    <h2 style="margin-top:0">🏦 Ślady instytucji</h2>
+    <p class="small">Nie kopiujemy algorytmów dużych firm – służą do taniego wykonania ogromnych zleceń, a nie do zgadywania kierunku. Pokazujemy, <b>kiedy</b> instytucje muszą handlować, i sprawdzamy na danych, czy to przesuwa ceny.
+      Na wykresie przerywana linia <b>VWAP</b> to średnia cena dnia ważona obrotem – według niej rozlicza się wiele dużych zleceń, a cena powyżej VWAP oznacza, że kupujący płacą więcej niż „przeciętny” uczestnik dnia.</p>
+    ${now.length ? `<p>📍 Teraz: <b>${now.join(', ')}</b></p>` : ''}
+    <p class="small"><b>Najbliższe dni przepływów:</b></p><ul class="small">${up}</ul>
+    ${tables}
+    <p class="small muted">Zwykły dzienny zwrot indeksu w takie dni wobec pozostałych. „Wyraźna różnica” = statystyka t co najmniej 2 (przy kilku sprawdzanych układach jedna taka różnica może wyjść przypadkiem).</p>
+    <details><summary class="small"><b>Co to za dni i źródła</b></summary><ul class="small">${Object.values(FLOW).map(([n, d]) => `<li><b>${n}</b>: ${d}</li>`).join('')}</ul><ul class="small">${f.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>
+  </div>`;
+}
+
 async function viewCfd() {
   const c = await load('cfd.json');
   const t = c.today;
@@ -813,6 +841,7 @@ async function viewCfd() {
     <div id="kchart" class="chartbox pzchart"></div>
     <div class="legend small">${c.strategies.map(s => `<span><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</span>`).join('')}</div>
     <div class="cfdgrid">${cards}</div>
+    ${cfdFlows(c.flows)}
     <div class="card small" style="margin-top:12px">
       <p><b>Jak liczymy:</b> US100 (Nasdaq 100), świece 5-min. Każda strategia ma wirtualne ${num(c.costs.capital, 0)} zł, ryzyko ${num(c.costs.risk_pct, 0)}% na zagranie, dźwignia najwyżej 1:${num(c.costs.leverage, 0)} jak w XTB.
       Koszty przy każdym wejściu i wyjściu: połowa spreadu ${num(c.costs.spread_pts, 1)} pkt + poślizg ${num(c.costs.slip_pts, 1)} pkt, w pierwszych 15 minutach podwójnie. Bez swapów – wszystko zamykane w trakcie sesji.</p>
@@ -820,6 +849,17 @@ async function viewCfd() {
       <p class="muted">Na CFD w XTB traci 78% rachunków detalicznych. Research: <a href="https://claude.ai/artifact/R4LPr12JXHC9LULFvjTa3Y" target="_blank" rel="noopener">Strategie CFD na otwarcie rynku</a>.</p>
     </div>`;
   if (t && t.bars.length) await mountCfdChart(c);
+}
+
+// VWAP sesji: obrót z ETF-u QQQ (indeks nie ma wolumenu); bez obrotu – średnia cena typowa
+if (window.klinecharts && !window.__vwapReg) {
+  window.__vwapReg = true;
+  klinecharts.registerIndicator({
+    name: 'VWAP', shortName: 'VWAP', series: 'price', precision: 1,
+    figures: [{ key: 'vwap', title: 'VWAP: ', type: 'line' }],
+    styles: { lines: [{ color: '#e0e0e0', size: 1, style: 'dashed', dashedValue: [4, 3] }] },
+    calc: list => { let pv = 0, v = 0, n = 0, s = 0; return list.map(k => { const tp = (k.high + k.low + k.close) / 3; pv += tp * (k.volume || 0); v += k.volume || 0; s += tp; n++; return { vwap: v > 0 ? pv / v : s / n }; }); },
+  });
 }
 
 async function mountCfdChart(c) {
@@ -831,10 +871,11 @@ async function mountCfdChart(c) {
   chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
   if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } } });
-  const kb = t.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 }));
+  const kb = t.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] || 0 }));
   chart.setSymbol({ ticker: 'US100', pricePrecision: 1 });
   chart.setPeriod({ type: 'minute', span: 5 });
   await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); } }));
+  chart.createIndicator({ name: 'VWAP', paneId: 'candle_pane' }, true);
   // zakresy otwarcia
   const rng = (n, label) => {
     if (kb.length < n) return;
