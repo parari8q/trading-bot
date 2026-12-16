@@ -169,6 +169,11 @@ def cmd_export(args):
     print(json.dumps(export.export(args.out, live=args.live)))
 
 
+def cmd_cfd_archive(args):
+    from . import cfd
+    print(json.dumps(cfd.archive_and_ledger()))
+
+
 def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     ap = argparse.ArgumentParser(prog="bot")
@@ -188,8 +193,10 @@ def main(argv=None):
     p = sub.add_parser("export", help="pliki JSON dla aplikacji (app/)")
     p.add_argument("--out", default="_site/data")
     p.add_argument("--live", action="store_true", help="dociągnij świece 5-min z trwającej sesji (Yahoo)")
+    sub.add_parser("cfd-archive", help="laboratorium CFD: dopisz świece 5-min i zakończone sesje do dziennika na niby")
     args = ap.parse_args(argv)
-    {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify, "export": cmd_export}[args.cmd](args)
+    {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify, "export": cmd_export,
+     "cfd-archive": cmd_cfd_archive}[args.cmd](args)
 
 
 if __name__ == "__main__":

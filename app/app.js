@@ -769,10 +769,102 @@ async function viewConcept(id) {
   if (c.today_items.length) await show('t', 0); else if (c.examples.length) await show('e', 0);
 }
 
+// --- laboratorium CFD na otwarcie Nasdaqa (na niby) --------------------------------------------
+const CFD_COLOR = { orb5: '#4c9aff', orb30: '#f2c14e', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
+const hm = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
+const rr = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} R</span>`;
+const zl = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} zł</span>`;
+
+function cfdToday(s, today) {
+  const trs = (today?.trades || []).filter(t => t.strategy === s.id);
+  if (!today) return '<span class="muted">brak danych z sesji</span>';
+  if (!trs.length) {
+    if (today.complete) return '<span class="muted">bez zagrania w tej sesji</span>';
+    return `<span class="muted">${s.id === 'mom' ? 'czeka – wejście o 21:30' : s.id === 'noise' ? 'czeka na wyjście ceny z szumu (sprawdzane co 30 min)' : s.id === 'orb30' ? 'czeka na wybicie z zakresu 15:30–16:00' : 'bez zagrania'}</span>`;
+  }
+  return trs.map(t => {
+    const d = t.dir > 0 ? '⬆ long' : '⬇ short';
+    const head = `${d} od ${hm(t.entry_t)} po ${num(t.entry)}, stop ${num(t.stop)}${t.target ? `, cel ${num(t.target)}` : ''}`;
+    if (t.open) return `${head} · <b>w grze</b>: teraz ${num(t.notes.now)} (${rr(t.notes.unreal_r)}, ${zl(t.notes.unreal_pnl)})`;
+    return `${head} → ${esc(t.reason)} o ${hm(t.exit_t)} po ${num(t.exit)}: <b>${rr(t.r)}</b> (${zl(t.pnl)})`;
+  }).join('<br>');
+}
+function cfdStats(st, label) {
+  if (!st || !st.n) return `<div class="small muted">${label}: jeszcze brak zagrań</div>`;
+  const vs = st.base_avg_r == null ? '' : ` · losowy kierunek ${rr(st.base_avg_r)}`;
+  return `<div class="small">${label}: ${st.n} zagrań w ${st.days} ses. · trafione ${num(st.hit_pct, 0)}% · średnio <b>${rr(st.avg_r)}</b>${vs} · razem ${zl(st.pnl)}</div>`;
+}
+
+async function viewCfd() {
+  const c = await load('cfd.json');
+  const t = c.today;
+  const STATE = { 'trwa': '🟢 sesja Nasdaq trwa', 'przed otwarciem': '⏳ przed otwarciem (15:30)', 'zamknięta': '⚪ sesja zamknięta' };
+  const lastBar = t ? new Date(t.last_bar) : null;
+  const cards = c.strategies.map(s => `<div class="card cfdcard" style="border-left:4px solid ${CFD_COLOR[s.id]}">
+      <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, c.costs.capital)}</div>
+      <div style="margin:6px 0">${cfdToday(s, t)}</div>
+      ${cfdStats(s.live, c.live_start ? `Na niby od ${dmyy(c.live_start)}` : 'Na niby')}
+      ${cfdStats(s.test, 'Test wstępny (ostatnie ~60 sesji)')}
+      <details><summary class="small"><b>Zasady i źródło</b></summary><p class="small">${esc(s.rule)}</p><p class="small"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a></p></details>
+    </div>`).join('');
+  $view.innerHTML = `<h1>⚡ Na żywo: CFD na otwarcie Nasdaqa</h1>
+    <p class="small">${STATE[c.session] || ''}${t ? ` · ${t.complete ? 'ostatnia pełna sesja' : 'dzisiejsza sesja'} ${dmyy(t.date)}, dane do ${lastBar.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : ''}
+      <span class="muted">· odświeżane co ~15 min</span></p>
+    <div id="kchart" class="chartbox pzchart"></div>
+    <div class="legend small">${c.strategies.map(s => `<span><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</span>`).join('')}</div>
+    <div class="cfdgrid">${cards}</div>
+    <div class="card small" style="margin-top:12px">
+      <p><b>Jak liczymy:</b> US100 (Nasdaq 100), świece 5-min. Każda strategia ma wirtualne ${num(c.costs.capital, 0)} zł, ryzyko ${num(c.costs.risk_pct, 0)}% na zagranie, dźwignia najwyżej 1:${num(c.costs.leverage, 0)} jak w XTB.
+      Koszty przy każdym wejściu i wyjściu: połowa spreadu ${num(c.costs.spread_pts, 1)} pkt + poślizg ${num(c.costs.slip_pts, 1)} pkt, w pierwszych 15 minutach podwójnie. Bez swapów – wszystko zamykane w trakcie sesji.</p>
+      <p><b>R</b> = wynik w jednostkach ryzyka: −1 R to strata równa stopowi, +2 R to zysk dwa razy większy. <b>Losowy kierunek</b> = ten sam stop i cel, ale kierunek na ślepo – strategia ma sens tylko wtedy, gdy jest wyraźnie lepsza.</p>
+      <p class="muted">Na CFD w XTB traci 78% rachunków detalicznych. Research: <a href="https://claude.ai/artifact/R4LPr12JXHC9LULFvjTa3Y" target="_blank" rel="noopener">Strategie CFD na otwarcie rynku</a>.</p>
+    </div>`;
+  if (t && t.bars.length) await mountCfdChart(c);
+}
+
+async function mountCfdChart(c) {
+  const t = c.today;
+  disposeChart();
+  chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
+  window.appChart = chart;
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } } });
+  const kb = t.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 }));
+  chart.setSymbol({ ticker: 'US100', pricePrecision: 1 });
+  chart.setPeriod({ type: 'minute', span: 5 });
+  await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); } }));
+  // zakresy otwarcia
+  const rng = (n, label) => {
+    if (kb.length < n) return;
+    const hi = Math.max(...kb.slice(0, n).map(b => b.high)), lo = Math.min(...kb.slice(0, n).map(b => b.low));
+    const a = kb[0].timestamp, z = kb[Math.min(kb.length - 1, n + 11)].timestamp;
+    for (const v of [hi, lo]) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: '#5c6b7a', style: 'dashed' } }, points: [{ timestamp: a, value: v }, { timestamp: z, value: v }] });
+  };
+  rng(1); rng(6);
+  if (t.prev_close) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: t.prev_close }] });
+  const short = Object.fromEntries(c.strategies.map(s => [s.id, s.short]));
+  for (const tr of t.trades) {
+    const col = CFD_COLOR[tr.strategy];
+    const st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
+    chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `${short[tr.strategy]} ${tr.dir > 0 ? '⬆' : '⬇'}`, styles: st,
+      points: [{ timestamp: tr.entry_t, value: tr.entry }] });
+    if (tr.exit_t) {
+      chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: col, size: 2 } }, points: [{ timestamp: tr.entry_t, value: tr.entry }, { timestamp: tr.exit_t, value: tr.exit }] });
+      chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `${tr.r >= 0 ? '+' : ''}${num(tr.r, 1)} R`, styles: st, points: [{ timestamp: tr.exit_t, value: tr.exit }] });
+    }
+  }
+  const w = document.getElementById('kchart').clientWidth - 70;
+  chart.setBarSpace(Math.max(4, Math.min(18, w / (kb.length + 6))));
+  chart.scrollToRealTime();
+  window.addEventListener('resize', onResize);
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history', zadania: 'zadania', analiza: 'analiza' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history', zadania: 'zadania', analiza: 'analiza', cfd: 'cfd' }[page])));
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
@@ -781,6 +873,7 @@ async function route() {
     else if (page === 'history') await viewHistory(a, b);
     else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
     else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
+    else if (page === 'cfd') await viewCfd();
     else await viewHome();
   } catch (e) {
     console.error(e);

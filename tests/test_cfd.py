@@ -1,0 +1,64 @@
+"""Laboratorium CFD: symulacja świeca po świecy, bez zaglądania w przyszłość, koszty liczone."""
+import numpy as np
+import pandas as pd
+
+from bot import cfd as C
+
+
+def _bars(days=25, seed=5, start="2026-10-01"):
+    rng = np.random.default_rng(seed)
+    frames, px = [], 20000.0
+    for d in pd.bdate_range(start, periods=days):
+        t = pd.date_range(d + pd.Timedelta(hours=9, minutes=30), periods=78, freq="5min", tz=C.TZ)
+        px *= 1 + rng.normal(0, 0.004)            # luka nocna
+        ret = rng.normal(0, 0.0012, 78)
+        close = px * np.exp(np.cumsum(ret))
+        open_ = np.r_[px, close[:-1]]
+        hi = np.maximum(open_, close) * (1 + rng.uniform(0, 0.0008, 78))
+        lo = np.minimum(open_, close) * (1 - rng.uniform(0, 0.0008, 78))
+        frames.append(pd.DataFrame({"Open": open_, "High": hi, "Low": lo, "Close": close}, index=t.tz_convert("UTC")))
+        px = close[-1]
+    return pd.concat(frames)
+
+
+def test_history_runs_and_costs():
+    rows, today = C.run_history(_bars())
+    assert rows and today["complete"]
+    strategies = {r["strategy"] for r in rows}
+    assert {"orb5", "orb30", "mom"} <= strategies
+    for r in rows:
+        gross = r["dir"] * (r["exit"] - r["entry"])
+        assert (r["pnl"] > 0) <= (gross > 0)        # koszty: zysk netto tylko przy zysku brutto
+
+
+def test_no_lookahead_intraday():
+    df = _bars(days=22)
+    days = C.split_days(df)
+    full_rows, _ = C.run_history(df)
+    last_date = f"{days[-1][0]:%Y-%m-%d}"
+    full_last = [r for r in full_rows if r["date"] == last_date]
+    for k in (20, 40, 60):
+        cut = pd.concat([d for _, d in days[:-1]] + [days[-1][1].iloc[:k]])
+        rows, today = C.run_history(cut)
+        assert not today["complete"]
+        cut_t = days[-1][1].index[k - 1]
+        part = [r for r in rows if r["date"] == last_date]
+        # każde zagranie zamknięte przed ucięciem jest identyczne jak na pełnych danych
+        for r in part:
+            same = [f for f in full_last if f["strategy"] == r["strategy"] and f["entry_time"] == r["entry_time"]]
+            assert same and same[0]["exit"] == r["exit"] and same[0]["r"] == r["r"], (k, r)
+
+
+def test_ledger_only_complete_sessions(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "ARCHIVE", tmp_path / "a.csv")
+    monkeypatch.setattr(C, "LEDGER", tmp_path / "l.csv")
+    df = _bars(days=20)
+    C.archive_and_ledger(fresh=df)
+    led = pd.read_csv(tmp_path / "l.csv")
+    assert led["date"].nunique() == 1                       # start: tylko ostatnia pełna sesja
+    more = _bars(days=22)
+    C.archive_and_ledger(fresh=more)
+    led2 = pd.read_csv(tmp_path / "l.csv")
+    assert led2["date"].nunique() == 3 and led2.iloc[: len(led)].reset_index(drop=True).equals(led)
+    out = C.export(fresh=more.iloc[:0], now=pd.Timestamp("2026-11-02 15:00", tz="UTC"))
+    assert out["live_start"] == led["date"].min() and len(out["strategies"]) == len(C.STRATEGIES)
