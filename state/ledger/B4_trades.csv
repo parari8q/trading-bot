@@ -1,0 +1,2 @@
+symbol,market,entry_date,entry_price,exit_date,exit_price,shares,pnl_pln,r_multiple,days,reason
+PCO.WA,GPW,2026-12-10,55.58325000000001,2026-12-15,50.96833248404322,4.0,-18.765480058731384,-1.016566384656219,3,stop

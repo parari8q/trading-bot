@@ -70,3 +70,5 @@ date,symbol,strategy,need,p_signal,p_win
 2026-12-11,OPL.WA,B_breakout,0.02136,0.1535,0.58
 2026-12-11,ALE.WA,B_breakout,0.04258,0.0886,0.58
 2026-12-14,ALE.WA,B_breakout,0.01736,0.1567,0.58
+2026-12-15,ALE.WA,B_breakout,0.00633,0.2205,0.5686
+2026-12-15,CDR.WA,B_breakout,0.00662,0.213,0.5686
