@@ -50,7 +50,7 @@ async function go(hash, name, selector) {
   check(name);
 }
 
-await go("#/", "Pulpit", "table");
+await go("#/", "Dziś", ".today .tcard");
 ok(!(await page.textContent("#fresh")).includes("Brak danych"), "Pasek świeżości: brak danych");
 await go("#/chart", "Lista spółek", "#rows tr");
 { // sortowanie po kolumnie „Dzień” (klik w nagłówek, drugi klik odwraca)
@@ -96,6 +96,14 @@ const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.get
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
 await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
+await go("#/variants/cfd", "Strategie CFD", ".cfdcard");
+await go("#/nauka", "Nauka", ".step");
+for (const id of ["kto", "r", "ev", "cfd", "los", "przypadek", "proces"]) {
+  await go(`#/lekcje/${id}`, `Lekcja ${id}`, ".quiz button");
+  await page.click(".quiz button");
+  ok(await page.$eval("#qwhy", (e) => !e.hidden && e.textContent.length > 10), `Lekcja ${id}: brak wyjaśnienia po odpowiedzi`);
+  ok(await page.$eval("#qnext", (e) => !e.hidden), `Lekcja ${id}: brak przycisku dalej`);
+}
 await go("#/analiza", "Analiza", ".ancard");
 for (const c of (await (await fetch(`${URL0}data/analysis/index.json`)).json()).concepts) {
   await go(`#/analiza/${c.id}`, `Analiza ${c.id}`, ".anitem");
@@ -125,7 +133,20 @@ for (const id of pzIds) {
   await m.route(/^https:\/\/(?!localhost)/, (r) => r.fulfill({ status: 204, body: "" }));
   const mp = await m.newPage();
   mp.on("pageerror", (e) => errs.push(e.message));
-  await mp.goto(URL0 + "#/"); await mp.waitForSelector("table");
+  await mp.goto(URL0 + "#/"); await mp.waitForSelector(".today .tcard");
+  {
+    const navOk = await mp.evaluate(() => { const n = document.querySelector("nav"), r = n.getBoundingClientRect(), as = [...n.querySelectorAll("a")];
+      return getComputedStyle(n).position === "fixed" && Math.abs(r.bottom - innerHeight) < 2 && as.every((a) => { const b = a.getBoundingClientRect(); return b.width >= 44 && b.height >= 44 && b.right <= innerWidth + 1; }); });
+    ok(navOk, "Telefon: dolny pasek zakładek nie mieści się albo przyciski są mniejsze niż 44 px");
+    const bugOver = await mp.evaluate(() => { const b = document.querySelector(".poebug"), n = document.querySelector("nav"); if (!b) return false; return b.getBoundingClientRect().bottom > n.getBoundingClientRect().top; });
+    ok(!bugOver, "Telefon: przycisk zgłoszeń zasłania pasek zakładek");
+    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/nauka", "#/lekcje/r", "#/analiza", "#/zadania", "#/history"]) {
+      await mp.goto(URL0 + h); await mp.waitForTimeout(500);
+      const w = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);
+    }
+    await mp.goto(URL0 + "#/"); await mp.waitForSelector(".today .tcard");
+  }
   const sx = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(sx <= 2, `Telefon: pulpit szerszy niż ekran o ${sx}px`);
   const sym = syms.find(Boolean);

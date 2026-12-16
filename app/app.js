@@ -73,6 +73,33 @@ async function renderFresh() {
   } catch (e) { $fresh.innerHTML = '<span class="warn">Brak danych – eksport jeszcze nie działał.</span>'; }
 }
 
+
+// pasek „Dziś”: najważniejsze w jednym miejscu (CFD, instytucje, akcje, nauka)
+async function todayStrip(nSig, live) {
+  const c = await load('cfd.json').catch(() => null);
+  const idx = await load('puzzles/index.json').catch(() => null);
+  const tiles = [];
+  if (c) {
+    const t = c.today, ST = { 'trwa': '🟢 trwa', 'przed otwarciem': '⏳ start 15:30', 'zamknięta': '⚪ zamknięta' };
+    const trs = (t?.trades || []);
+    const sumR = trs.reduce((s, x) => s + (x.open ? (x.notes?.unreal_r || 0) : (x.r || 0)), 0);
+    tiles.push(`<a class="tcard" href="#/cfd"><div class="k">⚡ Nasdaq na żywo</div><div class="v">${ST[c.session] || ''}</div>
+      <div class="s">${t ? `${t.complete ? 'ost. sesja' : 'dziś'} ${dmy(t.date)}: ${trs.length ? `${trs.length} zagr. · ${rr(sumR)}` : 'bez zagrań'}` : 'brak danych'}</div></a>`);
+    const f = c.flows;
+    if (f) {
+      const now = Object.entries(f.calendar.today || {}).filter(([, v]) => v).map(([k]) => FLOW[k][0]);
+      const up = (f.calendar.upcoming || [])[0];
+      tiles.push(`<a class="tcard" href="#/cfd/flows"><div class="k">🏦 Instytucje</div><div class="v">${now.length ? esc(now[0]) : up ? `${dmy(up.date)}: ${esc(FLOW[up.kind][0])}` : 'zwykły dzień'}</div>
+        <div class="s">${now.length ? 'dziś wymuszone przepływy' : up && up.kind === 'triple' ? 'historycznie słabszy dzień' : 'najbliższy dzień przepływów'}</div></a>`);
+    }
+  }
+  tiles.push(`<a class="tcard" href="#/" onclick="document.getElementById('sig')?.scrollIntoView({behavior:'smooth'});return false"><div class="k">📊 Akcje A/B/C</div><div class="v">${nSig ? `${nSig} sygn. mistrzów` : 'bez sygnałów'}</div><div class="s">GPW i USA, na następną sesję</div></a>`);
+  const sc = idx ? pzScore(idx) : null, ld = LESSONS.filter(l => lsDone()[l.id]).length;
+  tiles.push(`<a class="tcard" href="#/nauka"><div class="k">🎓 Nauka</div><div class="v">${ld < LESSONS.length ? `Lekcja ${ld + 1} z ${LESSONS.length}` : sc ? `Zadania ${sc.n}/${sc.total}` : 'Zadania'}</div>
+    <div class="s">${ld < LESSONS.length ? esc(LESSONS[ld].title) : 'trening: long czy short?'}</div></a>`);
+  return `<div class="today">${tiles.join('')}</div>`;
+}
+
 // --- Pulpit ----------------------------------------------------------------------------------
 async function viewHome() {
   const [signals, variants] = await Promise.all([load('signals.json'), load('variants.json')]);
@@ -105,11 +132,6 @@ async function viewHome() {
       <td>${esc(p.name)}</td><td class="hide-sm">${p.variants.join(', ')}</td><td class="hide-sm">${dmy(p.entry_date)}</td>
       <td class="num">${num(p.entry_price)} ${cur(p.market)}</td><td class="num">${num(p.last_close)}</td>
       <td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td></tr>`).join('');
-  const ranked = [...active].sort((a, b) => (b.final_equity ?? 0) - (a.final_equity ?? 0));
-  const varRows = ranked.map(v => `<tr class="click" onclick="location.hash='#/variant/${v.id}'">
-      <td><b>${v.id}</b> <span class="show-sm">${v.role === 'champion' ? '👑' : v.role === 'challenger' ? '🥊' : ''}${v.experimental ? '🧪' : ''}</span></td><td class="hide-sm">${badge(v)}</td><td class="hide-sm">${esc(v.strategy_name)}</td>
-      <td class="num">${num(v.final_equity, 0)} zł</td><td class="num">${pct((v.final_equity / 1000 - 1) * 100)}</td>
-      <td class="num hide-sm">${v.trades.length}</td><td>${spark(v.equity, isSmall() ? 70 : 120)}</td></tr>`).join('');
   const STATUS = { below: '🔴 kurs zszedł do SL', near: '🟠 blisko SL (<2%)', ok: '🟢 ok' };
   const anyOpen = live && Object.values(live.markets).some(m => m.open);
   const liveHtml = !live ? '' : `
@@ -121,14 +143,12 @@ async function viewHome() {
       : `<p class="muted small">${anyOpen ? 'Na razie żadna strategia nie daje wstępnego sygnału.' : 'Brak wstępnych sygnałów.'}</p>`}
     ${live.positions.length ? `<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pozycja na niby</th><th>Wersja</th><th class="num">Teraz</th><th class="num">Od wejścia</th><th class="num">SL</th><th>Stan</th></tr></thead><tbody>
       ${live.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}</td><td>${p.variant}</td><td class="num">${num(p.price)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td><td>${STATUS[p.status]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
-  $view.innerHTML = liveHtml + `
-    <h2>Sygnały na następną sesję</h2>
+  $view.innerHTML = (await todayStrip(main.length, live)) + liveHtml + `
+    <h2 id="sig">Akcje: sygnały na następną sesję</h2>
     ${main.length ? `<div class="grid">${main.map(card).join('')}</div>` : '<p class="muted">Mistrzowie nie mają dziś sygnałów.</p>'}
     ${other.length ? `<details class="sect" ${isSmall() ? '' : 'open'}><summary><h2>Sygnały pretendentów i eksperymentów (${other.length}) <span class="muted small">tylko na niby</span></h2></summary><div class="grid">${other.map(card).join('')}</div></details>` : ''}
     <h2>Otwarte pozycje na niby</h2>
-    ${posRows ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th class="hide-sm">Wersje</th><th class="hide-sm">Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>${posRows}</tbody></table></div>` : '<p class="muted">Brak otwartych pozycji.</p>'}
-    <h2>Ranking wersji <span class="muted small">(start 1000 zł)</span></h2>
-    <div class="tablewrap"><table><thead><tr><th>Wersja</th><th class="hide-sm">Rola</th><th class="hide-sm">Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zamknięte tr.</th><th>Przebieg</th></tr></thead><tbody>${varRows}</tbody></table></div>`;
+    ${posRows ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th class="hide-sm">Wersje</th><th class="hide-sm">Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>${posRows}</tbody></table></div>` : '<p class="muted">Brak otwartych pozycji.</p>'}`;
 }
 
 // --- Wykresy ---------------------------------------------------------------------------------
@@ -465,12 +485,30 @@ function variantDiff(v) {
   return `Różnica względem mistrza: ${esc(words)}.` + (keys.length ? ' ' + keys.map(k => esc(VARIANT_NOTE[k])).join(' ') : '');
 }
 
-async function viewVariants() {
+function shortDiff(v) {
+  if (!v.changes || v.changes === '-') return v.origin || 'wersja podstawowa';
+  return v.changes.replace(/[a-z_0-9]+(?=:)/g, k => CHANGE_WORDS[k] || k)
+    .replace(/\bTrue\b/g, 'tak').replace(/\bFalse\b/g, 'nie').replace(/\boff\b/g, 'wyłączony')
+    .replace(/stress_only/g, 'tylko nerwowy rynek').replace(/calm_only/g, 'tylko spokojny rynek');
+}
+const SEG = cur => `<div class="seg"><a href="#/variants" class="${cur === 'akcje' ? 'on' : ''}">📊 Akcje A/B/C</a><a href="#/variants/cfd" class="${cur === 'cfd' ? 'on' : ''}">⚡ CFD Nasdaq</a></div>`;
+
+async function viewVariants(sub) {
+  if (sub === 'cfd') return viewCfdStrategies();
   const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json')]);
+  const ranked = [...variants.filter(v => v.role !== 'retired')].sort((a, b) => (b.final_equity ?? 0) - (a.final_equity ?? 0));
+  const varRows = ranked.map(v => `<tr class="click" onclick="location.hash='#/variant/${v.id}'">
+      <td><b>${v.id}</b> <span class="show-sm">${v.role === 'champion' ? '👑' : v.role === 'challenger' ? '🥊' : ''}${v.experimental ? '🧪' : ''}</span></td><td class="hide-sm">${badge(v)}</td><td class="hide-sm">${esc(v.strategy_name)}</td>
+      <td class="num">${num(v.final_equity, 0)} zł</td><td class="num">${pct((v.final_equity / 1000 - 1) * 100)}</td>
+      <td class="num hide-sm">${v.trades.length}</td><td>${spark(v.equity, isSmall() ? 70 : 120)}</td></tr>`).join('');
   const groups = {};
   for (const v of variants) (groups[v.strategy] ||= []).push(v);
   const order = { champion: 0, challenger: 1, retired: 2 };
-  $view.innerHTML = Object.entries(groups).map(([st, vs]) => `
+  $view.innerHTML = SEG('akcje') + `
+    <p class="small muted">Trzy strategie na akcjach (GPW i USA), każda wersja ma wirtualne 1000 zł. Nowa wersja (🥊 pretendent) zostaje mistrzem (👑) dopiero, gdy wygra na transakcjach na niby.</p>
+    <h2>Ranking wersji <span class="muted small">(start 1000 zł)</span></h2>
+    <div class="tablewrap"><table><thead><tr><th>Wersja</th><th class="hide-sm">Rola</th><th class="hide-sm">Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zamknięte tr.</th><th>Przebieg</th></tr></thead><tbody>${varRows}</tbody></table></div>` +
+    Object.entries(groups).map(([st, vs]) => `
     <h2><span class="dot" style="background:${STRAT_COLOR[st]}"></span>${esc(meta.strategies[st]?.name || st)}</h2>
     <details class="card how"><summary><b>Na czym polega?</b> <span class="muted small">${esc(meta.strategies[st]?.description || '')}</span></summary>
       ${howList(meta.strategies[st])}</details>
@@ -478,8 +516,22 @@ async function viewVariants() {
       <a class="card ${v.experimental ? 'exp' : ''}" href="#/variant/${v.id}" style="color:inherit">
         <div class="row spread"><h3>${v.id}</h3>${badge(v)}</div>
         <div class="row spread"><span>${num(v.final_equity, 0)} zł ${pct((v.final_equity / 1000 - 1) * 100)}</span>${spark(v.equity)}</div>
-        <p class="small muted">${esc(v.changes && v.changes !== '-' ? v.changes : v.origin || '')}</p></a>`).join('')}</div>`).join('') +
-    `<h2>Zasady ryzyka</h2><p class="small">Kapitał ${num(meta.risk.start_capital_pln, 0)} zł na wersję · ryzyko ${num(meta.risk.risk_per_trade * 100, 0)}% na transakcję · max ${meta.risk.max_positions} pozycje · pozycja max ${num(meta.risk.max_position_pct * 100, 0)}% kapitału.</p>`;
+        <p class="small muted">${esc(shortDiff(v))}</p></a>`).join('')}</div>`).join('') +
+    `<h2>Zasady ryzyka</h2><p class="small">Kapitał ${num(meta.risk.start_capital_pln, 0)} zł na wersję · ryzyko ${num(meta.risk.risk_per_trade * 100, 0)}% na transakcję · max ${meta.risk.max_positions} pozycje · pozycja max ${num(meta.risk.max_position_pct * 100, 0)}% kapitału.</p>
+    <p><a class="btn" href="#/history">📜 Dziennik zmian i raporty</a></p>`;
+}
+
+async function viewCfdStrategies() {
+  const c = await load('cfd.json');
+  $view.innerHTML = SEG('cfd') + `
+    <p class="small muted">Pięć strategii z badań nad otwarciem rynku, grane na niby na US100 (Nasdaq 100) po kosztach XTB. Każda ma ${num(c.costs.capital, 0)} zł i ryzyko ${num(c.costs.risk_pct, 0)}% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
+    <div class="cfdgrid">${c.strategies.map(s => `<div class="card cfdcard" style="border-left:4px solid ${CFD_COLOR[s.id]}">
+      <div class="row spread"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, c.costs.capital)}</div>
+      <p class="small">${esc(s.rule)}</p>
+      ${cfdStats(s.live, c.live_start ? `Na niby od ${dmyy(c.live_start)}` : 'Na niby')}
+      ${cfdStats(s.test, 'Test wstępny (ostatnie ~60 sesji)')}
+      <p class="src"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a></p></div>`).join('')}</div>
+    <p class="small muted" style="margin-top:12px">60 sesji to za mało, żeby ocenić strategię (lekcja <a href="#/lekcje/przypadek">Przypadek i przeuczenie</a>). Prawdziwy sprawdzian to wynik na niby po kilku miesiącach.</p>`;
 }
 
 async function viewVariant(id) {
@@ -811,7 +863,7 @@ function cfdFlows(f) {
   const tables = Object.values(f.markets).map(m => `<h3>${esc(m.name)} <span class="muted small">${dmyy(m.from)}–${dmyy(m.to)}</span></h3>
     <div class="tablewrap"><table><thead><tr><th>Dni</th><th class="num">Średnio</th><th class="num">Inne dni</th><th class="num">Wzrostowe</th><th class="num">Dni</th><th>Ocena</th></tr></thead>
     <tbody>${['tom', 'opex_day', 'opex_week', 'triple'].map(k => row(k, m[k])).join('')}</tbody></table></div>`).join('');
-  return `<div class="card" style="margin-top:12px">
+  return `<div class="card" id="flows" style="margin-top:12px">
     <h2 style="margin-top:0">🏦 Ślady instytucji</h2>
     <p class="small">Nie kopiujemy algorytmów dużych firm – służą do taniego wykonania ogromnych zleceń, a nie do zgadywania kierunku. Pokazujemy, <b>kiedy</b> instytucje muszą handlować, i sprawdzamy na danych, czy to przesuwa ceny.
       Na wykresie przerywana linia <b>VWAP</b> to średnia cena dnia ważona obrotem – według niej rozlicza się wiele dużych zleceń, a cena powyżej VWAP oznacza, że kupujący płacą więcej niż „przeciętny” uczestnik dnia.</p>
@@ -838,16 +890,16 @@ async function viewCfd() {
   $view.innerHTML = `<h1>⚡ Na żywo: CFD na otwarcie Nasdaqa</h1>
     <p class="small">${STATE[c.session] || ''}${t ? ` · ${t.complete ? 'ostatnia pełna sesja' : 'dzisiejsza sesja'} ${dmyy(t.date)}, dane do ${lastBar.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : ''}
       <span class="muted">· odświeżane co ~15 min</span></p>
-    <div id="kchart" class="chartbox pzchart"></div>
+    ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : '<div class="card muted">Wykres pojawi się, gdy będą dane z sesji (od 15:30 polskiego czasu, z opóźnieniem ok. 15 min).</div>'}
     <div class="legend small">${c.strategies.map(s => `<span><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</span>`).join('')}</div>
     <div class="cfdgrid">${cards}</div>
     ${cfdFlows(c.flows)}
-    <div class="card small" style="margin-top:12px">
-      <p><b>Jak liczymy:</b> US100 (Nasdaq 100), świece 5-min. Każda strategia ma wirtualne ${num(c.costs.capital, 0)} zł, ryzyko ${num(c.costs.risk_pct, 0)}% na zagranie, dźwignia najwyżej 1:${num(c.costs.leverage, 0)} jak w XTB.
+    <details class="card small" style="margin-top:12px"><summary><b>Jak liczymy i co znaczy R</b></summary>
+      <p> US100 (Nasdaq 100), świece 5-min. Każda strategia ma wirtualne ${num(c.costs.capital, 0)} zł, ryzyko ${num(c.costs.risk_pct, 0)}% na zagranie, dźwignia najwyżej 1:${num(c.costs.leverage, 0)} jak w XTB.
       Koszty przy każdym wejściu i wyjściu: połowa spreadu ${num(c.costs.spread_pts, 1)} pkt + poślizg ${num(c.costs.slip_pts, 1)} pkt, w pierwszych 15 minutach podwójnie. Bez swapów – wszystko zamykane w trakcie sesji.</p>
       <p><b>R</b> = wynik w jednostkach ryzyka: −1 R to strata równa stopowi, +2 R to zysk dwa razy większy. <b>Losowy kierunek</b> = ten sam stop i cel, ale kierunek na ślepo – strategia ma sens tylko wtedy, gdy jest wyraźnie lepsza.</p>
-      <p class="muted">Na CFD w XTB traci 78% rachunków detalicznych. Research: <a href="https://claude.ai/artifact/R4LPr12JXHC9LULFvjTa3Y" target="_blank" rel="noopener">Strategie CFD na otwarcie rynku</a>.</p>
-    </div>`;
+      <p class="muted">Na CFD w XTB traci 78% rachunków detalicznych. Research: <a href="https://claude.ai/artifact/R4LPr12JXHC9LULFvjTa3Y" target="_blank" rel="noopener">Strategie CFD na otwarcie rynku</a> · lekcja <a href="#/lekcje/cfd">CFD: dźwignia, spread i swap</a>.</p>
+    </details>`;
   if (t && t.bars.length) await mountCfdChart(c);
 }
 
@@ -902,19 +954,121 @@ async function mountCfdChart(c) {
   window.addEventListener('resize', onResize);
 }
 
+
+// --- Nauka: ścieżka (lekcje → pojęcia → zadania → na żywo) ----------------------------------
+// Lekcje oparte na badaniach: krótko, z pytaniem sprawdzającym (uczenie przez przypominanie, Roediger i Karpicke 2006).
+const LESSONS = [
+  { id: 'kto', title: 'Ilu traderów naprawdę zarabia', body: `
+    <p>Zanim strategie: liczby. W największym badaniu day traderów (Tajwan, 15 lat danych) <b>ponad 75% rezygnuje w ciągu dwóch lat</b>, a regularnie zarabia około <b>5%</b> doświadczonych. W Brazylii z osób, które grały ponad 300 dni, <b>97% straciło</b>.
+    Na CFD w XTB traci <b>78% rachunków detalicznych</b> (to informacja, którą broker musi podawać).</p>
+    <p>Nie znaczy to, że się nie da. Znaczy, że domyślny wynik jest ujemny, a przewagę trzeba <b>udowodnić liczbami</b>, zanim w grę wejdą prawdziwe pieniądze. Po to jest ta apka: wszystko na niby, z uczciwym liczeniem kosztów.</p>`,
+    src: 'Barber, Lee, Liu, Odean, Yi (2020), Review of Asset Pricing Studies · Chague, De-Losso, Giovannetti (2019) · XTB, informacja o ryzyku CFD',
+    q: 'Jaki odsetek rachunków detalicznych traci na CFD w XTB?', a: ['Około 28%', 'Około 52%', 'Około 78%'], ok: 2,
+    why: 'Około 78%. Dlatego w „Na żywo” każda strategia ma porównanie z losowym kierunkiem i liczone koszty.' },
+  { id: 'r', title: 'Ryzyko na zagranie i jednostka R', body: `
+    <p>Zawodowcy nie pytają „ile zarobię”, tylko „ile mogę stracić, jeśli się mylę”. Tę kwotę nazywa się <b>1 R</b>. W naszych symulacjach to <b>1% kapitału</b>: przy 1000 zł jedno zagranie może kosztować najwyżej 10 zł.</p>
+    <p>Wielkość pozycji wynika ze stopu: <b>liczba sztuk = ryzyko ÷ odległość do stopu</b>. Stop 5 zł od ceny wejścia → 10 zł ÷ 5 zł = 2 akcje. Szerszy stop = mniejsza pozycja.</p>
+    <p>Wynik mierzymy w R: −1 R to strata równa stopowi, +2 R to zysk dwa razy większy. Dzięki temu da się porównać zagrania na akcjach i na CFD.</p>`,
+    src: 'Van Tharp, „Trade Your Way to Financial Freedom” · zasady ryzyka bota (1% na transakcję)',
+    q: 'Masz 1000 zł, ryzykujesz 1%, stop jest 5 zł poniżej ceny wejścia. Ile akcji kupujesz?', a: ['2 akcje', '10 akcji', '20 akcji'], ok: 0,
+    why: '1% z 1000 zł to 10 zł. 10 zł ÷ 5 zł ryzyka na akcję = 2 akcje.' },
+  { id: 'ev', title: 'Trafność to nie wszystko: wartość oczekiwana', body: `
+    <p>Strategia może trafiać rzadko i zarabiać, albo trafiać często i tracić. Liczy się <b>średni wynik na zagranie</b>:</p>
+    <p class="why">średnio R = trafność × średni zysk − (1 − trafność) × średnia strata</p>
+    <p>Przykład: trafiasz 40%, zysk to 2 R, strata 1 R → 0,4 × 2 − 0,6 × 1 = <b>+0,2 R</b> na zagranie. Trafiasz 60%, ale zysk to tylko 0,5 R → 0,6 × 0,5 − 0,4 × 1 = <b>−0,1 R</b>.</p>
+    <p>Dlatego w apce przy strategiach widzisz „średnio … R”, a nie tylko procent trafień.</p>`,
+    src: 'Van Tharp (expectancy) · Kaminski i Lo (2014) o stopach',
+    q: 'Trafiasz 60% zagrań, zysk to 0,5 R, strata 1 R. Czy to się opłaca?', a: ['Tak, bo trafiasz częściej niż nie', 'Nie, średnio −0,1 R na zagranie', 'Wychodzi na zero'], ok: 1,
+    why: '0,6 × 0,5 − 0,4 × 1 = −0,1 R. Wysoka trafność nie pomoże, jeśli zyski są małe.' },
+  { id: 'cfd', title: 'CFD: dźwignia, spread i swap', body: `
+    <p><b>CFD</b> to umowa na różnicę ceny – nie kupujesz akcji ani indeksu, tylko zakład z brokerem. Pozwala grać na spadki (short) i używać <b>dźwigni</b>: w XTB na indeksach do 1:20, czyli depozyt 5% wartości pozycji.</p>
+    <p>Przy 1:20 ruch o <b>5% przeciw tobie zjada cały depozyt</b>. Dlatego w symulacji o wielkości pozycji decyduje stop (1 R), a nie maksymalna dźwignia.</p>
+    <p>Koszty: <b>spread</b> (różnica kupno/sprzedaż, na US100 ok. 1 pkt) płacisz przy każdym zagraniu, w pierwszych minutach po otwarciu jest szerszy. <b>Swap</b> to opłata za trzymanie pozycji przez noc – strategie w „Na żywo” zamykają wszystko w trakcie sesji, więc go nie płacą.</p>`,
+    src: 'XTB, tabela warunków CFD · ESMA (2018), limity dźwigni dla klientów detalicznych · research w zakładce Na żywo',
+    q: 'Grasz z dźwignią 1:20. Jaki ruch ceny przeciw tobie zabiera cały depozyt?', a: ['1%', '5%', '20%'], ok: 1,
+    why: 'Depozyt to 1/20 = 5% wartości pozycji, więc ruch o 5% go zjada.' },
+  { id: 'los', title: 'Zawsze porównuj z losowym', body: `
+    <p>Akcje rosną w nieco ponad połowie dni. Sygnał „kupuj” trafiony w 55% przypadków może więc <b>nic nie umieć</b> – tyle dałby rzut monetą zawsze na „long”.</p>
+    <p>Dlatego w apce przy pojęciach z wykresów jest kolumna <b>losowo</b>, a przy strategiach CFD <b>losowy kierunek</b> (ten sam stop i cel, kierunek na ślepo). Strategia ma sens dopiero wtedy, gdy jest wyraźnie lepsza od losowej.</p>
+    <p>Nasze dane: większość klasycznych wskaźników (RSI, MACD, przecięcia średnich) trafia kierunek w 48–51% – jak losowo.</p>`,
+    src: 'Park i Irwin (2007), przegląd badań analizy technicznej · zakładka Pojęcia z wykresów',
+    q: 'Sygnał long trafia w 55%, a zwykły dzień jest wzrostowy w 56%. Co z tego wynika?', a: ['Sygnał działa', 'Sygnał nie daje przewagi', 'Trzeba grać short'], ok: 1,
+    why: 'Losowy dzień rośnie częściej niż ten sygnał, więc sygnał nie daje przewagi.' },
+  { id: 'przypadek', title: 'Przypadek i przeuczenie', body: `
+    <p>Jeśli sprawdzisz 20 pomysłów, jeden prawie na pewno wyjdzie „dobrze” przez przypadek. To <b>data snooping</b>. Miarą jest statystyka <b>t</b>: im wyższa, tym mniejsza szansa na przypadek; przy wielu testach badacze żądają t powyżej 3.</p>
+    <p>60 sesji to mało. Dlatego nowe wersje strategii wchodzą jako <b>pretendenci</b> i muszą wygrać z mistrzem na transakcjach na niby, a nie tylko na historii.</p>`,
+    src: 'Harvey, Liu i Zhu (2016), Review of Financial Studies · Bailey i in. (2014), przeuczenie backtestów',
+    q: 'Sprawdzasz 20 wariantów strategii, jeden ma t = 2,1. Co robisz?', a: ['Od razu go używam', 'Traktuję jako kandydata i sprawdzam na nowych danych', 'Odrzucam wszystkie 20'], ok: 1,
+    why: 'Przy 20 próbach jeden taki wynik łatwo trafia się przypadkiem. Sprawdzian na nowych danych (na niby) to rozstrzyga.' },
+  { id: 'proces', title: 'Oceniaj decyzje, nie wynik', body: `
+    <p>Intuicja uczy się tam, gdzie świat jest regularny, a informacja zwrotna szybka (szachy, gaszenie pożarów). Rynek jest mało regularny, więc „wyczucie” łatwo myli szczęście z umiejętnością.</p>
+    <p>Co pomaga: <b>reguły spisane z góry</b> (wejście, stop, cel), <b>dziennik</b> zagrań i <b>przegląd</b> po serii, a nie po jednym zagraniu. Dobra decyzja może skończyć się stratą i odwrotnie – liczy się wynik po wielu zagraniach.</p>
+    <p>W apce: <b>Zadania</b> dają szybką informację zwrotną na prawdziwych wykresach, <b>Na żywo</b> pokazuje reguły w działaniu, a <b>Strategie</b> – wynik po wielu zagraniach.</p>`,
+    src: 'Kahneman i Klein (2009), American Psychologist · Annie Duke, „Thinking in Bets”',
+    q: 'Zagranie było zgodne z regułami, ale stop zadziałał (−1 R). Jak je ocenić?', a: ['Zła decyzja, bo strata', 'Dobra decyzja – strata mieści się w planie', 'Trzeba było przesunąć stop'], ok: 1,
+    why: 'Strata w granicach planu to koszt prowadzenia strategii. Przesuwanie stopu to najczęstszy sposób na dużą stratę.' },
+];
+const LS_KEY = 'lekcje-done';
+const lsDone = () => JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+
+async function viewNauka() {
+  const done = lsDone();
+  const nDone = LESSONS.filter(l => done[l.id]).length;
+  const idx = await load('puzzles/index.json').catch(() => null);
+  const an = await load('analysis/index.json').catch(() => null);
+  const sc = idx ? pzScore(idx) : { n: 0, total: 0, ok: 0 };
+  const next = LESSONS.find(l => !done[l.id]) || LESSONS[0];
+  const bar = (a, b) => `<div class="bar"><i style="width:${b ? Math.round(a / b * 100) : 0}%"></i></div>`;
+  $view.innerHTML = `<h1>🎓 Nauka</h1>
+    <p class="small muted">Ścieżka w czterech krokach. Kolejność ma znaczenie: najpierw zasady, potem pojęcia, potem trening oka, na końcu obserwacja na żywo.</p>
+    <div class="steps">
+      <a class="step ${nDone === LESSONS.length ? 'done' : ''}" href="#/lekcje/${next.id}"><span class="n">${nDone === LESSONS.length ? '✓' : 1}</span>
+        <span style="flex:1"><b>Podstawy w ${LESSONS.length} krótkich lekcjach</b><span class="small muted">Ryzyko, R, wartość oczekiwana, CFD, porównanie z losowym. Każda kończy się jednym pytaniem. Ukończone: ${nDone}/${LESSONS.length}</span>${bar(nDone, LESSONS.length)}</span></a>
+      <a class="step" href="#/analiza"><span class="n">2</span>
+        <span style="flex:1"><b>Pojęcia z wykresów</b><span class="small muted">Luki, EMA 200, RSI, MACD, formacje: gdzie wystąpiły dziś i jak często naprawdę działały${an ? ` (${an.concepts.length} pojęć)` : ''}.</span></span></a>
+      <a class="step" href="#/zadania"><span class="n">3</span>
+        <span style="flex:1"><b>Trening: long czy short?</b><span class="small muted">Prawdziwe wykresy do dnia decyzji, odpowiedź i wyjaśnienie. Rozwiązane: ${sc.n}/${sc.total}${sc.n ? ` · trafne ${Math.round(sc.ok / sc.n * 100)}%` : ''}</span>${bar(sc.n, sc.total)}</span></a>
+      <a class="step" href="#/cfd"><span class="n">4</span>
+        <span style="flex:1"><b>Obserwuj na żywo</b><span class="small muted">Pięć strategii CFD na otwarciu Nasdaqa (15:30–16:30 i dalej) – zagrania na wykresie, koszty XTB, wynik po każdej sesji.</span></span></a>
+    </div>
+    <h2>Lekcje</h2>
+    <div class="steps">${LESSONS.map((l, i) => `<a class="step ${done[l.id] ? 'done' : ''}" href="#/lekcje/${l.id}"><span class="n">${done[l.id] ? '✓' : i + 1}</span><span><b>${esc(l.title)}</b></span></a>`).join('')}</div>`;
+}
+
+function viewLesson(id) {
+  const i = Math.max(0, LESSONS.findIndex(l => l.id === id));
+  const l = LESSONS[i], nxt = LESSONS[i + 1];
+  $view.innerHTML = `<div class="row spread"><span class="muted small">Lekcja ${i + 1} z ${LESSONS.length}</span><a class="btn" href="#/nauka">← Nauka</a></div>
+    <div class="card lesson" style="margin-top:10px"><h1>${esc(l.title)}</h1>${l.body}<p class="src">Źródła: ${esc(l.src)}</p></div>
+    <div class="card" style="margin-top:12px"><b>Sprawdź się:</b> ${esc(l.q)}
+      <div class="quiz">${l.a.map((a, k) => `<button data-k="${k}">${esc(a)}</button>`).join('')}</div>
+      <p id="qwhy" class="why" hidden></p>
+      <div class="row" style="margin-top:10px">${nxt ? `<a class="btn primary" id="qnext" href="#/lekcje/${nxt.id}" hidden>Następna lekcja →</a>` : `<a class="btn primary" id="qnext" href="#/analiza" hidden>Dalej: pojęcia z wykresów →</a>`}</div></div>`;
+  $view.querySelectorAll('.quiz button').forEach(b => b.onclick = () => {
+    const k = +b.dataset.k, good = k === l.ok;
+    $view.querySelectorAll('.quiz button').forEach(x => { x.disabled = true; if (+x.dataset.k === l.ok) x.classList.add('good'); });
+    if (!good) b.classList.add('bad');
+    const w = document.getElementById('qwhy'); w.hidden = false; w.innerHTML = `${good ? '✅ Dobrze.' : '❌ Nie tym razem.'} ${esc(l.why)}`;
+    document.getElementById('qnext').hidden = false;
+    const d = lsDone(); d[l.id] = good ? 1 : (d[l.id] || 0); localStorage.setItem(LS_KEY, JSON.stringify(d));
+  });
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'history', zadania: 'zadania', analiza: 'analiza', cfd: 'cfd' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', lekcje: 'nauka', cfd: 'cfd' }[page])));
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
-    else if (page === 'variants') await viewVariants();
+    else if (page === 'variants') await viewVariants(a);
+    else if (page === 'nauka') await viewNauka();
+    else if (page === 'lekcje') viewLesson(a);
     else if (page === 'variant') await viewVariant(a);
     else if (page === 'history') await viewHistory(a, b);
     else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
     else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
-    else if (page === 'cfd') await viewCfd();
+    else if (page === 'cfd') { await viewCfd(); if (a === 'flows') document.getElementById('flows')?.scrollIntoView(); }
     else await viewHome();
   } catch (e) {
     console.error(e);
@@ -922,6 +1076,7 @@ async function route() {
   }
 }
 
+$fresh.onclick = () => $fresh.classList.toggle('open');
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 renderFresh();
 route();
