@@ -34,6 +34,9 @@ jobs:
       - name: Laboratorium CFD – archiwum świec 5-min i dziennik na niby
         continue-on-error: true
         run: python -m bot.cli cfd-archive
+      - name: Notowania indeksów do wykresów
+        continue-on-error: true
+        run: python -m bot.cli indices
       - name: Zapisz dane i raporty
         run: |
           git config user.name "trading-bot"

@@ -431,6 +431,36 @@ def export(out_dir: Path, live: bool = False) -> dict:
                            "change_pct": _num((last[4] / prev[4] - 1) * 100, 2) if last and prev and prev[4] else None,
                            "date": pd.Timestamp(last[0], unit="ms").strftime("%Y-%m-%d") if last else None,
                            "signals": len(f["signals"]), "live": f.get("live")})
+    # same indeksy (tylko wykres, bez sygnałów strategii)
+    try:
+        from . import indices as IX
+        idx_data = IX.load_all(fetch=live or not any(IX.read(k) is not None for k in IX.INDICES))
+        if live and idx_data:
+            raw_i = L.fetch_intraday([IX.INDICES[k][1] for k in idx_data])
+            raw_i30 = L.fetch_intraday([IX.INDICES[k][1] for k in idx_data], period="60d", interval="30m")
+        else:
+            raw_i, raw_i30 = {}, {}
+        for iid, df in idx_data.items():
+            name, ysym, mkt = IX.INDICES[iid]
+            view = df[df.index >= df.index[-1] - pd.DateOffset(years=CHART_YEARS)]
+            f = {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "INDEX", "currency": "pkt",
+                 "bars": [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close), _num(r.Volume, 0)]
+                          for ts, r in zip(view.index, view.itertuples())], "signals": [], "trades": []}
+            for key, src in (("intraday", raw_i), ("intraday30", raw_i30)):
+                if ysym in src:
+                    f[key] = [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close), _num(r.Volume, 0)]
+                              for ts, r in zip(src[ysym].index, src[ysym].itertuples())]
+            _write(out_dir / "symbols" / f"{iid}.json", f)
+            last, prev = f["bars"][-1], f["bars"][-2] if len(f["bars"]) > 1 else None
+            newer = bool(f.get("intraday")) and f["intraday"][-1][0] > last[0] + 864e5
+            lc = f["intraday"][-1][4] if newer else last[4]
+            ref = last[4] if newer else (prev[4] if prev else None)
+            index_list.insert(0, {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "INDEX",
+                                  "close": lc, "change_pct": _num((lc / ref - 1) * 100, 2) if ref else None,
+                                  "date": pd.Timestamp(last[0], unit="ms").strftime("%Y-%m-%d"), "signals": 0, "live": None})
+    except Exception as e:  # noqa: BLE001 – indeksy nie mogą zatrzymać reszty aplikacji
+        import logging
+        logging.getLogger(__name__).warning("indeksy: %s", e)
     _write(out_dir / "meta.json", meta)
     _write(out_dir / "variants.json", variants)
     _write(out_dir / "signals.json", signals)

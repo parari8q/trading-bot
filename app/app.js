@@ -160,8 +160,8 @@ function disposeChart() {
 }
 function onResize() { chart && chart.resize(); }
 
-const SEGNAME = { WIG20: 'WIG20', mWIG40: 'mWIG40', US: 'S&P 500', SP500: 'S&P 500' };
-const SEGF = { all: ['Wszystkie', () => true], wig20: ['WIG20', s => s.segment === 'WIG20'], mwig40: ['mWIG40', s => s.segment === 'mWIG40'],
+const SEGNAME = { WIG20: 'WIG20', mWIG40: 'mWIG40', US: 'S&P 500', SP500: 'S&P 500', INDEX: '📈 indeks' };
+const SEGF = { all: ['Wszystkie', () => true], idx: ['Indeksy', s => s.segment === 'INDEX'], wig20: ['WIG20', s => s.segment === 'WIG20'], mwig40: ['mWIG40', s => s.segment === 'mWIG40'],
   us: ['USA (S&P 500)', s => s.segment === 'US' || s.segment === 'SP500'] };
 async function viewSymbols() {
   const list = await load('symbols.json');
@@ -170,12 +170,12 @@ async function viewSymbols() {
   let seg = localStorage.getItem('sym-seg') || 'all';
   if (!SEGF[seg]) seg = 'all';
   const rows = q => list.filter(s => SEGF[seg][1](s) && (!q || (s.name + ' ' + s.ticker).toLowerCase().includes(q)))
-    .sort((a, b) => (hot.has(b.symbol) - hot.has(a.symbol)) || a.name.localeCompare(b.name, 'pl'))
+    .sort((a, b) => ((b.segment === 'INDEX') - (a.segment === 'INDEX')) || (hot.has(b.symbol) - hot.has(a.symbol)) || a.name.localeCompare(b.name, 'pl'))
     .map(s => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(s.symbol)}'">
       <td>${hot.has(s.symbol) ? '🟢 ' : ''}<b>${esc(s.ticker)}</b></td><td>${esc(s.name)}</td><td>${esc(SEGNAME[s.segment] || s.segment)}</td>
-      <td class="num">${num(s.close)} ${cur(s.market)}</td><td class="num">${pct(s.change_pct, 2)}</td><td class="num">${s.signals}</td></tr>`).join('');
+      <td class="num">${num(s.close)} ${s.segment === 'INDEX' ? 'pkt' : cur(s.market)}</td><td class="num">${pct(s.change_pct, 2)}</td><td class="num">${s.segment === 'INDEX' ? '' : s.signals}</td></tr>`).join('');
   const count = k => list.filter(SEGF[k][1]).length;
-  $view.innerHTML = `<h2>Wykresy <span class="muted small">${list.length} spółek</span></h2>
+  $view.innerHTML = `<h2>Wykresy <span class="muted small">${list.filter(s => s.segment !== 'INDEX').length} spółek i ${list.filter(s => s.segment === 'INDEX').length} indeksów</span></h2>
     <div class="seg" id="segf">${Object.entries(SEGF).map(([k, [l]]) => `<a href="#/chart" data-k="${k}" class="${k === seg ? 'on' : ''}">${l} <span class="muted small">${count(k)}</span></a>`).join('')}</div>
     <input type="search" id="q" placeholder="Szukaj spółki (np. Orlen, PKO, Nvidia, AAPL)…" autocomplete="off">
     <p class="muted small">🟢 = sygnał na następną sesję. Ostatnia kolumna: liczba sygnałów strategii w ostatnich 3 latach. Spółki z S&P 500 spoza głównej listy mają notowania dzienne (bez świec z bieżącej sesji).</p>
@@ -251,40 +251,58 @@ function setIndicator(key, on) {
   localStorage.setItem('ind', JSON.stringify(indState));
 }
 
-function drawMarkers(f, show) {
+// Sygnały i transakcje są dzienne. Na innych interwałach znacznik trafia do świecy, w której wypada ten dzień:
+// W1 – tydzień z tym dniem; H4…M5 – sygnał na ostatniej świecy dnia (liczony na zamknięciu), kupno na pierwszej świecy dnia wejścia.
+const MKT_TZ = { GPW: 'Europe/Warsaw', US: 'America/New_York' };
+function markerLocator(f, bars, p) {
+  const tz = MKT_TZ[f.market] || 'Europe/Warsaw';
+  if (p === 'D1' || p === 'W1') {
+    return (date, _which) => { const t = Date.parse(date + 'T00:00:00Z'); let best = null; for (const b of bars) { if (b[0] <= t) best = b; else break; } return best; };
+  }
+  const byDay = {};
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  for (const b of bars) { const d = fmt.format(new Date(b[0])); (byDay[d] ||= []).push(b); }
+  return (date, which) => { const l = byDay[date]; return l ? (which === 'first' ? l[0] : l[l.length - 1]) : null; };
+}
+function drawMarkers(f, show, bars = curBars, p = 'D1') {
   chart.removeOverlay({ groupId: 'auto' });
-  const lowAt = {}, highAt = {};
-  for (const b of f.bars) { lowAt[b[0]] = b[3]; highAt[b[0]] = b[2]; }
-  const ts = d => new Date(d + 'T00:00:00Z').getTime();
-  const nearest = t => { let best = f.bars[0][0]; for (const b of f.bars) { if (b[0] <= t) best = b[0]; else break; } return best; };
+  if (!bars.length) return;
+  const at = markerLocator(f, bars, p);
+  const placed = [];
   if (show.signals) for (const s of f.signals) {
+    const b = at(s.date, 'last'); if (!b) continue;
     const c = STRAT_COLOR[s.strategy];
+    placed.push({ s, t: b[0] });
     chart.createOverlay({ name: 'simpleAnnotation', groupId: 'auto', lock: true, extendData: STRAT_LETTER[s.strategy],
-      points: [{ timestamp: s.t, value: highAt[s.t] ?? s.price }],
+      points: [{ timestamp: b[0], value: b[2] }],
       styles: { text: { backgroundColor: c, borderColor: c, color: '#0f1419' }, line: { color: c }, polygon: { color: c } } });
   }
+  chartPlaced = placed;
   const entryLabel = {};
   for (const t of f.trades) (entryLabel[t.entry_date] ||= new Set()).add(t.variant);
   const done = new Set();
   if (show.trades) for (const t of f.trades) {
-    const e = nearest(ts(t.entry_date));
-    if (!done.has(t.entry_date)) chart.createOverlay({ name: 'simpleAnnotation', groupId: 'auto', lock: true, extendData: `kup ${[...entryLabel[t.entry_date]].join(', ')}`,
-      points: [{ timestamp: e, value: t.entry_price }],
+    const eb = at(t.entry_date, 'first');
+    if (eb && !done.has(t.entry_date)) chart.createOverlay({ name: 'simpleAnnotation', groupId: 'auto', lock: true, extendData: `kup ${[...entryLabel[t.entry_date]].join(', ')}`,
+      points: [{ timestamp: eb[0], value: t.entry_price }],
       styles: { text: { backgroundColor: '#26a69a', borderColor: '#26a69a', color: '#fff' }, line: { color: '#26a69a' }, polygon: { color: '#26a69a' } } });
     done.add(t.entry_date);
     if (t.open) {
-      chart.createOverlay({ name: 'priceLine', groupId: 'auto', lock: true, points: [{ timestamp: e, value: t.stop }],
+      const sb = eb || bars[0];
+      chart.createOverlay({ name: 'priceLine', groupId: 'auto', lock: true, points: [{ timestamp: sb[0], value: t.stop }],
         styles: { line: { color: '#ef5350', style: 'dashed' }, text: { color: '#ef5350' } } });
     } else if (t.exit_date) {
-      const x = nearest(ts(t.exit_date));
+      const xb = at(t.exit_date, 'last'); if (!xb) continue;
       const col = t.pnl_pln >= 0 ? '#26a69a' : '#ef5350';
       chart.createOverlay({ name: 'simpleAnnotation', groupId: 'auto', lock: true,
         extendData: `sprzedaż ${t.variant} ${t.pnl_pln >= 0 ? '+' : ''}${Math.round(t.pnl_pln)} zł`,
-        points: [{ timestamp: x, value: t.exit_price }],
+        points: [{ timestamp: xb[0], value: t.exit_price }],
         styles: { text: { backgroundColor: col, borderColor: col, color: '#fff' }, line: { color: col }, polygon: { color: col } } });
     }
   }
 }
+let chartPlaced = [];
+window.__markerLocator = markerLocator; // do testów
 
 const PERIODS = {
   M5: { type: 'minute', span: 5, ms: 5 * 6e4, src: 'intraday' }, M15: { type: 'minute', span: 15, ms: 15 * 6e4, src: 'intraday' },
@@ -328,7 +346,7 @@ function barsFor(f, p) {
   const srcMs = src.length > 1 ? src[1][0] - src[0][0] : ms;
   return ms <= srcMs ? src : aggregate(src, t => Math.floor(t / ms) * ms);
 }
-let curBars = [];
+let curBars = [], curPeriod = 'D1';
 function applyRange(key) {
   if (!chart || !curBars.length) return;
   const r = RANGES[key];
@@ -368,6 +386,7 @@ async function mountChart(f, p, show) {
   window.appChart = chart; // do testów
   if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } }, indicator: { tooltip: { showRule: 'follow_cross' } } });
   curBars = barsFor(f, p);
+  curPeriod = p;
   const kbars = curBars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
   chart.setSymbol({ ticker: f.ticker, pricePrecision: 2, volumePrecision: 0 });
   chart.setPeriod({ type: PERIODS[p].type, span: PERIODS[p].span });
@@ -376,12 +395,12 @@ async function mountChart(f, p, show) {
   }));
   for (const k of Object.keys(panes)) delete panes[k];
   for (const k of Object.keys(IND)) if (indState[k]) setIndicator(k, true);
-  if (p === 'D1') drawMarkers(f, show);
+  if (f.signals) drawMarkers(f, show, curBars, p);
   // klik w kolumnę świecy z sygnałem (w znacznik A/B/C nad nią albo w samą świecę) → opis sygnału pod wykresem
   const kel = document.getElementById('kchart');
   chartSignals = f.signals;
   kel.onpointerdown = kel.onpointerup = null;
-  if (p === 'D1') {
+  if (f.signals && f.signals.length) {
     // dotknięcie / klik (bez przesuwania) w kolumnę świecy z sygnałem → okienko z wyjaśnieniem pod wykresem
     let down = null;
     kel.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; };
@@ -393,8 +412,8 @@ async function mountChart(f, p, show) {
       // trafienie palcem bywa niedokładne: bierzemy najbliższy sygnał w promieniu ~28 px (w poziomie)
       const r = kel.getBoundingClientRect(), x = e.clientX - r.left;
       let best = null, bestD = e.pointerType === 'mouse' ? 14 : 28;
-      for (const s of f.signals) {
-        const px = chart.convertToPixel([{ timestamp: s.t, value: 0 }], { paneId: 'candle_pane' });
+      for (const { s, t: st } of chartPlaced) {
+        const px = chart.convertToPixel([{ timestamp: st, value: 0 }], { paneId: 'candle_pane' });
         const sx = (Array.isArray(px) ? px[0] : px)?.x;
         if (sx == null) continue;
         const d = Math.abs(sx - x);
@@ -459,7 +478,7 @@ async function viewChart(sym) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ind) { const on = !indState[b.dataset.ind]; setIndicator(b.dataset.ind, on); b.classList.toggle('on', on); }
     if (b.dataset.mark) { show[b.dataset.mark] = !show[b.dataset.mark]; b.classList.toggle('on', show[b.dataset.mark]);
-      localStorage.setItem('marks', JSON.stringify(show)); if (chart.getPeriod()?.type === 'day') drawMarkers(f, show); }
+      localStorage.setItem('marks', JSON.stringify(show)); drawMarkers(f, show, curBars, curPeriod); }
   });
   $view.querySelectorAll('[data-draw]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.draw === 'clear') chart.removeOverlay({ groupId: 'draw' });
