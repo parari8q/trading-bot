@@ -89,7 +89,8 @@ def _clean(df: pd.DataFrame | None) -> pd.DataFrame:
         return pd.DataFrame(columns=["Open", "High", "Low", "Close"])
     if isinstance(df.columns, pd.MultiIndex):
         df = df.droplevel(1, axis=1) if df.columns.nlevels > 1 else df
-    df = df[["Open", "High", "Low", "Close"]].astype(float).dropna()
+    cols = ["Open", "High", "Low", "Close"] + (["Volume"] if "Volume" in df.columns else [])
+    df = df[cols].astype(float).dropna(subset=["Open", "High", "Low", "Close"])
     df = df[df["Close"] > 0]
     idx = pd.to_datetime(df.index)
     idx = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
@@ -121,6 +122,12 @@ def fetch(period: str = "60d") -> pd.DataFrame:
             continue
         df = session_only(_clean(raw))
         if len(df) > 50:
+            # indeks nie ma wolumenu – do VWAP bierzemy obrót ETF-u QQQ z tych samych 5 minut
+            try:
+                q = _clean(yf.download("QQQ", period=period, interval="5m", auto_adjust=False, progress=False, prepost=False))
+                df["Volume"] = q["Volume"].reindex(df.index) if "Volume" in q else np.nan
+            except Exception as e:  # noqa: BLE001
+                log.warning("Yahoo QQQ: %s", e)
             return df
     return _clean(None)
 
@@ -417,7 +424,7 @@ def archive_and_ledger(fresh: pd.DataFrame | None = None) -> dict:
     return {"bars": len(df), "added": len(new)}
 
 
-def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None) -> dict:
+def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None, md=None) -> dict:
     """Plik cfd.json dla aplikacji."""
     now = now or pd.Timestamp.now(tz="UTC")
     fresh = fetch() if fresh is None else fresh
@@ -444,12 +451,19 @@ def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None) -
            "costs": {"spread_pts": SPREAD_PTS, "slip_pts": SLIP_PTS, "open_mult": OPEN_COST_MULT,
                      "capital": CAPITAL, "risk_pct": RISK * 100, "leverage": MAX_LEVERAGE},
            "strategies": strategies, "today": None, "bars": len(df)}
+    if md is not None:
+        from . import flows
+        try:
+            out["flows"] = flows.export(md, now)
+        except Exception as e:  # noqa: BLE001
+            log.warning("flows: %s", e)
     if today:
         day = today["day"]
         out["today"] = {
             "date": today["date"], "complete": today["complete"], "prev_close": today["prev_close"],
             "last_bar": day.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)]
+            "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2),
+                      int(getattr(r, "Volume", 0)) if getattr(r, "Volume", 0) == getattr(r, "Volume", 0) else 0]
                      for ts, r in zip(day.index, day.itertuples())],
             "trades": [{"strategy": t.strategy, "dir": t.dir, "entry_t": int(day.index[t.entry_i].timestamp() * 1000),
                         "entry": round(t.entry, 2), "stop": round(t.stop, 2),
