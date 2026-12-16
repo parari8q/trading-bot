@@ -95,6 +95,7 @@ await go("#/variants", "Strategie", "details.how");
 const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
+await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
 await go("#/analiza", "Analiza", ".ancard");
 for (const c of (await (await fetch(`${URL0}data/analysis/index.json`)).json()).concepts) {
   await go(`#/analiza/${c.id}`, `Analiza ${c.id}`, ".anitem");
