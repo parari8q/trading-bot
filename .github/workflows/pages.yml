@@ -10,8 +10,8 @@ on:
     workflows: ["Codzienne sygnały", "Samodoskonalenie (co tydzień)"]
     types: [completed]
   schedule:
-    # Dane z trwającej sesji co ~15 min, pon–pt 7:00–21:59 UTC (GPW 9:00–17:05, USA 15:30–22:00 czasu PL).
-    # GitHub potrafi opóźniać zaplanowane uruchomienia, więc w praktyce bywa rzadziej.
+    # Starter. GitHub mocno przerzedza harmonogram (16.12.2026: zamiast co 15 min były 2 uruchomienia na dzień),
+    # więc w godzinach sesji każde uruchomienie samo zleca następne (zadanie „next” niżej) – łańcuch co ~15 min.
     - cron: "*/15 7-21 * * 1-5"
   workflow_dispatch: {}
 
@@ -19,6 +19,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: pages
@@ -63,3 +64,20 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Łańcuch co ~15 min w godzinach sesji (pon–pt 7:00–21:10 UTC): czeka do najbliższego kwadransa i zleca kolejne
+  # uruchomienie. Nowe uruchomienie (także po pushu) przerywa czekające – zawsze działa tylko jeden łańcuch.
+  next:
+    needs: deploy
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Zleć następne odświeżenie
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dow=$(date -u +%u); hm=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
+          if [ "$dow" -gt 5 ] || [ "$hm" -lt 420 ] || [ "$hm" -gt 1270 ]; then echo "poza sesją – koniec łańcucha"; exit 0; fi
+          wait=$(( 900 - $(date -u +%s) % 900 ))
+          echo "czekam ${wait}s"; sleep "$wait"
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
