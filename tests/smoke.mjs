@@ -77,6 +77,19 @@ for (const [i, s] of syms.entries()) {
   for (const b of await page.$$eval("[data-per]:not([disabled])", (x) => x.map((e) => e.dataset.per))) {
     await page.click(`[data-per="${b}"]`); await page.waitForTimeout(150); check(`Wykres ${s} ${b}`);
   }
+  if (await page.$(".sig")) {
+    await page.click('[data-per="W1"]'); await page.waitForTimeout(200);
+    ok(await page.evaluate(() => window.appChart.getOverlays({ groupId: "auto" }).length > 0), "Sygnały: brak znaczników na W1");
+  }
+  {
+    // sygnał z dnia D na świecach intraday: ostatnia świeca dnia; kupno: pierwsza świeca dnia
+    const r = await page.evaluate(() => {
+      const d0 = Date.UTC(2026, 11, 14, 8, 0), bars = [0, 1, 2, 3].map((k) => [d0 + k * 2 * 36e5, 1, 2, 0.5, 1.5]).concat([[Date.UTC(2026, 11, 15, 8, 0), 1, 2, 0.5, 1.5]]);
+      const at = window.__markerLocator({ market: "GPW" }, bars, "H1");
+      return [at("2026-12-14", "last")[0] === bars[3][0], at("2026-12-14", "first")[0] === bars[0][0], at("2026-12-13", "last") === null];
+    });
+    ok(r.every(Boolean), `Sygnały na interwałach intraday: złe świece ${r}`);
+  }
   await page.click('[data-per="D1"]');
   const count = () => page.$$eval("#kchart canvas", (c) => c.length);
   const before = await count();
@@ -101,9 +114,13 @@ await go("#/variants/cfd", "Strategie CFD", "#view table tr.click");
 for (const h of await page.$$eval('a[href^="#/cfdstrat/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href")))].slice(0, 15)))
   await go(h, `Strategia CFD ${h}`, ".how");
 await page.goto(URL0 + "#/chart"); await page.waitForSelector("#segf a");
-for (const k of ["wig20", "mwig40", "us", "all"]) {
+for (const k of ["idx", "wig20", "mwig40", "us", "all"]) {
   await page.click(`#segf a[data-k="${k}"]`);
-  ok((await page.$$("#rows tr")).length >= (k === "us" ? 100 : 15), `Wykresy: filtr ${k} pusty`);
+  const nrows = (await page.$$("#rows tr")).length;
+  if (k === "idx" && !nrows) { console.log("brak indeksów (Yahoo niedostępne przy eksporcie?) – pomijam"); continue; }
+  ok(nrows >= (k === "us" ? 100 : k === "idx" ? 1 : 15), `Wykresy: filtr ${k} pusty`);
+  if (k === "idx") { const h = await page.$eval("#rows tr", (r) => r.getAttribute("onclick").match(/chart\/([^']+)/)[1]);
+    await go(`#/chart/${h}`, `Wykres indeksu ${h}`, "#kchart canvas"); await page.goto(URL0 + "#/chart"); await page.waitForSelector("#segf a"); }
 }
 await go("#/variants/dziennik", "Dziennik pusty", "a[href='#/dziennik/nowe']");
 await go("#/dziennik/nowe", "Nowe zagranie", "#jSave");
