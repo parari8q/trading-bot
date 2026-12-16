@@ -1,5 +1,5 @@
 📊 Plan: GPW 16.12, USA 16.12 (zamknięcie 15.12)
-⏰ Sesja GPW 16.12 już trwa (raport z 10:38, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
+⏰ Sesja GPW 16.12 już trwa (raport z 16:39, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
 🌡 VIX 25.4 – nerwowo (+16% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
