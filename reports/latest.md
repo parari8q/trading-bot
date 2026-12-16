@@ -1,13 +1,13 @@
-📊 Plan: GPW 15.12, USA 15.12 (zamknięcie 14.12)
-⏰ Sesja GPW 15.12 już trwa (raport z 16:40, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
-🌡 VIX 24.6 – lekka nerwowość (+6% w tydzień)
+📊 Plan: GPW 15.12, USA 16.12 (zamknięcia: GPW 14.12, USA 15.12)
+⏰ Sesja GPW 15.12 już się zakończyła (raport z 01:44) – sygnały GPW nieaktualne, czekamy na notowania z Yahoo.
+🌡 VIX 25.4 – nerwowo (+16% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
   Otwarte:
    • PZU: wejście 68.40 zł, teraz -5.1%, SL 63.04 zł, sprzedaż po zamknięciu > 67.80 zł; max 7 sesji
 B – wybicie (👑 B1):
   🟢 KUP Orange Polska (OPL): limit 18.47 zł, SL 17.13 zł (-7.3%), 14 szt. = ~259 zł, ryzyko ~19 zł
-     Wyjście: SL od razu w XTB, przesuwaj za botem (stop kroczący); sprzedaj na 🔴 SPRZEDAJ, najpóźniej ok. 18.01 (20 sesji).
+     Wyjście: SL od razu w XTB, przesuwaj za botem (stop kroczący); sprzedaj na 🔴 SPRZEDAJ, najpóźniej ok. 19.01 (20 sesji).
      🧠 Model: 65% szans na zysk (lepsza połowa)
      📰 Brak świeżych wiadomości.
   Otwarte:
@@ -17,6 +17,7 @@ B – wybicie (👑 B1):
   • B: Allegro (ALE) – brak ~1.7% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1595); po sygnale (nerwowo): 58% zysk., śr. +4.6% (n=50)
 
 ⚠️ Dane:
+  • GPW: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 14.12, portfele z tym rynkiem czekają
   • GPW: brak świeżych notowań, pomijane: PZU
   • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
