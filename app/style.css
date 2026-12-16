@@ -177,3 +177,25 @@ a.step:hover { border-color: var(--muted); }
 .rb { display: grid; grid-template-columns: 44px 1fr 52px; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .rb i { display: block; height: 10px; border-radius: 3px; background: var(--accent); opacity: .8; }
 .rb em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+
+.trhud { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 8px; display: grid; gap: 8px; }
+.trinfo { font-size: 13px; }
+.trbtns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.trbtns button { min-height: 44px; padding: 8px 12px; font-size: 14px; }
+.trbtns button.buy { border-color: var(--up); color: var(--up); flex: 1; font-weight: 600; }
+.trbtns button.sell { border-color: var(--down); color: var(--down); flex: 1; font-weight: 600; }
+.trbtns button:disabled { opacity: .4; cursor: default; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 8px 0; }
+.form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.form input { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+@media (max-width: 700px) { .trbtns button { flex: 1 1 auto; } .form { grid-template-columns: 1fr 1fr; } }
+.form input { width: 100%; min-width: 0; }
+.trbtns button { white-space: nowrap; }
+@media (max-width: 700px) {
+  .chartbox.trchart { height: calc(100dvh - 450px); min-height: 210px; }
+  .trhud { padding: 8px; gap: 6px; }
+  .trbtns button { min-height: 44px; padding: 6px 8px; }
+}
+.trsel { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 14px; min-height: 44px; }
+.trbtns button.close { flex: 1; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.trbtns > button { flex: 1; }

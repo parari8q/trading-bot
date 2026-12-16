@@ -106,6 +106,17 @@ for (const k of ["wig20", "mwig40", "us", "all"]) {
   ok((await page.$$("#rows tr")).length >= (k === "us" ? 100 : 15), `Wykresy: filtr ${k} pusty`);
 }
 await go("#/nauka", "Nauka", ".step");
+await go("#/narzedzia", "Kalkulator", "#mOut dl");
+ok(/szt\./.test(await page.$eval("#cOut", (e) => e.textContent)), "Kalkulator: brak liczby sztuk");
+await go("#/trening", "Zagraj sesję", "#trL");
+await page.click("#trN6"); await page.click("#trL");
+ok(/long/.test(await page.$eval("#trinfo", (e) => e.textContent)), "Trening: pozycja nie otwarta");
+await page.click("#trN");
+if (await page.$eval("#trX", (e) => !e.hidden)) await page.click("#trX");   // stop mógł już zamknąć pozycję
+ok(/1 zagr/.test(await page.$eval("#trinfo", (e) => e.textContent)), "Trening: zagranie nie zostało zapisane");
+for (let k = 0; k < 20 && !(await page.$("#trend .card")); k++) await page.click("#trN6");
+ok(!!(await page.$("#trend .card")), "Trening: brak podsumowania sesji");
+check("Trening");
 for (const id of ["kto", "r", "ev", "cfd", "los", "przypadek", "proces"]) {
   await go(`#/lekcje/${id}`, `Lekcja ${id}`, ".quiz button");
   await page.click(".quiz button");
@@ -148,7 +159,7 @@ for (const id of pzIds) {
     ok(navOk, "Telefon: dolny pasek zakładek nie mieści się albo przyciski są mniejsze niż 44 px");
     const bugOver = await mp.evaluate(() => { const b = document.querySelector(".poebug"), n = document.querySelector("nav"); if (!b) return false; return b.getBoundingClientRect().bottom > n.getBoundingClientRect().top; });
     ok(!bugOver, "Telefon: przycisk zgłoszeń zasłania pasek zakładek");
-    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/nauka", "#/lekcje/r", "#/analiza", "#/zadania", "#/history"]) {
+    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/nauka", "#/trening", "#/narzedzia", "#/lekcje/r", "#/analiza", "#/zadania", "#/history"]) {
       await mp.goto(URL0 + h); await mp.waitForTimeout(500);
       const w = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);

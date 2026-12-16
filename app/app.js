@@ -85,6 +85,12 @@ async function todayStrip(nSig, live) {
       return `${ST[m.session] || ''} ${esc(m.xtb)}: ${trs.length ? `${trs.length} zagr. ${rr(r)}` : 'bez zagrań'}`; };
     tiles.push(`<a class="tcard" href="#/cfd"><div class="k">⚡ CFD na żywo</div><div class="s" style="line-height:1.6;color:var(--text)">${c.markets.map(line).join('<br>')}</div></a>`);
   }
+  const meta = await load('meta.json').catch(() => null);
+  if (meta && meta.breadth) {
+    const b = meta.breadth, word = x => x >= 60 ? 'mocno' : x >= 40 ? 'mieszanie' : 'słabo';
+    tiles.push(`<div class="tcard" title="Jaka część spółek jest nad swoją średnią z 200 sesji (trend długi) i 50 sesji (trend średni)"><div class="k">🌡️ Kondycja rynku</div>
+      <div class="s" style="line-height:1.6;color:var(--text)">${Object.entries(b).map(([k, x]) => `${k}: <b>${word(x.above200_pct)}</b> <span class="muted">· ${num(x.above200_pct, 0)}% nad śr. 200 · ${num(x.above50_pct, 0)}% nad śr. 50</span>`).join('<br>')}</div></div>`);
+  }
   tiles.push(`<a class="tcard" href="#/" onclick="document.getElementById('sig')?.scrollIntoView({behavior:'smooth'});return false"><div class="k">📊 Akcje A/B/C</div><div class="v">${nSig ? `${nSig} sygn. mistrzów` : 'bez sygnałów'}</div><div class="s">GPW i USA, na następną sesję</div></a>`);
   const sc = idx ? pzScore(idx) : null, ld = LESSONS.filter(l => lsDone()[l.id]).length;
   tiles.push(`<a class="tcard" href="#/nauka"><div class="k">🎓 Nauka</div><div class="v">${ld < LESSONS.length ? `Lekcja ${ld + 1} z ${LESSONS.length}` : sc ? `Zadania ${sc.n}/${sc.total}` : 'Zadania'}</div>
@@ -1055,7 +1061,7 @@ async function viewNauka() {
   const next = LESSONS.find(l => !done[l.id]) || LESSONS[0];
   const bar = (a, b) => `<div class="bar"><i style="width:${b ? Math.round(a / b * 100) : 0}%"></i></div>`;
   $view.innerHTML = `<h1>🎓 Nauka</h1>
-    <p class="small muted">Ścieżka w czterech krokach. Kolejność ma znaczenie: najpierw zasady, potem pojęcia, potem trening oka, na końcu obserwacja na żywo.</p>
+    <p class="small muted">Ścieżka w pięciu krokach. Kolejność ma znaczenie: najpierw zasady, potem pojęcia, potem trening, na końcu obserwacja na żywo.</p>
     <div class="steps">
       <a class="step ${nDone === LESSONS.length ? 'done' : ''}" href="#/lekcje/${next.id}"><span class="n">${nDone === LESSONS.length ? '✓' : 1}</span>
         <span style="flex:1"><b>Podstawy w ${LESSONS.length} krótkich lekcjach</b><span class="small muted">Ryzyko, R, wartość oczekiwana, CFD, porównanie z losowym. Każda kończy się jednym pytaniem. Ukończone: ${nDone}/${LESSONS.length}</span>${bar(nDone, LESSONS.length)}</span></a>
@@ -1063,9 +1069,12 @@ async function viewNauka() {
         <span style="flex:1"><b>Pojęcia z wykresów</b><span class="small muted">Luki, EMA 200, RSI, MACD, formacje: gdzie wystąpiły dziś i jak często naprawdę działały${an ? ` (${an.concepts.length} pojęć)` : ''}.</span></span></a>
       <a class="step" href="#/zadania"><span class="n">3</span>
         <span style="flex:1"><b>Trening: long czy short?</b><span class="small muted">Prawdziwe wykresy do dnia decyzji, odpowiedź i wyjaśnienie. Rozwiązane: ${sc.n}/${sc.total}${sc.n ? ` · trafne ${Math.round(sc.ok / sc.n * 100)}%` : ''}</span>${bar(sc.n, sc.total)}</span></a>
-      <a class="step" href="#/cfd"><span class="n">4</span>
+      <a class="step" href="#/trening"><span class="n">4</span>
+        <span style="flex:1"><b>🎮 Zagraj sesję</b><span class="small muted">Prawdziwa sesja Nasdaqa, Dow Jones albo WIG20 świeca po świecy: kupujesz, sprzedajesz, zamykasz. Na końcu wynik i porównanie z naszymi strategiami.${trLoad().played ? ` Rozegrane: ${trLoad().played}` : ''}</span></span></a>
+      <a class="step" href="#/cfd"><span class="n">5</span>
         <span style="flex:1"><b>Obserwuj na żywo</b><span class="small muted">Pięć strategii CFD na otwarciu Nasdaqa (15:30–16:30 i dalej) – zagrania na wykresie, koszty XTB, wynik po każdej sesji.</span></span></a>
     </div>
+    <a class="step" href="#/narzedzia" style="margin-top:10px"><span class="n">🧮</span><span style="flex:1"><b>Kalkulator pozycji i „tysiąc przyszłości”</b><span class="small muted">Ile kupić przy ryzyku 1%, i jak duże serie strat zdarzają się nawet dobrej strategii.</span></span></a>
     <h2>Lekcje</h2>
     <div class="steps">${LESSONS.map((l, i) => `<a class="step ${done[l.id] ? 'done' : ''}" href="#/lekcje/${l.id}"><span class="n">${done[l.id] ? '✓' : i + 1}</span><span><b>${esc(l.title)}</b></span></a>`).join('')}</div>`;
 }
@@ -1089,16 +1098,210 @@ function viewLesson(id) {
   });
 }
 
+// --- Trening: zagraj prawdziwą sesję świeca po świecy (pomysł z gier typu „replay”, np. SetupRush) ---
+const TR_KEY = 'trener';
+const trSave = d => localStorage.setItem(TR_KEY, JSON.stringify(d));
+const trLoad = () => JSON.parse(localStorage.getItem(TR_KEY) || '{"played":0,"sumR":0,"bots":0}');
+let TR = null;
+const STOPS = { US100: [15, 30, 60], US30: [40, 80, 160], W20: [5, 10, 20] };
+
+async function viewTrener(mid) {
+  const c = await load('cfd.json');
+  const avail = [];
+  for (const m of c.markets) { const r = await load(`replay/${m.id}.json`).catch(() => null); if (r && r.sessions.length) avail.push(r); }
+  if (!avail.length) { $view.innerHTML = '<p class="muted">Brak zapisanych sesji do treningu.</p>'; return; }
+  const rep = avail.find(r => r.id === mid) || avail.find(r => r.id === localStorage.getItem('tr-m')) || avail[0];
+  localStorage.setItem('tr-m', rep.id);
+  const s = rep.sessions[Math.floor(Math.random() * rep.sessions.length)];
+  const st = trLoad();
+  TR = { rep, s, i: 0, pos: null, trades: [], stop: STOPS[rep.id]?.[1] || 30, timer: null, done: false };
+  $view.innerHTML = `<div class="row spread"><h1 style="margin:0">🎮 Zagraj sesję</h1><a class="btn" href="#/nauka">← Nauka</a></div>
+    <details class="small muted" style="margin:6px 0 8px"><summary>Jak grać · rozegrane: ${st.played} · razem ${rr(st.sumR)}</summary>
+      <p>Prawdziwa sesja z ostatnich tygodni, data ukryta. Świece pojawiają się jedna po drugiej – decydujesz bez znajomości przyszłości, jak na żywo.
+      Kup albo Sprzedaj otwiera pozycję po bieżącej cenie, stop ustawiasz w punktach (to twoje 1 R = 1% kapitału). Koszty jak w XTB. Na końcu porównanie z naszymi 5 strategiami z tego samego dnia.</p></details>
+    <div class="seg">${avail.map(r => `<a href="#/trening/${r.id}" class="${r.id === rep.id ? 'on' : ''}">${esc(r.xtb)}</a>`).join('')}</div>
+    <div id="kchart" class="chartbox pzchart trchart"></div>
+    <div class="trhud">
+      <div class="trinfo" id="trinfo"></div>
+      <div class="trbtns">
+        <button class="buy" id="trL">⬆ Kup</button><button class="sell" id="trS">⬇ Sprzedaj</button><button id="trX" class="close" hidden>Zamknij pozycję</button>
+        <select id="trStop" class="trsel" aria-label="Stop">${(STOPS[rep.id] || [30]).map(p => `<option value="${p}" ${p === TR.stop ? 'selected' : ''}>stop ${p} pkt</option>`).join('')}</select>
+      </div>
+      <div class="trbtns"><button id="trN">▶ 5 min</button><button id="trN6">⏩ 30 min</button><button id="trP">⏯ Auto</button></div>
+    </div>
+    <div id="trend"></div>`;
+  await trMount();
+  document.getElementById('trL').onclick = () => trOpen(1);
+  document.getElementById('trS').onclick = () => trOpen(-1);
+  document.getElementById('trX').onclick = () => trClose('ręcznie');
+  document.getElementById('trN').onclick = () => trStep(1);
+  document.getElementById('trN6').onclick = () => trStep(6);
+  document.getElementById('trP').onclick = e => { if (TR.timer) { clearInterval(TR.timer); TR.timer = null; e.target.classList.remove('on'); } else { TR.timer = setInterval(() => trStep(1), 700); e.target.classList.add('on'); } };
+  document.getElementById('trStop').onchange = e => { TR.stop = +e.target.value; trInfo(); };
+  trInfo();
+}
+
+let trFeed = null;
+async function trMount() {
+  disposeChart();
+  chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
+  window.appChart = chart;
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'none' } } });
+  const b = TR.s.bars[0];
+  chart.setSymbol({ ticker: TR.rep.xtb, pricePrecision: 1 });
+  chart.setPeriod({ type: 'minute', span: 5 });
+  await new Promise(res => chart.setDataLoader({
+    getBars: ({ type, callback }) => { callback(type === 'init' ? [{ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 }] : [], false); res(); },
+    subscribeBar: ({ callback }) => { trFeed = callback; },
+  }));
+  chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: b[0], value: TR.s.prev_close }] });
+  const w = document.getElementById('kchart').clientWidth - 70, total = TR.rep.session_bars + 2, sp = Math.max(2, Math.min(18, w / total));
+  chart.setBarSpace(sp);
+  chart.setOffsetRightDistance((total - 1) * sp);
+  window.addEventListener('resize', onResize);
+}
+
+const trCost = i => { const c = TR.rep.spread / 2 + TR.rep.slip; return i * 5 < TR.rep.open_cost_min ? c * TR.rep.open_mult : c; };
+function trStep(n) {
+  if (TR.done) return;
+  for (let k = 0; k < n; k++) {
+    if (TR.i >= TR.s.bars.length - 1) { trFinish(); return; }
+    TR.i++;
+    const b = TR.s.bars[TR.i];
+    trFeed && trFeed({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 });
+    const p = TR.pos;
+    if (p && ((p.dir > 0 && b[3] <= p.stop) || (p.dir < 0 && b[2] >= p.stop))) {
+      const px = (p.dir > 0 && b[1] < p.stop) || (p.dir < 0 && b[1] > p.stop) ? b[1] : p.stop;
+      trClose('stop', px); break;
+    }
+  }
+  if (TR.i >= TR.s.bars.length - 1) trFinish(); else trInfo();
+}
+function trOpen(dir) {
+  if (TR.done || TR.pos) return;
+  // wejście po cenie zamknięcia widocznej świecy (jak zlecenie rynkowe teraz)
+  const px = TR.s.bars[TR.i][4];
+  TR.pos = { dir, entry: px, stop: px - dir * TR.stop, i: TR.i, sd: TR.stop };
+  TR.pos.ov = chart.createOverlay({ name: 'priceLine', lock: true, styles: { line: { color: '#ef5350', style: 'dashed' } }, points: [{ timestamp: TR.s.bars[TR.i][0], value: TR.pos.stop }] });
+  chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: dir > 0 ? 'Ty ⬆' : 'Ty ⬇', styles: { text: { backgroundColor: '#4c9aff', borderColor: '#4c9aff' }, line: { color: '#4c9aff' } },
+    points: [{ timestamp: TR.s.bars[TR.i][0], value: px }] });
+  trInfo();
+}
+function trClose(why, price) {
+  const p = TR.pos; if (!p) return;
+  const px = price ?? TR.s.bars[TR.i][4];
+  const r = (p.dir * (px - p.entry) - trCost(p.i) - trCost(TR.i)) / p.sd;
+  TR.trades.push({ dir: p.dir, entry: p.entry, exit: px, r, why, t0: TR.s.bars[p.i][0], t1: TR.s.bars[TR.i][0] });
+  if (p.ov) chart.removeOverlay({ id: p.ov });
+  chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: r >= 0 ? '#26a69a' : '#ef5350', size: 2 } },
+    points: [{ timestamp: TR.s.bars[p.i][0], value: p.entry }, { timestamp: TR.s.bars[TR.i][0], value: px }] });
+  TR.pos = null;
+  trInfo();
+}
+function trInfo() {
+  const b = TR.s.bars[TR.i], p = TR.pos;
+  const now = new Date(b[0] + 5 * 60e3).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
+  const sumR = TR.trades.reduce((s, x) => s + x.r, 0);
+  const unreal = p ? (p.dir * (b[4] - p.entry) - trCost(p.i) - trCost(TR.i)) / p.sd : null;
+  document.getElementById('trinfo').innerHTML = `<b>${now}</b> · ${num(b[4], 1)} · świeca ${TR.i + 1}/${TR.s.bars.length}
+    · ${p ? `${p.dir > 0 ? '⬆ long' : '⬇ short'} od ${num(p.entry, 1)}, stop ${num(p.stop, 1)}: <b>${rr(unreal)}</b>` : 'bez pozycji'}
+    · wynik ${rr(sumR)} (${TR.trades.length} zagr.)`;
+  document.getElementById('trX').hidden = !p;
+  document.getElementById('trL').hidden = document.getElementById('trS').hidden = !!p;
+  document.getElementById('trL').disabled = document.getElementById('trS').disabled = TR.done;
+  document.getElementById('trStop').disabled = !!p || TR.done;
+}
+function trFinish() {
+  if (TR.done) return;
+  if (TR.pos) trClose('koniec sesji');
+  TR.done = true;
+  if (TR.timer) { clearInterval(TR.timer); TR.timer = null; }
+  const sumR = TR.trades.reduce((s, x) => s + x.r, 0);
+  const st = trLoad(); st.played++; st.sumR = +(st.sumR + sumR).toFixed(3); trSave(st);
+  const CN = { orb5: 'Wybicie z 5 min', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
+  const bots = {};
+  for (const x of TR.s.bots) (bots[x.strategy] ||= []).push(x);
+  for (const x of TR.s.bots) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: CFD_COLOR[x.strategy], style: 'dashed' } },
+    points: [{ timestamp: x.entry_t, value: x.entry }, { timestamp: x.exit_t, value: x.exit }] });
+  const first = TR.s.bars[0][1], last = TR.s.bars[TR.s.bars.length - 1][4];
+  document.getElementById('trend').innerHTML = `<div class="card" style="margin-top:12px">
+    <h2 style="margin-top:0">Koniec sesji: ${dmyy(TR.s.date)}</h2>
+    <p>Twój wynik: <b>${rr(sumR)}</b> w ${TR.trades.length} zagraniach (≈ ${zl(sumR * 10)} przy 1000 zł i ryzyku 1%). Indeks od otwarcia: ${pct((last / first - 1) * 100, 2)}.</p>
+    ${TR.trades.length ? `<div class="tablewrap"><table><thead><tr><th>Kierunek</th><th>Wejście</th><th>Wyjście</th><th class="num">R</th><th>Powód</th></tr></thead><tbody>
+      ${TR.trades.map(x => `<tr><td>${x.dir > 0 ? '⬆ long' : '⬇ short'}</td><td>${hm(x.t0 + 3e5)} · ${num(x.entry, 1)}</td><td>${hm(x.t1 + 3e5)} · ${num(x.exit, 1)}</td><td class="num">${rr(x.r)}</td><td>${esc(x.why)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <h3 style="margin-top:12px">Nasze strategie tego dnia</h3>
+    <ul class="small">${Object.keys(CN).map(k => `<li><span class="dot" style="background:${CFD_COLOR[k]}"></span>${CN[k]}: ${bots[k] ? bots[k].map(x => `${x.dir > 0 ? '⬆' : '⬇'} ${rr(x.r)}`).join(', ') : '<span class="muted">bez zagrania</span>'}</li>`).join('')}</ul>
+    <p class="small muted">Pojedyncza sesja niewiele mówi – liczy się średni wynik po wielu (lekcja <a href="#/lekcje/proces">Oceniaj decyzje, nie wynik</a>).</p>
+    <div class="row"><a class="btn primary" href="#/trening/${TR.rep.id}" onclick="setTimeout(() => route(), 0)">Następna sesja →</a></div></div>`;
+  trInfo();
+}
+
+// --- Narzędzia: kalkulator pozycji i symulator „tysiąca przyszłości” (pomysł: The Trading Game, Monte Carlo) ---
+function viewNarzedzia() {
+  const v = JSON.parse(localStorage.getItem('calc') || '{"cap":1000,"risk":1,"entry":100,"stop":95,"win":40,"rr":2,"cost":0.1,"n":100}');
+  $view.innerHTML = `<div class="row spread"><h1 style="margin:0">🧮 Kalkulator i symulator</h1><a class="btn" href="#/nauka">← Nauka</a></div>
+    <div class="card" style="margin-top:12px"><h3>Ile kupić? (wielkość pozycji)</h3>
+      <div class="form">
+        <label>Kapitał (zł)<input type="number" id="cCap" value="${v.cap}"></label>
+        <label>Ryzyko na zagranie (%)<input type="number" step="0.1" id="cRisk" value="${v.risk}"></label>
+        <label>Cena wejścia<input type="number" step="0.01" id="cEntry" value="${v.entry}"></label>
+        <label>Stop loss<input type="number" step="0.01" id="cStop" value="${v.stop}"></label>
+      </div><p id="cOut" class="why"></p></div>
+    <div class="card" style="margin-top:12px"><h3>Tysiąc przyszłości: co może się stać z taką strategią</h3>
+      <p class="small muted">Ta sama trafność i ten sam stosunek zysku do straty, ale 1000 losowych kolejności wygranych i przegranych. Pokazuje, jak duże bywają serie strat i spadki kapitału – nawet przy dodatniej strategii.</p>
+      <div class="form">
+        <label>Trafność (%)<input type="number" id="mWin" value="${v.win}"></label>
+        <label>Zysk przy trafieniu (R)<input type="number" step="0.1" id="mRR" value="${v.rr}"></label>
+        <label>Koszt na zagranie (R)<input type="number" step="0.01" id="mCost" value="${v.cost}"></label>
+        <label>Liczba zagrań<input type="number" id="mN" value="${v.n}"></label>
+      </div><div id="mOut"></div></div>
+    <p class="small muted">Podpowiedź: wpisz liczby z którejś strategii z zakładki Strategie (trafność i średni zysk), żeby zobaczyć jej możliwe przyszłości.</p>`;
+  const g = id => +document.getElementById(id).value;
+  const calc = () => {
+    const cap = g('cCap'), risk = g('cRisk') / 100, e = g('cEntry'), s = g('cStop');
+    const per = Math.abs(e - s), riskZl = cap * risk;
+    const n = per > 0 ? Math.floor(riskZl / per) : 0;
+    document.getElementById('cOut').innerHTML = per > 0 ? `Ryzykujesz <b>${num(riskZl)} zł</b>. Stop ${num(per)} od wejścia (${num(per / e * 100, 1)}%) → <b>${n} szt.</b> za ${num(n * e)} zł
+      (${num(n * e / cap * 100, 0)}% kapitału)${n * e > cap ? ' – <b class="down">więcej niż kapitał: na akcjach się nie da, na CFD to dźwignia</b>' : ''}. Na CFD: <b>${num(riskZl / per, 2)} zł za punkt</b>.` : 'Stop musi być inny niż cena wejścia.';
+    const w = g('mWin') / 100, R = g('mRR'), cost = g('mCost'), N = Math.min(2000, Math.max(10, g('mN')));
+    const ev = w * R - (1 - w) - cost, be = (1 + cost) / (R + 1) * 100;
+    const sims = 1000, finals = [], dds = [], streaks = []; let ruin = 0;
+    for (let k = 0; k < sims; k++) {
+      let eq = 1, peak = 1, dd = 0, st = 0, mx = 0;
+      for (let i = 0; i < N; i++) {
+        const win = Math.random() < w; const r = (win ? R : -1) - cost;
+        eq *= 1 + 0.01 * r; peak = Math.max(peak, eq); dd = Math.max(dd, 1 - eq / peak);
+        st = win ? 0 : st + 1; mx = Math.max(mx, st);
+      }
+      finals.push(eq); dds.push(dd); streaks.push(mx); if (eq < 0.8) ruin++;
+    }
+    const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(p * (a.length - 1))];
+    document.getElementById('mOut').innerHTML = `<p>Średnio na zagranie: <b>${rr(ev)}</b> · trafność potrzebna, żeby wyjść na zero: <b>${num(be, 1)}%</b>.</p>
+      <dl class="kv"><dt>Kapitał po ${N} zagraniach</dt><dd>najgorsze 5%: ${pct((q(finals, 0.05) - 1) * 100)} · typowo: ${pct((q(finals, 0.5) - 1) * 100)} · najlepsze 5%: ${pct((q(finals, 0.95) - 1) * 100)}</dd>
+        <dt>Największy spadek</dt><dd>typowo ${num(q(dds, 0.5) * 100, 1)}%, w złym scenariuszu (1 na 20) ${num(q(dds, 0.95) * 100, 1)}%</dd>
+        <dt>Najdłuższa seria strat</dt><dd>typowo ${q(streaks, 0.5)}, w złym scenariuszu ${q(streaks, 0.95)} z rzędu</dd>
+        <dt>Strata ponad 20%</dt><dd>${num(ruin / sims * 100, 1)}% przyszłości</dd></dl>`;
+    localStorage.setItem('calc', JSON.stringify({ cap: g('cCap'), risk: g('cRisk'), entry: g('cEntry'), stop: g('cStop'), win: g('mWin'), rr: g('mRR'), cost: g('mCost'), n: g('mN') }));
+  };
+  $view.querySelectorAll('input').forEach(i => i.addEventListener('input', calc));
+  calc();
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', lekcje: 'nauka', cfd: 'cfd' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', lekcje: 'nauka', trening: 'nauka', narzedzia: 'nauka', cfd: 'cfd' }[page])));
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
     else if (page === 'variants') await viewVariants(a);
     else if (page === 'nauka') await viewNauka();
     else if (page === 'lekcje') viewLesson(a);
+    else if (page === 'trening') await viewTrener(a);
+    else if (page === 'narzedzia') viewNarzedzia();
     else if (page === 'variant') await viewVariant(a);
     else if (page === 'history') await viewHistory(a, b);
     else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
