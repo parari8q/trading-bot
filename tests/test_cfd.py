@@ -60,5 +60,34 @@ def test_ledger_only_complete_sessions(tmp_path, monkeypatch):
     C.archive_and_ledger(fresh=more)
     led2 = pd.read_csv(tmp_path / "l.csv")
     assert led2["date"].nunique() == 3 and led2.iloc[: len(led)].reset_index(drop=True).equals(led)
-    out = C.export(fresh=more.iloc[:0], now=pd.Timestamp("2026-11-02 15:00", tz="UTC"))
-    assert out["live_start"] == led["date"].min() and len(out["strategies"]) == len(C.STRATEGIES)
+    out = C.export(fresh=more.iloc[:0], now=pd.Timestamp("2026-11-02 15:00", tz="UTC"), markets=("US100",))
+    m = out["markets"][0]
+    assert m["live_start"] == led["date"].min() and len(m["strategies"]) == len(C.STRATEGIES)
+    assert m["session_bars"] == 78 and "{" not in m["strategies"][0]["rule"]
+    r = m["rhythm"]
+    assert r and len(r["blocks"]) == 13 and abs(sum(b["share_pct"] for b in r["blocks"]) - 100) < 1
+    assert r["blocks"][0]["from"] in ("15:30", "14:30") and 0 <= r["first_hour_holds_pct"] <= 100
+
+
+def test_other_markets_use_own_files_and_hours(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "ARCHIVE", tmp_path / "NDX_5m.csv")
+    monkeypatch.setattr(C, "LEDGER", tmp_path / "ledger.csv")
+    with C.use("W20"):
+        assert C._archive_path().name == "WIG20_5m.csv" and C._ledger_path().name == "W20_ledger.csv"
+        # sesja GPW 9:00–16:50: 94 świece 5-min
+        rng = np.random.default_rng(1)
+        frames, px = [], 2500.0
+        for d in pd.bdate_range("2026-10-01", periods=20):
+            t = pd.date_range(d + pd.Timedelta(hours=9), periods=94, freq="5min", tz="Europe/Warsaw")
+            close = px * np.exp(np.cumsum(rng.normal(0, 0.001, 94)))
+            open_ = np.r_[px, close[:-1]]
+            frames.append(pd.DataFrame({"Open": open_, "High": np.maximum(open_, close) + 0.5,
+                                        "Low": np.minimum(open_, close) - 0.5, "Close": close}, index=t.tz_convert("UTC")))
+            px = close[-1]
+        df = pd.concat(frames)
+        rows, today = C.run_history(df)
+        assert today["complete"] and {"orb5", "mom"} <= {r["strategy"] for r in rows}
+        mom = [r for r in rows if r["strategy"] == "mom"]
+        assert all(r["entry_time"] == "16:20" for r in mom)       # 30 min przed końcem notowań ciągłych
+        C.archive_and_ledger(fresh=df)
+    assert (tmp_path / "W20_ledger.csv").exists() and not (tmp_path / "ledger.csv").exists()

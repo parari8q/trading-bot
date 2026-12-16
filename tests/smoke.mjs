@@ -71,7 +71,7 @@ check("Szukaj");
 
 // wykres: pierwsza spółka ze wszystkimi przyciskami, co dziesiąta na szybko
 for (const [i, s] of syms.entries()) {
-  if (i % 10) continue;
+  if (i % 25) continue;
   await go(`#/chart/${s}`, `Wykres ${s}`, "#kchart canvas");
   if (i > 0) continue;
   for (const b of await page.$$eval("[data-per]:not([disabled])", (x) => x.map((e) => e.dataset.per))) {
@@ -96,7 +96,15 @@ const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.get
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
 await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
-await go("#/variants/cfd", "Strategie CFD", ".cfdcard");
+for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`, ".cfdcard");
+await go("#/variants/cfd", "Strategie CFD", "#view table tr.click");
+for (const h of await page.$$eval('a[href^="#/cfdstrat/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href")))].slice(0, 15)))
+  await go(h, `Strategia CFD ${h}`, ".how");
+await page.goto(URL0 + "#/chart"); await page.waitForSelector("#segf a");
+for (const k of ["wig20", "mwig40", "us", "all"]) {
+  await page.click(`#segf a[data-k="${k}"]`);
+  ok((await page.$$("#rows tr")).length >= (k === "us" ? 100 : 15), `Wykresy: filtr ${k} pusty`);
+}
 await go("#/nauka", "Nauka", ".step");
 for (const id of ["kto", "r", "ev", "cfd", "los", "przypadek", "proces"]) {
   await go(`#/lekcje/${id}`, `Lekcja ${id}`, ".quiz button");

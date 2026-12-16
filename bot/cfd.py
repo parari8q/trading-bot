@@ -1,4 +1,4 @@
-"""Laboratorium CFD na otwarcie Nasdaqa (zakładka „Na żywo” w aplikacji). Wszystko na niby.
+"""Laboratorium CFD: Nasdaq 100, Dow Jones i WIG20 od otwarcia do zamknięcia sesji (zakładka „Na żywo”). Wszystko na niby.
 
 Symulacja pięciu strategii z badań (research: dokument „Strategie CFD na otwarcie rynku”) na świecach
 5-minutowych indeksu Nasdaq 100 (CFD US100 w XTB). Każda strategia ma wirtualne 1000 zł, ryzyko 1%
@@ -27,46 +27,115 @@ from .data import ROOT
 
 log = logging.getLogger(__name__)
 
-TZ = "America/New_York"
-OPEN, CLOSE = (9, 30), (16, 0)
+TZ = "America/New_York"          # US100/US30 (dla zgodności; rynki opisuje MARKETS)
 BAR_MIN = 5
 ARCHIVE = ROOT / "data" / "intraday" / "NDX_5m.csv"
 LEDGER = ROOT / "state" / "cfd" / "ledger.csv"
 CAPITAL = 1000.0
 RISK = 0.01
 MAX_LEVERAGE = 20.0
-SPREAD_PTS = 1.0          # XTB US100 ok. 0,9 pkt
-SLIP_PTS = 0.5
 OPEN_COST_MULT = 2.0      # pierwsze 15 minut: szerszy spread
 OPEN_COST_MIN = 15
 NOISE_DAYS = 14
 
+
+@dataclass
+class Market:
+    id: str
+    name: str
+    xtb: str
+    tz: str
+    open: tuple[int, int]
+    close: tuple[int, int]
+    spread: float
+    slip: float
+    symbols: tuple[str, ...]
+    volume_from: str | None
+    file: str
+    decimals: int = 1
+
+
+# Spready: typowe w XTB w godzinach sesji (tabela warunków CFD), poślizg – założenie ostrożne.
+MARKETS = {
+    "US100": Market("US100", "Nasdaq 100", "US100", "America/New_York", (9, 30), (16, 0), 1.0, 0.5,
+                    ("^NDX", "NQ=F"), "QQQ", "NDX"),
+    "US30": Market("US30", "Dow Jones", "US30", "America/New_York", (9, 30), (16, 0), 2.5, 1.0,
+                   ("^DJI", "YM=F"), "DIA", "DJI"),
+    "W20": Market("W20", "WIG20", "W20", "Europe/Warsaw", (9, 0), (16, 50), 1.5, 0.5,
+                  ("WIG20.WA",), None, "WIG20"),
+}
+M = MARKETS["US100"]          # rynek bieżącej symulacji (ustawiany przez use())
+
+
+class use:
+    """Kontekst: wszystkie funkcje liczą dla wskazanego rynku."""
+    def __init__(self, mid: str):
+        self.m = MARKETS[mid]
+
+    def __enter__(self):
+        global M
+        self.prev, M = M, self.m
+        return self.m
+
+    def __exit__(self, *a):
+        global M
+        M = self.prev
+
+
+def _archive_path() -> Path:
+    return ARCHIVE if M.id == "US100" else ARCHIVE.parent / f"{M.file}_5m.csv"
+
+
+def _ledger_path() -> Path:
+    return LEDGER if M.id == "US100" else LEDGER.parent / f"{M.id}_ledger.csv"
+
+
+def _mins(ts) -> int:
+    """Minuty od otwarcia sesji bieżącego rynku."""
+    t = ts.tz_convert(M.tz)
+    return t.hour * 60 + t.minute - (M.open[0] * 60 + M.open[1])
+
+
+SESSION_MIN = lambda: (M.close[0] * 60 + M.close[1]) - (M.open[0] * 60 + M.open[1])  # noqa: E731
+
+
+def _clock(offset_min: int) -> str:
+    """Godzina polska dla danej minuty sesji bieżącego rynku (dziś)."""
+    t = pd.Timestamp.now(tz=M.tz).normalize() + pd.Timedelta(minutes=M.open[0] * 60 + M.open[1] + offset_min)
+    return f"{t.tz_convert('Europe/Warsaw'):%H:%M}"
+
+
+def rule_text(key: str) -> str:
+    sm = SESSION_MIN()
+    return STRATEGIES[key]["rule"].format(o=_clock(0), o5=_clock(5), o30=_clock(30), o60=_clock(60), lim=_clock(150),
+                                          m30=_clock(sm - 30), c=_clock(sm))
+
 STRATEGIES = {
     "orb5": {
         "name": "Wybicie z 5 minut", "short": "ORB 5",
-        "rule": "Kierunek pierwszej świecy 5-min (15:30–15:35). Wejście o 15:35, stop na drugim końcu tej świecy, "
-                "cel 10× ryzyko, zamknięcie najpóźniej na koniec sesji (22:00).",
+        "rule": "Kierunek pierwszej świecy 5-min ({o}–{o5}). Wejście o {o5}, stop na drugim końcu tej świecy, "
+                "cel 10× ryzyko, zamknięcie najpóźniej na koniec sesji ({c}).",
         "source": "Zarattini i Aziz (2023), „Can Day Trading Really Be Profitable?”",
         "url": "https://papers.ssrn.com/abstract=4416622",
     },
     "orb30": {
         "name": "Wybicie z 30 minut", "short": "ORB 30",
-        "rule": "Zakres pierwszych 30 minut (15:30–16:00). Zamknięcie świecy nad zakresem = kupno, pod zakresem = "
-                "sprzedaż (do 18:00). Stop po drugiej stronie zakresu, cel 2× ryzyko, najpóźniej koniec sesji.",
+        "rule": "Zakres pierwszych 30 minut ({o}–{o30}). Zamknięcie świecy nad zakresem = kupno, pod zakresem = "
+                "sprzedaż (do {lim}). Stop po drugiej stronie zakresu, cel 2× ryzyko, najpóźniej koniec sesji ({c}).",
         "source": "Klasyczna reguła T. Crabela (1990)",
         "url": "https://www.quantinsti.com/articles/opening-range-breakout-strategy/",
     },
     "gap": {
         "name": "Zamknięcie luki", "short": "Luka",
         "rule": "Gdy otwarcie jest co najmniej 0,3% od wczorajszego zamknięcia: gra w stronę wczorajszego "
-                "zamknięcia od 15:35, cel = wczorajsze zamknięcie, stop = tyle samo w drugą stronę, "
-                "zamknięcie najpóźniej po pierwszej godzinie (16:30).",
+                "zamknięcia od {o5}, cel = wczorajsze zamknięcie, stop = tyle samo w drugą stronę, "
+                "zamknięcie najpóźniej po pierwszej godzinie ({o60}).",
         "source": "Poradniki; Plastun i in. (2020) – w USA luki częściej idą dalej, niż się zamykają",
         "url": "https://repository.up.ac.za/handle/2263/78336",
     },
     "noise": {
         "name": "Wyjście z szumu", "short": "Szum",
-        "rule": "Granice „normalnego” ruchu od otwarcia o danej godzinie (średnia z 14 sesji). Co 30 minut od 16:00: "
+        "rule": "Granice „normalnego” ruchu od otwarcia o danej godzinie (średnia z 14 sesji). Co 30 minut od {o30}: "
                 "zamknięcie nad górną granicą = long, pod dolną = short; wyjście, gdy cena wróci za VWAP albo "
                 "granicę. Koniec najpóźniej na zamknięciu sesji.",
         "source": "Zarattini, Aziz i Barbon (2024), „Beat the Market”",
@@ -74,8 +143,8 @@ STRATEGIES = {
     },
     "mom": {
         "name": "Momentum dnia (ostatnie 30 min)", "short": "Momentum",
-        "rule": "Zmiana od wczorajszego zamknięcia do 16:00 naszego czasu wyznacza kierunek. Wejście o 21:30, "
-                "wyjście na zamknięciu sesji o 22:00. Stop awaryjny 0,4%.",
+        "rule": "Zmiana od wczorajszego zamknięcia do {o30} wyznacza kierunek. Wejście o {m30}, "
+                "wyjście na zamknięciu sesji o {c}. Stop awaryjny 0,4%.",
         "source": "Gao, Han, Li i Zhou (2018), JFE; Baltussen i in. (2021), JFE",
         "url": "https://alphaarchitect.com/2014/08/attention-prop-traders-the-first-half-hour-of-trading-predicts-the-last-half-hour/",
     },
@@ -102,19 +171,19 @@ def session_only(df: pd.DataFrame) -> pd.DataFrame:
     """Tylko świece z sesji regularnej 9:30–16:00 czasu Nowego Jorku."""
     if df.empty:
         return df
-    t = df.index.tz_convert(TZ)
+    t = df.index.tz_convert(M.tz)
     hm = t.hour * 60 + t.minute
-    m = (hm >= OPEN[0] * 60 + OPEN[1]) & (hm < CLOSE[0] * 60 + CLOSE[1]) & (t.weekday < 5)
+    m = (hm >= M.open[0] * 60 + M.open[1]) & (hm < M.close[0] * 60 + M.close[1]) & (t.weekday < 5)
     return df[m]
 
 
 def fetch(period: str = "60d") -> pd.DataFrame:
-    """Świece 5-min Nasdaq 100 z Yahoo. Pusty wynik przy braku sieci."""
+    """Świece 5-min indeksu bieżącego rynku z Yahoo. Pusty wynik przy braku sieci."""
     try:
         import yfinance as yf
     except ImportError:
         return _clean(None)
-    for sym in ("^NDX", "NQ=F"):
+    for sym in M.symbols:
         try:
             raw = yf.download(sym, period=period, interval="5m", auto_adjust=False, progress=False, prepost=False)
         except Exception as e:  # noqa: BLE001
@@ -122,20 +191,21 @@ def fetch(period: str = "60d") -> pd.DataFrame:
             continue
         df = session_only(_clean(raw))
         if len(df) > 50:
-            # indeks nie ma wolumenu – do VWAP bierzemy obrót ETF-u QQQ z tych samych 5 minut
-            try:
-                q = _clean(yf.download("QQQ", period=period, interval="5m", auto_adjust=False, progress=False, prepost=False))
-                df["Volume"] = q["Volume"].reindex(df.index) if "Volume" in q else np.nan
-            except Exception as e:  # noqa: BLE001
-                log.warning("Yahoo QQQ: %s", e)
+            # indeks nie ma wolumenu – do VWAP bierzemy obrót ETF-u (QQQ, DIA) z tych samych 5 minut
+            if M.volume_from:
+                try:
+                    q = _clean(yf.download(M.volume_from, period=period, interval="5m", auto_adjust=False, progress=False, prepost=False))
+                    df["Volume"] = q["Volume"].reindex(df.index) if "Volume" in q else np.nan
+                except Exception as e:  # noqa: BLE001
+                    log.warning("Yahoo %s: %s", M.volume_from, e)
             return df
     return _clean(None)
 
 
 def load_archive() -> pd.DataFrame:
-    if not ARCHIVE.exists():
+    if not _archive_path().exists():
         return _clean(None)
-    df = pd.read_csv(ARCHIVE, index_col=0)
+    df = pd.read_csv(_archive_path(), index_col=0)
     return _clean(df)
 
 
@@ -151,14 +221,13 @@ def merge(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
 def split_days(df: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.DataFrame]]:
     if df.empty:
         return []
-    local = df.index.tz_convert(TZ)
+    local = df.index.tz_convert(M.tz)
     days = local.normalize().tz_localize(None)
     return [(d, df[days == d]) for d in sorted(set(days))]
 
 
 def _full_session(day: pd.DataFrame) -> bool:
-    last = day.index[-1].tz_convert(TZ)
-    return last.hour * 60 + last.minute >= CLOSE[0] * 60 + CLOSE[1] - BAR_MIN and len(day) >= 70
+    return _mins(day.index[-1]) >= SESSION_MIN() - BAR_MIN and len(day) >= 0.9 * SESSION_MIN() / BAR_MIN
 
 
 # --- symulacja ------------------------------------------------------------------------------
@@ -181,15 +250,17 @@ class Trade:
 
 
 def _cost(day: pd.DataFrame, i: int) -> float:
-    t = day.index[i].tz_convert(TZ)
-    mins = (t.hour * 60 + t.minute) - (OPEN[0] * 60 + OPEN[1])
-    c = SPREAD_PTS / 2 + SLIP_PTS
+    mins = _mins(day.index[i])
+    c = M.spread / 2 + M.slip
     return c * OPEN_COST_MULT if mins < OPEN_COST_MIN else c
 
 
-def _bar_at(day: pd.DataFrame, h: int, m: int) -> int | None:
-    t = day.index.tz_convert(TZ)
-    hit = np.flatnonzero((t.hour == h) & (t.minute == m))
+def _bar_at(day: pd.DataFrame, off: int) -> int | None:
+    """Świeca zaczynająca się `off` minut po otwarciu (ujemne: liczone od zamknięcia)."""
+    if off < 0:
+        off += SESSION_MIN()
+    mins = np.array([_mins(t) for t in day.index])
+    hit = np.flatnonzero(mins == off)
     return int(hit[0]) if len(hit) else None
 
 
@@ -233,13 +304,12 @@ def _finish(tr: Trade, day: pd.DataFrame, equity: float, stop_dist: float) -> Tr
     return tr
 
 
-def _sigma(prev_days: list[pd.DataFrame]) -> dict[tuple[int, int], float]:
+def _sigma(prev_days: list[pd.DataFrame]) -> dict[int, float]:
     """Średni |ruch od otwarcia| o danej godzinie z poprzednich sesji (szerokość „szumu”)."""
-    acc: dict[tuple[int, int], list[float]] = {}
+    acc: dict[int, list[float]] = {}
     for d in prev_days[-NOISE_DAYS:]:
         o = d["Open"].iloc[0]
-        t = d.index.tz_convert(TZ)
-        for k, cl in zip(zip(t.hour, t.minute), d["Close"].to_numpy()):
+        for k, cl in zip([_mins(t) for t in d.index], d["Close"].to_numpy()):
             acc.setdefault(k, []).append(abs(cl / o - 1))
     return {k: float(np.mean(v)) for k, v in acc.items() if len(v) >= max(5, NOISE_DAYS // 2)}
 
@@ -253,7 +323,7 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
         return out
     o = day["Open"].to_numpy(); h = day["High"].to_numpy(); lo = day["Low"].to_numpy(); c = day["Close"].to_numpy()
     last = len(day) - 1
-    eod = _bar_at(day, 15, 55)
+    eod = _bar_at(day, -BAR_MIN)
     eod = eod if eod is not None else (last if complete else len(day) + 99)
 
     def add(key, d, i, stop_dist, target_r, last_i):
@@ -273,7 +343,7 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
     # 2) ORB 30: zakres 6 świec, wybicie zamknięciem do 12:00 NY
     if len(day) > 6:
         hi, low = h[:6].max(), lo[:6].min()
-        lim = _bar_at(day, 12, 0) or last
+        lim = _bar_at(day, 150) or last
         for j in range(6, min(lim, last) + 1):
             if c[j] > hi or c[j] < low:
                 d = 1 if c[j] > hi else -1
@@ -287,13 +357,13 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
         if abs(gap) >= 0.003 and len(day) > 1:
             d = -1 if gap > 0 else 1
             dist = abs(o[1] - prev_close)
-            t_end = _bar_at(day, 10, 25)
+            t_end = _bar_at(day, 55)
             if dist > 0 and (o[1] - prev_close) * gap > 0:      # luka jeszcze otwarta o 9:35
                 add("gap", d, 1, dist, 1.0, t_end if t_end is not None else (last if complete else len(day) + 99))
     # 4) momentum dnia: kierunek od wczorajszego zamknięcia do 10:00 NY, gra 15:30–16:00 NY
     if prev_close:
-        i10 = _bar_at(day, 9, 55)
-        i1530 = _bar_at(day, 15, 30)
+        i10 = _bar_at(day, 25)
+        i1530 = _bar_at(day, -30)
         if i10 is not None and i1530 is not None:
             r1 = c[i10] / prev_close - 1
             if r1 != 0:
@@ -309,15 +379,15 @@ def _noise(day, prev_close, prev_days, eq, complete, eod) -> list[Trade]:
     o = day["Open"].to_numpy(); c = day["Close"].to_numpy()
     op = o[0]
     up_base, lo_base = max(op, prev_close), min(op, prev_close)
-    t = day.index.tz_convert(TZ)
+    offs = [_mins(x) for x in day.index]
     tp = (day["High"] + day["Low"] + day["Close"]) / 3
     vwap = tp.expanding().mean().to_numpy()          # brak wolumenu indeksu: VWAP ≈ średnia cena typowa
     trades: list[Trade] = []
     pos: Trade | None = None
     for j in range(len(day)):
-        if t[j].minute not in (25, 55) or (t[j].hour, t[j].minute) < (9, 55):
-            continue                                  # decyzje co 30 min, na zamknięciu świec :25/:55
-        k = (t[j].hour, t[j].minute)
+        if offs[j] < 25 or (offs[j] + BAR_MIN) % 30:
+            continue                                  # decyzje co 30 min od otwarcia, na zamknięciu świecy
+        k = offs[j]
         if k not in sig or j + 1 >= len(day) or j >= eod:
             continue
         upper, lower = up_base * (1 + sig[k]), lo_base * (1 - sig[k])
@@ -395,7 +465,7 @@ def _stats(rows: list[dict]) -> dict:
 
 
 def read_ledger() -> pd.DataFrame:
-    return pd.read_csv(LEDGER) if LEDGER.exists() else pd.DataFrame()
+    return pd.read_csv(_ledger_path()) if _ledger_path().exists() else pd.DataFrame()
 
 
 def archive_and_ledger(fresh: pd.DataFrame | None = None) -> dict:
@@ -404,8 +474,8 @@ def archive_and_ledger(fresh: pd.DataFrame | None = None) -> dict:
     df = merge(load_archive(), fresh)
     if df.empty:
         return {"bars": 0, "added": 0}
-    ARCHIVE.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(ARCHIVE)
+    _archive_path().parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(_archive_path())
     rows, _ = run_history(df)
     led = read_ledger()
     full = [x for x in rows if x["complete"]]
@@ -418,15 +488,49 @@ def archive_and_ledger(fresh: pd.DataFrame | None = None) -> dict:
         new = [x for x in full if x["date"] == first]
     new = [{k: v for k, v in x.items() if k != "complete"} for x in new]
     if new:
-        LEDGER.parent.mkdir(parents=True, exist_ok=True)
+        _ledger_path().parent.mkdir(parents=True, exist_ok=True)
         out = pd.concat([led, pd.DataFrame(new)]) if len(led) else pd.DataFrame(new)
-        out.to_csv(LEDGER, index=False)
+        out.to_csv(_ledger_path(), index=False)
     return {"bars": len(df), "added": len(new)}
 
 
-def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None, md=None) -> dict:
-    """Plik cfd.json dla aplikacji."""
-    now = now or pd.Timestamp.now(tz="UTC")
+def rhythm(df: pd.DataFrame) -> dict | None:
+    """Rytm sesji bieżącego rynku z pełnych sesji w archiwum: średni ruch w każdym półgodzinnym
+    odcinku (w % i jako część ruchu całego dnia) oraz jak często kierunek po pierwszej godzinie
+    utrzymał się do zamknięcia."""
+    days = [d for _, d in split_days(df) if _full_session(d)]
+    if len(days) < 10:
+        return None
+    sm = SESSION_MIN()
+    blocks = list(range(0, sm, 30))
+    acc = {b: [] for b in blocks}
+    keep, ranges = [], []
+    for d in days:
+        offs = np.array([_mins(t) for t in d.index])
+        o = d["Open"].to_numpy(); c = d["Close"].to_numpy()
+        for b in blocks:
+            m = (offs >= b) & (offs < b + 30)
+            if m.any():
+                i0, i1 = np.flatnonzero(m)[[0, -1]]
+                acc[b].append(abs(c[i1] / o[i0] - 1) * 100)
+        h1 = np.flatnonzero(offs < 60)
+        if len(h1):
+            first = c[h1[-1]] - o[0]
+            if first != 0:
+                keep.append(np.sign(c[-1] - o[0]) == np.sign(first))
+        ranges.append((d["High"].max() / d["Low"].min() - 1) * 100)
+    avg = {b: float(np.mean(v)) for b, v in acc.items() if v}
+    tot = sum(avg.values()) or 1
+    f = 60 / sm                                   # błądzenie losowe: P(ten sam znak) = 1/2 + asin(√f)/π
+    return {"days": len(days), "first_hour_holds_pct": round(float(np.mean(keep)) * 100, 1) if keep else None,
+            "first_hour_random_pct": round((0.5 + math.asin(math.sqrt(f)) / math.pi) * 100, 1),
+            "avg_range_pct": round(float(np.mean(ranges)), 2),
+            "blocks": [{"from": _clock(b), "to": _clock(min(b + 30, sm)), "move_pct": round(avg[b], 3),
+                        "share_pct": round(avg[b] / tot * 100, 1)} for b in blocks if b in avg]}
+
+
+def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
+    """Jeden rynek (bieżący M) do cfd.json."""
     fresh = fetch() if fresh is None else fresh
     df = merge(load_archive(), fresh)
     rows, today = run_history(df)
@@ -437,31 +541,29 @@ def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None, m
         mine = [x for x in rows if x["strategy"] == k]
         test = [x for x in mine if live_start is None or x["date"] < live_start]
         live = led[led["strategy"] == k].to_dict("records") if len(led) else []
-        strategies.append({"id": k, **s, "test": _stats(test), "live": _stats(live),
+        strategies.append({"id": k, **s, "rule": rule_text(k), "test": _stats(test), "live": _stats(live),
                            "equity": [[x["date"], x["equity"]] for x in mine][-250:],
-                           "recent": mine[-8:][::-1]})
-    t_ny = now.tz_convert(TZ)
-    hm = t_ny.hour * 60 + t_ny.minute
+                           "recent": mine[-80:][::-1]})
+    t = now.tz_convert(M.tz)
+    hm = t.hour * 60 + t.minute
+    o, c = M.open[0] * 60 + M.open[1], M.close[0] * 60 + M.close[1]
     state = "zamknięta"
-    if t_ny.weekday() < 5 and OPEN[0] * 60 + OPEN[1] <= hm < CLOSE[0] * 60 + CLOSE[1]:
+    if t.weekday() < 5 and o <= hm < c:
         state = "trwa"
-    elif t_ny.weekday() < 5 and hm < OPEN[0] * 60 + OPEN[1]:
+    elif t.weekday() < 5 and hm < o:
         state = "przed otwarciem"
-    out = {"generated_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "session": state, "live_start": live_start,
-           "costs": {"spread_pts": SPREAD_PTS, "slip_pts": SLIP_PTS, "open_mult": OPEN_COST_MULT,
+    out = {"id": M.id, "name": M.name, "xtb": M.xtb, "session": state, "live_start": live_start,
+           "hours": [_clock(0), _clock(SESSION_MIN())], "session_bars": SESSION_MIN() // BAR_MIN,
+           "has_volume": bool(M.volume_from), "volume_from": M.volume_from,
+           "costs": {"spread_pts": M.spread, "slip_pts": M.slip, "open_mult": OPEN_COST_MULT,
                      "capital": CAPITAL, "risk_pct": RISK * 100, "leverage": MAX_LEVERAGE},
-           "strategies": strategies, "today": None, "bars": len(df)}
-    if md is not None:
-        from . import flows
-        try:
-            out["flows"] = flows.export(md, now)
-        except Exception as e:  # noqa: BLE001
-            log.warning("flows: %s", e)
+           "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df)}
     if today:
         day = today["day"]
         out["today"] = {
             "date": today["date"], "complete": today["complete"], "prev_close": today["prev_close"],
             "last_bar": day.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "open_t": int((day.index[0].tz_convert(M.tz).normalize() + pd.Timedelta(minutes=M.open[0] * 60 + M.open[1])).timestamp() * 1000),
             "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2),
                       int(getattr(r, "Volume", 0)) if getattr(r, "Volume", 0) == getattr(r, "Volume", 0) else 0]
                      for ts, r in zip(day.index, day.itertuples())],
@@ -473,3 +575,30 @@ def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None, m
                         "r": t.r, "pnl": t.pnl, "open": t.open, "notes": t.notes} for t in today["trades"]],
         }
     return out
+
+
+def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None, md=None,
+           markets: tuple[str, ...] | None = None) -> dict:
+    """Plik cfd.json: wszystkie rynki (US100, US30, W20). `fresh` – świeże dane dla każdego rynku
+    (None = pobierz z Yahoo; pusty DataFrame = tylko archiwum)."""
+    now = now or pd.Timestamp.now(tz="UTC")
+    out = {"generated_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "markets": []}
+    for mid in markets or tuple(MARKETS):
+        with use(mid):
+            try:
+                out["markets"].append(_export_one(fresh, now))
+            except Exception as e:  # noqa: BLE001
+                log.warning("CFD %s: %s", mid, e)
+    return out
+
+
+def archive_all() -> dict:
+    """Codzienny workflow: archiwum świec i dziennik na niby dla każdego rynku."""
+    res = {}
+    for mid in MARKETS:
+        with use(mid):
+            try:
+                res[mid] = archive_and_ledger()
+            except Exception as e:  # noqa: BLE001
+                res[mid] = {"error": str(e)}
+    return res
