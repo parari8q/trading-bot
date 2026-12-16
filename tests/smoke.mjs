@@ -105,6 +105,17 @@ for (const k of ["wig20", "mwig40", "us", "all"]) {
   await page.click(`#segf a[data-k="${k}"]`);
   ok((await page.$$("#rows tr")).length >= (k === "us" ? 100 : 15), `Wykresy: filtr ${k} pusty`);
 }
+await go("#/variants/dziennik", "Dziennik pusty", "a[href='#/dziennik/nowe']");
+await go("#/dziennik/nowe", "Nowe zagranie", "#jSave");
+await page.fill("#jSym", "US100"); await page.fill("#jEntry", "20000"); await page.fill("#jStop", "19950"); await page.fill("#jQty", "2");
+await page.fill("#jExit", "20100"); await page.click(".chip input");
+ok(/2,00 R/.test(await page.$eval("#jCalc", (e) => e.textContent)), "Dziennik: zły wynik w R");
+await page.click("#jSave"); await page.waitForSelector(".calgrid");
+ok(/\+2,00 R/.test(await page.$eval("#view", (e) => e.textContent)), "Dziennik: brak wyniku w tabeli");
+await page.click("#view tbody tr.click"); await page.waitForSelector("#jDel");
+await page.click("#jDel"); await page.click("#jDel"); await page.waitForSelector("a[href='#/dziennik/nowe']");
+ok(!(await page.$(".calgrid")), "Dziennik: zagranie nie usunięte");
+check("Dziennik");
 await go("#/nauka", "Nauka", ".step");
 await go("#/narzedzia", "Kalkulator", "#mOut dl");
 ok(/szt\./.test(await page.$eval("#cOut", (e) => e.textContent)), "Kalkulator: brak liczby sztuk");
@@ -159,7 +170,7 @@ for (const id of pzIds) {
     ok(navOk, "Telefon: dolny pasek zakładek nie mieści się albo przyciski są mniejsze niż 44 px");
     const bugOver = await mp.evaluate(() => { const b = document.querySelector(".poebug"), n = document.querySelector("nav"); if (!b) return false; return b.getBoundingClientRect().bottom > n.getBoundingClientRect().top; });
     ok(!bugOver, "Telefon: przycisk zgłoszeń zasłania pasek zakładek");
-    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/nauka", "#/trening", "#/narzedzia", "#/lekcje/r", "#/analiza", "#/zadania", "#/history"]) {
+    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/narzedzia", "#/lekcje/r", "#/analiza", "#/zadania", "#/history"]) {
       await mp.goto(URL0 + h); await mp.waitForTimeout(500);
       const w = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);

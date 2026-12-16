@@ -91,6 +91,9 @@ async function todayStrip(nSig, live) {
     tiles.push(`<div class="tcard" title="Jaka część spółek jest nad swoją średnią z 200 sesji (trend długi) i 50 sesji (trend średni)"><div class="k">🌡️ Kondycja rynku</div>
       <div class="s" style="line-height:1.6;color:var(--text)">${Object.entries(b).map(([k, x]) => `${k}: <b>${word(x.above200_pct)}</b> <span class="muted">· ${num(x.above200_pct, 0)}% nad śr. 200 · ${num(x.above50_pct, 0)}% nad śr. 50</span>`).join('<br>')}</div></div>`);
   }
+  const jr = jrLoad(), jOpen = jr.filter(x => x.exit == null || x.exit === '');
+  tiles.push(`<a class="tcard" href="#/variants/dziennik"><div class="k">📒 Mój dziennik</div><div class="v">${jr.length ? `${jOpen.length} otwarte` : 'Zacznij zapisywać'}</div>
+    <div class="s">${jr.length ? `${jr.length - jOpen.length} zamkniętych zagrań` : 'swoje zagrania: wynik w R, błędy, kalendarz'}</div></a>`);
   tiles.push(`<a class="tcard" href="#/" onclick="document.getElementById('sig')?.scrollIntoView({behavior:'smooth'});return false"><div class="k">📊 Akcje A/B/C</div><div class="v">${nSig ? `${nSig} sygn. mistrzów` : 'bez sygnałów'}</div><div class="s">GPW i USA, na następną sesję</div></a>`);
   const sc = idx ? pzScore(idx) : null, ld = LESSONS.filter(l => lsDone()[l.id]).length;
   tiles.push(`<a class="tcard" href="#/nauka"><div class="k">🎓 Nauka</div><div class="v">${ld < LESSONS.length ? `Lekcja ${ld + 1} z ${LESSONS.length}` : sc ? `Zadania ${sc.n}/${sc.total}` : 'Zadania'}</div>
@@ -497,10 +500,11 @@ function shortDiff(v) {
     .replace(/\bTrue\b/g, 'tak').replace(/\bFalse\b/g, 'nie').replace(/\boff\b/g, 'wyłączony')
     .replace(/stress_only/g, 'tylko nerwowy rynek').replace(/calm_only/g, 'tylko spokojny rynek');
 }
-const SEG = cur => `<div class="seg"><a href="#/variants" class="${cur === 'akcje' ? 'on' : ''}">📊 Akcje A/B/C</a><a href="#/variants/cfd" class="${cur === 'cfd' ? 'on' : ''}">⚡ CFD Nasdaq</a></div>`;
+const SEG = cur => `<div class="seg"><a href="#/variants" class="${cur === 'akcje' ? 'on' : ''}">📊 Akcje A/B/C</a><a href="#/variants/cfd" class="${cur === 'cfd' ? 'on' : ''}">⚡ CFD</a><a href="#/variants/dziennik" class="${cur === 'dziennik' ? 'on' : ''}">📒 Mój dziennik</a></div>`;
 
 async function viewVariants(sub) {
   if (sub === 'cfd') return viewCfdStrategies();
+  if (sub === 'dziennik') return viewJournal();
   const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json')]);
   const ranked = [...variants.filter(v => v.role !== 'retired')].sort((a, b) => (b.final_equity ?? 0) - (a.final_equity ?? 0));
   const varRows = ranked.map(v => `<tr class="click" onclick="location.hash='#/variant/${v.id}'">
@@ -1290,10 +1294,166 @@ function viewNarzedzia() {
   calc();
 }
 
+// --- Mój dziennik zagrań (pomysł: TradeNote, TradeTally, LuxAlgo Trade Journal). Dane tylko w tej przeglądarce. ---
+const JR_KEY = 'dziennik';
+const jrLoad = () => JSON.parse(localStorage.getItem(JR_KEY) || '[]');
+const jrSave = a => localStorage.setItem(JR_KEY, JSON.stringify(a));
+const SETUPS = ['A – odbicie', 'B – wybicie', 'C – powrót nad średnią', 'Wybicie z 5 min', 'Wybicie z 30 min', 'Zamknięcie luki', 'Wyjście z szumu', 'Momentum dnia', 'EMA 200', 'Formacja', 'Inny'];
+const MISTAKES = ['FOMO (gonienie ceny)', 'Przesunięty stop', 'Brak stopu', 'Za wcześnie zamknięte', 'Za duża pozycja', 'Odegranie się po stracie', 'Poza planem'];
+const CFD_IDX = { US100: 'Nasdaq 100 (US100)', US30: 'Dow Jones (US30)', W20: 'WIG20 (W20)' };
+function jrCalc(t) {
+  const d = t.dir === 'short' ? -1 : 1, risk = Math.abs(t.entry - t.stop);
+  const out = { d, risk };
+  if (t.exit != null && t.exit !== '') {
+    const move = d * (t.exit - t.entry);
+    out.r = risk > 0 ? move / risk : null;
+    out.pnl = move * (+t.qty || 0) - (+t.fees || 0);
+  }
+  return out;
+}
+async function jrPrices() {
+  const list = await load('symbols.json').catch(() => []);
+  const px = Object.fromEntries(list.map(s => [s.symbol, s.live?.price ?? s.close]));
+  const c = await load('cfd.json').catch(() => null);
+  for (const m of c?.markets || []) { const b = m.today?.bars; if (b && b.length) px[m.id] = b[b.length - 1][4]; }
+  return { px, list };
+}
+
+async function viewJournal() {
+  const all = jrLoad().sort((a, b) => (b.date_in || '').localeCompare(a.date_in || ''));
+  const { px } = await jrPrices();
+  const filt = localStorage.getItem('jr-acc') || 'all';
+  const tr = all.filter(t => filt === 'all' || t.account === filt);
+  const closed = tr.filter(t => t.exit != null && t.exit !== ''), open = tr.filter(t => !(t.exit != null && t.exit !== ''));
+  const cs = closed.map(t => ({ t, ...jrCalc(t) })).filter(x => x.r != null);
+  const n = cs.length, wins = cs.filter(x => x.r > 0);
+  const avgR = n ? cs.reduce((s, x) => s + x.r, 0) / n : null;
+  const sumPnl = cs.reduce((s, x) => s + (x.pnl || 0), 0);
+  // krzywa w R (po dacie wyjścia)
+  const byExit = [...cs].sort((a, b) => (a.t.date_out || '').localeCompare(b.t.date_out || ''));
+  let acc = 0; const curve = byExit.map(x => [x.t.date_out, 1000 + (acc += x.r) * 10]);
+  const group = key => {
+    const g = {};
+    for (const x of cs) for (const k of [].concat(x.t[key] || [])) (g[k] ||= []).push(x.r);
+    return Object.entries(g).sort((a, b) => b[1].length - a[1].length).map(([k, rs]) => `<tr><td>${esc(k)}</td><td class="num">${rs.length}</td>
+      <td class="num">${num(rs.filter(r => r > 0).length / rs.length * 100, 0)}%</td><td class="num">${rr(rs.reduce((s, r) => s + r, 0) / rs.length)}</td><td class="num">${rr(rs.reduce((s, r) => s + r, 0))}</td></tr>`).join('');
+  };
+  const setupRows = group('setup'), mistakeRows = group('mistakes');
+  const row = x => { const c = jrCalc(x), now = px[x.symbol];
+    const ur = c.exit == null && now != null && c.risk > 0 ? c.d * (now - x.entry) / c.risk : null;
+    return `<tr class="click" onclick="location.hash='#/dziennik/${x.id}'"><td>${dmyy(x.date_in)}</td><td><b>${esc(x.name || x.symbol)}</b>${x.account === 'real' ? ' <span class="badge champion">💰</span>' : ''}</td>
+      <td>${x.dir === 'short' ? '⬇ short' : '⬆ long'}</td><td class="num">${num(+x.entry)}</td>
+      <td class="num">${x.exit != null && x.exit !== '' ? num(+x.exit) : now != null ? `<span class="muted">teraz ${num(now)}</span>` : '–'}</td>
+      <td class="num">${c.r != null ? rr(c.r) : ur != null ? `<span class="muted">${rr(ur)}</span>` : '–'}</td><td class="num hide-sm">${c.pnl != null ? zl(c.pnl) : '–'}</td><td class="hide-sm small">${esc(x.setup || '')}</td></tr>`; };
+  $view.innerHTML = SEG('dziennik') + `
+    <div class="row spread"><div class="seg" style="margin:0">${[['all', 'Wszystkie'], ['paper', 'Na niby'], ['real', '💰 Prawdziwe']].map(([k, l]) => `<a href="#/variants/dziennik" data-k="${k}" class="jracc ${k === filt ? 'on' : ''}">${l}</a>`).join('')}</div>
+      <a class="btn primary" href="#/dziennik/nowe">＋ Dodaj zagranie</a></div>
+    ${!all.length ? `<div class="card" style="margin-top:12px"><h3>Twój dziennik zagrań</h3><p>Wpisuj tu swoje transakcje – na niby albo prawdziwe z XTB. Apka policzy wynik w R i w złotówkach, trafność, wartość oczekiwaną,
+      pokaże kalendarz zysków i strat oraz które setupy i które błędy kosztują cię najwięcej. Regularny przegląd dziennika to jedna z niewielu rzeczy, które według badań i praktyków naprawdę poprawiają wyniki (lekcja <a href="#/lekcje/proces">Oceniaj decyzje, nie wynik</a>).</p>
+      <p class="small muted">Dane są zapisane tylko w tej przeglądarce (nic nie wysyłamy). Na dole jest kopia zapasowa – plik do przeniesienia na inne urządzenie.</p></div>` : `
+    <div class="today" style="margin-top:12px">
+      <div class="tcard"><div class="k">Zamknięte</div><div class="v">${n}</div><div class="s">otwarte: ${open.length}</div></div>
+      <div class="tcard"><div class="k">Trafność</div><div class="v">${n ? num(wins.length / n * 100, 0) + '%' : '–'}</div><div class="s">${n ? `próg przy średnich wynikach: ${wins.length && n > wins.length ? num(100 / (1 + (wins.reduce((s, x) => s + x.r, 0) / wins.length) / Math.abs(cs.filter(x => x.r <= 0).reduce((s, x) => s + x.r, 0) / (n - wins.length) || 1)), 0) + '%' : '–'}` : ''}</div></div>
+      <div class="tcard"><div class="k">Średnio na zagranie</div><div class="v">${avgR != null ? rr(avgR) : '–'}</div><div class="s">razem ${n ? rr(cs.reduce((s, x) => s + x.r, 0)) : '–'}</div></div>
+      <div class="tcard"><div class="k">Wynik</div><div class="v">${zl(sumPnl)}</div><div class="s">po wpisanych opłatach</div></div>
+    </div>
+    ${curve.length > 1 ? `<div class="card" style="margin-top:12px"><b>Krzywa wyniku</b> <span class="small muted">(1000 zł, gdyby każde zagranie ryzykowało 1% = 10 zł)</span>${equityChart(curve)}</div>` : ''}
+    ${jrCalendar(cs)}
+    ${open.length ? `<h2>Otwarte</h2><div class="tablewrap"><table><thead><tr><th>Wejście</th><th>Instrument</th><th>Kierunek</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">R</th><th class="num hide-sm">Wynik</th><th class="hide-sm">Setup</th></tr></thead><tbody>${open.map(row).join('')}</tbody></table></div>` : ''}
+    ${closed.length ? `<h2>Zamknięte</h2><div class="tablewrap"><table><thead><tr><th>Wejście</th><th>Instrument</th><th>Kierunek</th><th class="num">Cena</th><th class="num">Wyjście</th><th class="num">R</th><th class="num hide-sm">Wynik</th><th class="hide-sm">Setup</th></tr></thead><tbody>${closed.map(row).join('')}</tbody></table></div>` : ''}
+    ${setupRows ? `<h2>Wg setupu</h2><div class="tablewrap"><table><thead><tr><th>Setup</th><th class="num">Zagr.</th><th class="num">Trafne</th><th class="num">Średnio</th><th class="num">Razem</th></tr></thead><tbody>${setupRows}</tbody></table></div>` : ''}
+    ${mistakeRows ? `<h2>Ile kosztują błędy</h2><div class="tablewrap"><table><thead><tr><th>Błąd</th><th class="num">Zagr.</th><th class="num">Trafne</th><th class="num">Średnio</th><th class="num">Razem</th></tr></thead><tbody>${mistakeRows}</tbody></table></div>` : ''}`}
+    <details class="card small" style="margin-top:14px"><summary><b>Kopia zapasowa</b></summary>
+      <p>Dziennik jest zapisany tylko w tej przeglądarce. Pobierz plik, żeby przenieść go na telefon albo komputer, i wczytaj go tam.</p>
+      <div class="row"><button id="jrExp">⬇ Pobierz plik</button><label class="btn">⬆ Wczytaj plik<input type="file" id="jrImp" accept=".json,application/json" hidden></label></div></details>`;
+  $view.querySelectorAll('.jracc').forEach(a => a.onclick = e => { e.preventDefault(); localStorage.setItem('jr-acc', a.dataset.k); viewJournal(); });
+  document.getElementById('jrExp').onclick = () => { const b = new Blob([JSON.stringify(jrLoad(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `dziennik-${new Date().toISOString().slice(0, 10)}.json`; a.click(); };
+  document.getElementById('jrImp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const inc = JSON.parse(await f.text()); if (!Array.isArray(inc)) throw 0;
+      const cur = jrLoad(), ids = new Set(cur.map(x => x.id)); jrSave(cur.concat(inc.filter(x => x && x.id && !ids.has(x.id)))); viewJournal();
+    } catch { alertBox('To nie jest plik dziennika.'); }
+  };
+}
+function alertBox(msg) { const p = document.createElement('p'); p.className = 'why'; p.textContent = msg; $view.prepend(p); }
+
+function jrCalendar(cs) {
+  if (!cs.length) return '';
+  const day = {};
+  for (const x of cs) { const d = x.t.date_out || x.t.date_in; (day[d] ||= { r: 0, pnl: 0, n: 0 }); day[d].r += x.r; day[d].pnl += x.pnl || 0; day[d].n++; }
+  const last = Object.keys(day).sort().pop();
+  const ym = localStorage.getItem('jr-ym') || last.slice(0, 7);
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1, 1)), dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7;
+  const cells = Array(lead).fill('<div></div>').concat(Array.from({ length: dim }, (_, i) => {
+    const d = `${ym}-${String(i + 1).padStart(2, '0')}`, v = day[d];
+    return `<div class="cal ${v ? (v.r >= 0 ? 'pos' : 'neg') : ''}"><span>${i + 1}</span>${v ? `<b>${v.r > 0 ? '+' : ''}${num(v.r, 1)}R</b>` : ''}</div>`;
+  }));
+  const mons = Object.keys(day).map(d => d.slice(0, 7)).filter((x, i, a) => a.indexOf(x) === i).sort();
+  const mR = Object.entries(day).filter(([d]) => d.startsWith(ym)).reduce((s, [, v]) => s + v.r, 0);
+  return `<div class="card" style="margin-top:12px"><div class="row spread"><b>Kalendarz ${new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('pl-PL', { month: 'long', year: 'numeric', timeZone: 'UTC' })}: ${rr(mR)}</b>
+    <select id="jrYm" class="trsel">${mons.map(x => `<option ${x === ym ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+    <div class="calgrid">${['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'].map(d => `<div class="muted small">${d}</div>`).join('')}${cells.join('')}</div></div>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'jrYm') { localStorage.setItem('jr-ym', e.target.value); viewJournal(); } });
+
+async function viewJournalEntry(id) {
+  const all = jrLoad();
+  const isNew = id === 'nowe';
+  const t = isNew ? { id: 't' + Date.now().toString(36), dir: 'long', account: 'paper', date_in: new Date().toISOString().slice(0, 10), mistakes: [] } : all.find(x => x.id === id);
+  if (!t) { $view.innerHTML = '<p>Nie ma takiego zagrania.</p>'; return; }
+  const { px, list } = await jrPrices();
+  const opts = Object.entries(CFD_IDX).map(([k, l]) => `<option value="${k}">${l} · CFD</option>`).join('') + list.map(s => `<option value="${esc(s.symbol)}">${esc(s.name)} (${esc(s.ticker)})</option>`).join('');
+  const v = k => t[k] == null ? '' : esc(t[k]);
+  $view.innerHTML = `<div class="row spread"><h1 style="margin:0">${isNew ? '＋ Nowe zagranie' : '✏️ Zagranie'}</h1><a class="btn" href="#/variants/dziennik">← Dziennik</a></div>
+    <div class="card" style="margin-top:12px"><div class="form">
+      <label style="grid-column:1/-1">Instrument<input list="jrSyms" id="jSym" value="${v('symbol')}" placeholder="np. PKN.WA, US100, AAPL" autocomplete="off"><datalist id="jrSyms">${opts}</datalist></label>
+      <label>Kierunek<select id="jDir" class="trsel"><option value="long" ${t.dir === 'long' ? 'selected' : ''}>⬆ long (kupno)</option><option value="short" ${t.dir === 'short' ? 'selected' : ''}>⬇ short (sprzedaż)</option></select></label>
+      <label>Konto<select id="jAcc" class="trsel"><option value="paper" ${t.account !== 'real' ? 'selected' : ''}>Na niby</option><option value="real" ${t.account === 'real' ? 'selected' : ''}>💰 Prawdziwe</option></select></label>
+      <label>Data wejścia<input type="date" id="jDin" value="${v('date_in')}"></label>
+      <label>Cena wejścia<input type="number" step="any" id="jEntry" value="${v('entry')}"></label>
+      <label>Stop loss<input type="number" step="any" id="jStop" value="${v('stop')}"></label>
+      <label>Cel (opcjonalnie)<input type="number" step="any" id="jTarget" value="${v('target')}"></label>
+      <label>Ilość (szt. albo zł za punkt)<input type="number" step="any" id="jQty" value="${v('qty')}"></label>
+      <label>Opłaty, spread, swap (zł)<input type="number" step="any" id="jFees" value="${v('fees')}"></label>
+      <label>Data wyjścia<input type="date" id="jDout" value="${v('date_out')}"></label>
+      <label>Cena wyjścia (puste = otwarta)<input type="number" step="any" id="jExit" value="${v('exit')}"></label>
+      <label style="grid-column:1/-1">Setup<select id="jSetup" class="trsel"><option value=""></option>${SETUPS.map(s => `<option ${t.setup === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+    </div>
+    <p id="jCalc" class="why"></p>
+    <p class="small"><b>Błędy</b> (zaznacz uczciwie – to najcenniejsza część dziennika):</p>
+    <div class="chips">${MISTAKES.map(m => `<label class="chip"><input type="checkbox" value="${esc(m)}" ${(t.mistakes || []).includes(m) ? 'checked' : ''}> ${esc(m)}</label>`).join('')}</div>
+    <label class="small muted" style="display:grid;gap:4px;margin-top:10px">Notatka: dlaczego wchodzę, co widzę na wykresie, co czuję<textarea id="jNote" rows="4">${v('note')}</textarea></label>
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="jSave">Zapisz</button>
+      ${!isNew ? '<button id="jDel" class="danger">Usuń</button>' : ''}
+      ${!isNew && t.symbol && !CFD_IDX[t.symbol] ? `<a class="btn" href="#/chart/${encodeURIComponent(t.symbol)}">Wykres</a>` : ''}</div></div>`;
+  const g = id2 => document.getElementById(id2).value;
+  const read = () => ({ ...t, symbol: g('jSym').trim(), name: (list.find(s => s.symbol === g('jSym').trim())?.name) || CFD_IDX[g('jSym').trim()] || g('jSym').trim(),
+    dir: g('jDir'), account: g('jAcc'), date_in: g('jDin'), entry: +g('jEntry'), stop: +g('jStop'), target: g('jTarget') === '' ? null : +g('jTarget'),
+    qty: g('jQty') === '' ? null : +g('jQty'), fees: g('jFees') === '' ? null : +g('jFees'), date_out: g('jDout') || null, exit: g('jExit') === '' ? null : +g('jExit'),
+    setup: g('jSetup'), mistakes: [...$view.querySelectorAll('.chip input:checked')].map(i => i.value), note: g('jNote') });
+  const upd = () => { const x = read(), c = jrCalc(x); const el = document.getElementById('jCalc');
+    if (!x.entry || !x.stop || c.risk === 0) { el.textContent = 'Wpisz cenę wejścia i stop – policzę ryzyko i wynik w R.'; return; }
+    const rk = x.qty ? c.risk * x.qty : null, tR = x.target ? c.d * (x.target - x.entry) / c.risk : null, now = px[x.symbol];
+    el.innerHTML = `Ryzyko: ${num(c.risk)} na sztukę/punkt${rk ? ` = <b>${num(rk)} zł</b>` : ''}${tR != null ? ` · cel to <b>${num(tR, 1)} R</b>` : ''}${c.r != null ? ` · wynik <b>${rr(c.r)}</b>${c.pnl != null && x.qty ? ` (${zl(c.pnl)})` : ''}` : now != null ? ` · teraz ${num(now)}: <b>${rr(c.d * (now - x.entry) / c.risk)}</b>` : ''}`; };
+  $view.querySelectorAll('input,select,textarea').forEach(e => e.addEventListener('input', upd));
+  upd();
+  document.getElementById('jSave').onclick = () => {
+    const x = read();
+    if (!x.symbol || !x.entry || !x.stop) { alertBox('Uzupełnij instrument, cenę wejścia i stop loss.'); return; }
+    if (x.exit != null && !x.date_out) x.date_out = new Date().toISOString().slice(0, 10);
+    const cur = jrLoad().filter(y => y.id !== x.id); cur.push(x); jrSave(cur); location.hash = '#/variants/dziennik';
+  };
+  const del = document.getElementById('jDel');
+  if (del) del.onclick = () => { if (del.dataset.sure) { jrSave(jrLoad().filter(y => y.id !== t.id)); location.hash = '#/variants/dziennik'; } else { del.dataset.sure = 1; del.textContent = 'Na pewno usunąć?'; } };
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', lekcje: 'nauka', trening: 'nauka', narzedzia: 'nauka', cfd: 'cfd' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', lekcje: 'nauka', trening: 'nauka', narzedzia: 'nauka', cfd: 'cfd' }[page])));
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
@@ -1301,6 +1461,7 @@ async function route() {
     else if (page === 'nauka') await viewNauka();
     else if (page === 'lekcje') viewLesson(a);
     else if (page === 'trening') await viewTrener(a);
+    else if (page === 'dziennik') await viewJournalEntry(a);
     else if (page === 'narzedzia') viewNarzedzia();
     else if (page === 'variant') await viewVariant(a);
     else if (page === 'history') await viewHistory(a, b);

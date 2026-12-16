@@ -199,3 +199,15 @@ a.step:hover { border-color: var(--muted); }
 .trsel { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 14px; min-height: 44px; }
 .trbtns button.close { flex: 1; border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .trbtns > button { flex: 1; }
+
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; text-align: center; }
+.cal { background: var(--panel2); border-radius: 6px; min-height: 44px; padding: 3px; font-size: 11px; display: grid; align-content: start; }
+.cal span { color: var(--muted); text-align: left; } .cal b { font-size: 12px; }
+.cal.pos { background: rgba(38,166,154,.22); } .cal.pos b { color: var(--up); }
+.cal.neg { background: rgba(239,83,80,.2); } .cal.neg b { color: var(--down); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 13px; cursor: pointer; min-height: 36px; }
+.chip:has(input:checked) { border-color: var(--down); color: var(--down); }
+textarea { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; width: 100%; }
+button.danger { border-color: var(--down); color: var(--down); }
+.form select.trsel { width: 100%; }
