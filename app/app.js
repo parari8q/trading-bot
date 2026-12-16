@@ -932,11 +932,16 @@ function rhythmCard(m) {
       <span class="muted">(przy czystym przypadku byłoby ok. ${num(r.first_hour_random_pct, 0)}%, bo pierwsza godzina to już spora część ruchu dnia)</span>.</p></details>`;
 }
 
-async function viewCfd(mid) {
+async function viewCfd(mid, day) {
   const c = await load('cfd.json');
   const m = pickMarket(c, mid);
   if (!m) { $view.innerHTML = '<p class="muted">Brak danych CFD.</p>'; return; }
-  const t = m.today;
+  let t = m.today;
+  if (day && day !== m.today?.date) {
+    const all = await load(`sessions/${m.id}.json`).catch(() => []);
+    t = all.find(x => x.date === day) || m.today;
+  }
+  const isArch = t && t !== m.today;
   const STATE = { 'trwa': '🟢 sesja trwa', 'przed otwarciem': `⏳ przed otwarciem (${m.hours[0]})`, 'zamknięta': '⚪ sesja zamknięta' };
   const lastBar = t ? new Date(t.last_bar) : null;
   const cards = m.strategies.map(s => `<div class="card cfdcard" style="border-left:4px solid ${CFD_COLOR[s.id]}">
@@ -945,10 +950,14 @@ async function viewCfd(mid) {
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
       <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a></div>
     </div>`).join('');
+  const days = [...new Set([...(m.archive || []), ...(m.today ? [m.today.date] : [])])].sort().reverse();
   $view.innerHTML = `<h1>⚡ Na żywo: CFD od otwarcia do zamknięcia</h1>
     ${MSEG(c, m.id, '#/cfd')}
-    <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · ${STATE[m.session] || ''}${t ? ` · ${t.complete ? 'ostatnia pełna sesja' : 'dzisiaj'} ${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}
-      <span class="muted">· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min' : ''}</span></p>
+    ${days.length > 1 ? `<div class="row" style="margin:-4px 0 8px"><span class="small muted">Sesja:</span>
+      <select id="cfdDay" class="trsel">${days.map(d => `<option value="${d}" ${d === t?.date ? 'selected' : ''}>${dmyy(d)}${d === m.today?.date ? (m.today.complete ? ' (ostatnia)' : ' (dziś)') : ''}</option>`).join('')}</select>
+      <span class="small muted">archiwum od 16.12.2026</span></div>` : ''}
+    <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · ${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}
+      <span class="muted">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min' : ''}`}</span></p>
     ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
     <div class="legend small">${m.strategies.map(s => `<span><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</span>`).join('')}<span class="muted">· przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
     <div class="cfdgrid">${cards}</div>
@@ -960,7 +969,9 @@ async function viewCfd(mid) {
       ${m.has_volume ? `<p><b>VWAP</b> = średnia cena dnia ważona obrotem (obrót z ETF-u ${esc(m.volume_from)}, bo sam indeks nie ma wolumenu).</p>` : '<p>Dla WIG20 nie mamy obrotu z 5 minut, więc linia to zwykła średnia cena dnia.</p>'}
       <p class="muted">Na CFD w XTB traci 78% rachunków detalicznych. Research: <a href="https://claude.ai/artifact/R4LPr12JXHC9LULFvjTa3Y" target="_blank" rel="noopener">Strategie CFD na otwarcie rynku</a> · lekcja <a href="#/lekcje/cfd">CFD: dźwignia, spread i swap</a>.</p>
     </details>`;
-  if (t && t.bars.length) await mountCfdChart(m);
+  const sel = document.getElementById('cfdDay');
+  if (sel) sel.onchange = () => { location.hash = sel.value === m.today?.date ? `#/cfd/${m.id}` : `#/cfd/${m.id}/${sel.value}`; };
+  if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
 }
 
 // VWAP sesji: obrót z ETF-u QQQ (indeks nie ma wolumenu); bez obrotu – średnia cena typowa
@@ -970,7 +981,10 @@ if (window.klinecharts && !window.__vwapReg) {
     name: 'VWAP', shortName: 'VWAP', series: 'price', precision: 1,
     figures: [{ key: 'vwap', title: 'VWAP: ', type: 'line' }],
     styles: { lines: [{ color: '#e0e0e0', size: 1, style: 'dashed', dashedValue: [4, 3] }] },
-    calc: list => { let pv = 0, v = 0, n = 0, s = 0; return list.map(k => { const tp = (k.high + k.low + k.close) / 3; pv += tp * (k.volume || 0); v += k.volume || 0; s += tp; n++; return { vwap: v > 0 ? pv / v : s / n }; }); },
+    calc: list => { let pv = 0, v = 0, n = 0, s = 0, prevT = null; return list.map(k => {
+      if (prevT != null && k.timestamp - prevT > 3 * 36e5) { pv = 0; v = 0; n = 0; s = 0; }
+      prevT = k.timestamp;
+      const tp = (k.high + k.low + k.close) / 3; pv += tp * (k.volume || 0); v += k.volume || 0; s += tp; n++; return { vwap: v > 0 ? pv / v : s / n }; }); },
   });
 }
 
@@ -1135,14 +1149,17 @@ async function viewTrener(mid) {
   if (!avail.length) { $view.innerHTML = '<p class="muted">Brak zapisanych sesji do treningu.</p>'; return; }
   const rep = avail.find(r => r.id === mid) || avail.find(r => r.id === localStorage.getItem('tr-m')) || avail[0];
   localStorage.setItem('tr-m', rep.id);
-  const s = rep.sessions[Math.floor(Math.random() * rep.sessions.length)];
+  const pool = rep.sessions.length > 1 ? rep.sessions.slice(1) : rep.sessions;
+  const s = pool[Math.floor(Math.random() * pool.length)];
   const st = trLoad();
   TR = { rep, s, i: 0, pos: null, trades: [], stop: STOPS[rep.id]?.[1] || 30, timer: null, done: false };
   $view.innerHTML = `<div class="row spread"><h1 style="margin:0">🎮 Zagraj sesję</h1><a class="btn" href="#/nauka">← Nauka</a></div>
     <details class="small muted" style="margin:6px 0 8px"><summary>Jak grać · rozegrane: ${st.played} · razem ${rr(st.sumR)}</summary>
-      <p>Prawdziwa sesja z ostatnich tygodni, data ukryta. Świece pojawiają się jedna po drugiej – decydujesz bez znajomości przyszłości, jak na żywo.
+      <p>Prawdziwa sesja z ostatnich tygodni, data ukryta; z lewej widać dzień wcześniej jako tło. Nad wykresem włączysz wskaźniki i narzędzia do rysowania (linie, poziomy, notatki). Świece pojawiają się jedna po drugiej – decydujesz bez znajomości przyszłości, jak na żywo.
       Kup albo Sprzedaj otwiera pozycję po bieżącej cenie, stop ustawiasz w punktach (to twoje 1 R = 1% kapitału). Koszty jak w XTB. Na końcu porównanie z naszymi 5 strategiami z tego samego dnia.</p></details>
     <div class="seg">${avail.map(r => `<a href="#/trening/${r.id}" class="${r.id === rep.id ? 'on' : ''}">${esc(r.xtb)}</a>`).join('')}</div>
+    <div class="toolbar scroll" id="trind">${Object.entries(TR_IND).map(([k, d]) => `<button data-tind="${k}" class="${trInd[k] ? 'on' : ''}">${d.label}</button>`).join('')}
+      <span class="sep"></span>${Object.entries(DRAW).map(([k, l]) => `<button data-draw="${k}">✏️ ${l}</button>`).join('')}<button data-draw="clear">Usuń rysunki</button></div>
     <div id="kchart" class="chartbox pzchart trchart"></div>
     <div class="trhud">
       <div class="trinfo" id="trinfo"></div>
@@ -1154,6 +1171,12 @@ async function viewTrener(mid) {
     </div>
     <div id="trend"></div>`;
   await trMount();
+  document.getElementById('trind').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tind) { const on = !trInd[b.dataset.tind]; trSetInd(b.dataset.tind, on); b.classList.toggle('on', on); }
+    if (b.dataset.draw === 'clear') chart.removeOverlay({ groupId: 'draw' });
+    else if (b.dataset.draw) chart.createOverlay({ name: b.dataset.draw, groupId: 'draw', ...(b.dataset.draw === 'simpleAnnotation' ? { extendData: prompt('Tekst notatki:') || 'notatka' } : {}) });
+  };
   document.getElementById('trL').onclick = () => trOpen(1);
   document.getElementById('trS').onclick = () => trOpen(-1);
   document.getElementById('trX').onclick = () => trClose('ręcznie');
@@ -1165,6 +1188,23 @@ async function viewTrener(mid) {
 }
 
 let trFeed = null;
+// wskaźniki w treningu: krótkie (świece 5-min, jedna sesja + dzień wcześniej jako tło)
+const TR_IND = {
+  vwap: { label: 'VWAP', pane: 'candle_pane', create: { name: 'VWAP' } },
+  ma20: { label: 'Średnia 20', pane: 'candle_pane', create: { name: 'MA', calcParams: [20] } },
+  ema9: { label: 'EMA 9 / 21', pane: 'candle_pane', create: { name: 'EMA', calcParams: [9, 21] } },
+  boll: { label: 'Bollinger', pane: 'candle_pane', create: { name: 'BOLL' } },
+  rsi: { label: 'RSI 14', create: { name: 'RSI', calcParams: [14] } },
+  macd: { label: 'MACD', create: { name: 'MACD' } },
+};
+const trInd = JSON.parse(localStorage.getItem('tr-ind') || '{"vwap":true}');
+const trPanes = {};
+function trSetInd(key, on) {
+  const d = TR_IND[key];
+  if (on) trPanes[key] = chart.createIndicator({ ...d.create, ...(d.pane ? { paneId: d.pane } : {}) }, !!d.pane);
+  else if (trPanes[key]) { chart.removeIndicator({ id: trPanes[key] }); delete trPanes[key]; }
+  trInd[key] = on; localStorage.setItem('tr-ind', JSON.stringify(trInd));
+}
 async function trMount() {
   disposeChart();
   chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
@@ -1174,12 +1214,16 @@ async function trMount() {
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
   if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'none' } } });
   const b = TR.s.bars[0];
+  const k = TR.rep.sessions.indexOf(TR.s), prevDay = k > 0 ? TR.rep.sessions[k - 1].bars : [];
+  const init = prevDay.concat([b]).map(x => ({ timestamp: x[0], open: x[1], high: x[2], low: x[3], close: x[4], volume: 0 }));
   chart.setSymbol({ ticker: TR.rep.xtb, pricePrecision: 1 });
   chart.setPeriod({ type: 'minute', span: 5 });
   await new Promise(res => chart.setDataLoader({
-    getBars: ({ type, callback }) => { callback(type === 'init' ? [{ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 }] : [], false); res(); },
+    getBars: ({ type, callback }) => { callback(type === 'init' ? init : [], false); res(); },
     subscribeBar: ({ callback }) => { trFeed = callback; },
   }));
+  for (const key of Object.keys(trPanes)) delete trPanes[key];
+  for (const key of Object.keys(TR_IND)) if (trInd[key]) trSetInd(key, true);
   chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: b[0], value: TR.s.prev_close }] });
   const w = document.getElementById('kchart').clientWidth - 70, total = TR.rep.session_bars + 2, sp = Math.max(2, Math.min(18, w / total));
   chart.setBarSpace(sp);
@@ -1486,7 +1530,7 @@ async function route() {
     else if (page === 'history') await viewHistory(a, b);
     else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
     else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
-    else if (page === 'cfd') await viewCfd(a);
+    else if (page === 'cfd') await viewCfd(a, b);
     else if (page === 'cfdstrat') await viewCfdStrat(a, b);
     else await viewHome();
   } catch (e) {

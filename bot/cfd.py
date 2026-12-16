@@ -442,6 +442,7 @@ def run_history(df: pd.DataFrame) -> tuple[list[dict], dict | None]:
                          "entry_t": int(day.index[tr.entry_i].timestamp() * 1000),
                          "exit_t": int(day.index[tr.exit_i].timestamp() * 1000),
                          "entry": round(tr.entry, 2), "exit": round(tr.exit, 2), "reason": tr.reason,
+                         "stop": round(tr.stop, 2), "target": round(tr.target, 2) if tr.target else None,
                          "r": tr.r, "pnl": tr.pnl, "equity": equity[tr.strategy], "complete": complete,
                          "base_r": round(float(np.mean(base[tr.strategy])), 3) if tr.strategy in base else None})
         if is_last:
@@ -488,7 +489,7 @@ def archive_and_ledger(fresh: pd.DataFrame | None = None) -> dict:
         # dziennik na niby zaczyna się od ostatniej pełnej sesji w chwili uruchomienia (wcześniej = test wstępny)
         first = max((x["date"] for x in full), default=None)
         new = [x for x in full if x["date"] == first]
-    new = [{k: v for k, v in x.items() if k not in ("complete", "entry_t", "exit_t")} for x in new]
+    new = [{k: v for k, v in x.items() if k not in ("complete", "entry_t", "exit_t", "stop", "target")} for x in new]
     if new:
         _ledger_path().parent.mkdir(parents=True, exist_ok=True)
         out = pd.concat([led, pd.DataFrame(new)]) if len(led) else pd.DataFrame(new)
@@ -532,6 +533,27 @@ def rhythm(df: pd.DataFrame) -> dict | None:
 
 
 REPLAY_SESSIONS = 60
+SESSIONS_FROM = "2026-12-16"      # archiwum „Na żywo” – od dnia uruchomienia (decyzja właściciela)
+
+
+def sessions_archive(df: pd.DataFrame, rows: list[dict]) -> list[dict]:
+    """Zakończone sesje od SESSIONS_FROM: świece i zagrania strategii – do przeglądania w „Na żywo”."""
+    out, prev = [], None
+    for d, day in split_days(df):
+        full = _full_session(day)
+        ds = f"{d:%Y-%m-%d}"
+        if full and ds >= SESSIONS_FROM:
+            out.append({"date": ds, "complete": True, "prev_close": prev, "last_bar": day.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2),
+                                  int(getattr(r, "Volume", 0)) if getattr(r, "Volume", 0) == getattr(r, "Volume", 0) else 0]
+                                 for ts, r in zip(day.index, day.itertuples())],
+                        "trades": [{"strategy": x["strategy"], "dir": x["dir"], "entry_t": x["entry_t"], "entry": x["entry"],
+                                    "stop": x.get("stop"), "target": x.get("target"), "exit_t": x["exit_t"], "exit": x["exit"],
+                                    "reason": x["reason"], "r": x["r"], "pnl": x["pnl"], "open": False, "notes": {}}
+                                   for x in rows if x["date"] == ds]})
+        if full:
+            prev = round(float(day["Close"].iloc[-1]), 2)
+    return out
 
 
 def replay(df: pd.DataFrame, rows: list[dict]) -> dict:
@@ -583,7 +605,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "costs": {"spread_pts": M.spread, "slip_pts": M.slip, "open_mult": OPEN_COST_MULT,
                      "capital": CAPITAL, "risk_pct": RISK * 100, "leverage": MAX_LEVERAGE},
            "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df),
-           "_replay": replay(df, rows)}
+           "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows)}
     if today:
         day = today["day"]
         out["today"] = {

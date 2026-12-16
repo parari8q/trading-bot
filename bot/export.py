@@ -474,6 +474,10 @@ def export(out_dir: Path, live: bool = False) -> dict:
     try:
         cfd_out = CFD.export(fresh=None if live else CFD._clean(None), md=md)
         for m in cfd_out["markets"]:
+            arch = m.pop("_sessions", None) or []
+            m["archive"] = [a["date"] for a in arch]
+            if arch:
+                _write(out_dir / "sessions" / f"{m['id']}.json", arch)
             rep = m.pop("_replay", None)
             if rep and rep["sessions"]:
                 _write(out_dir / "replay" / f"{m['id']}.json", rep)
