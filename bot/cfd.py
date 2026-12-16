@@ -439,6 +439,8 @@ def run_history(df: pd.DataFrame) -> tuple[list[dict], dict | None]:
             rows.append({"date": f"{d:%Y-%m-%d}", "strategy": tr.strategy, "dir": tr.dir,
                          "entry_time": f"{day.index[tr.entry_i].tz_convert('Europe/Warsaw'):%H:%M}",
                          "exit_time": f"{day.index[tr.exit_i].tz_convert('Europe/Warsaw'):%H:%M}",
+                         "entry_t": int(day.index[tr.entry_i].timestamp() * 1000),
+                         "exit_t": int(day.index[tr.exit_i].timestamp() * 1000),
                          "entry": round(tr.entry, 2), "exit": round(tr.exit, 2), "reason": tr.reason,
                          "r": tr.r, "pnl": tr.pnl, "equity": equity[tr.strategy], "complete": complete,
                          "base_r": round(float(np.mean(base[tr.strategy])), 3) if tr.strategy in base else None})
@@ -486,7 +488,7 @@ def archive_and_ledger(fresh: pd.DataFrame | None = None) -> dict:
         # dziennik na niby zaczyna się od ostatniej pełnej sesji w chwili uruchomienia (wcześniej = test wstępny)
         first = max((x["date"] for x in full), default=None)
         new = [x for x in full if x["date"] == first]
-    new = [{k: v for k, v in x.items() if k != "complete"} for x in new]
+    new = [{k: v for k, v in x.items() if k not in ("complete", "entry_t", "exit_t")} for x in new]
     if new:
         _ledger_path().parent.mkdir(parents=True, exist_ok=True)
         out = pd.concat([led, pd.DataFrame(new)]) if len(led) else pd.DataFrame(new)
@@ -529,6 +531,29 @@ def rhythm(df: pd.DataFrame) -> dict | None:
                         "share_pct": round(avg[b] / tot * 100, 1)} for b in blocks if b in avg]}
 
 
+REPLAY_SESSIONS = 60
+
+
+def replay(df: pd.DataFrame, rows: list[dict]) -> dict:
+    """Trening „zagraj sesję”: ostatnie pełne sesje (świece 5-min) + zagrania naszych strategii tego dnia."""
+    days = split_days(df)
+    out, prev = [], None
+    for d, day in days:
+        full = _full_session(day)
+        if full and prev is not None:
+            out.append({"date": f"{d:%Y-%m-%d}", "prev_close": round(prev, 2),
+                        "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)]
+                                 for ts, r in zip(day.index, day.itertuples())],
+                        "bots": [{"strategy": x["strategy"], "dir": x["dir"], "entry_t": x["entry_t"], "exit_t": x["exit_t"],
+                                  "entry": x["entry"], "exit": x["exit"], "r": x["r"]}
+                                 for x in rows if x["date"] == f"{d:%Y-%m-%d}"]})
+        if full:
+            prev = float(day["Close"].iloc[-1])
+    return {"id": M.id, "name": M.name, "xtb": M.xtb, "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT,
+            "open_cost_min": OPEN_COST_MIN, "hours": [_clock(0), _clock(SESSION_MIN())],
+            "session_bars": SESSION_MIN() // BAR_MIN, "sessions": out[-REPLAY_SESSIONS:]}
+
+
 def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
     """Jeden rynek (bieżący M) do cfd.json."""
     fresh = fetch() if fresh is None else fresh
@@ -557,7 +582,8 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "has_volume": bool(M.volume_from), "volume_from": M.volume_from,
            "costs": {"spread_pts": M.spread, "slip_pts": M.slip, "open_mult": OPEN_COST_MULT,
                      "capital": CAPITAL, "risk_pct": RISK * 100, "leverage": MAX_LEVERAGE},
-           "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df)}
+           "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df),
+           "_replay": replay(df, rows)}
     if today:
         day = today["day"]
         out["today"] = {

@@ -64,6 +64,9 @@ def test_ledger_only_complete_sessions(tmp_path, monkeypatch):
     m = out["markets"][0]
     assert m["live_start"] == led["date"].min() and len(m["strategies"]) == len(C.STRATEGIES)
     assert m["session_bars"] == 78 and "{" not in m["strategies"][0]["rule"]
+    rep = m["_replay"]
+    assert rep["sessions"] and all(len(x["bars"]) == 78 and x["prev_close"] for x in rep["sessions"])
+    assert all(b["exit_t"] >= b["entry_t"] for x in rep["sessions"] for b in x["bots"])
     r = m["rhythm"]
     assert r and len(r["blocks"]) == 13 and abs(sum(b["share_pct"] for b in r["blocks"]) - 100) < 1
     assert r["blocks"][0]["from"] in ("15:30", "14:30") and 0 <= r["first_hour_holds_pct"] <= 100

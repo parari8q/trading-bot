@@ -227,6 +227,29 @@ def _chart_symbols(md, variants: list[dict], signals: list[dict]) -> list[str]:
     return sorted(s for s in syms if s in md.prices)
 
 
+def breadth(md) -> dict:
+    """Kondycja rynku: jaka część spółek jest nad średnią 50 i 200 sesji, przy rocznym szczycie lub dołku."""
+    groups = {"GPW": ("WIG20", "mWIG40"), "USA": ("US", "SP500")}
+    out = {}
+    for name, segs in groups.items():
+        a50 = a200 = hi = lo = n = 0
+        for sym, seg in md.segment_of.items():
+            df = md.prices.get(sym)
+            if seg not in segs or df is None or len(df) < 252:
+                continue
+            c = df["Close"]
+            last = c.iloc[-1]
+            n += 1
+            a50 += last > c.iloc[-50:].mean()
+            a200 += last > c.iloc[-200:].mean()
+            hi += last >= c.iloc[-252:].max() * 0.98
+            lo += last <= c.iloc[-252:].min() * 1.02
+        if n:
+            out[name] = {"n": n, "above50_pct": round(float(a50) / n * 100, 1), "above200_pct": round(float(a200) / n * 100, 1),
+                         "near_high_pct": round(float(hi) / n * 100, 1), "near_low_pct": round(float(lo) / n * 100, 1)}
+    return out
+
+
 def _active_syms(variants: list[dict], signals: list[dict]) -> set[str]:
     out = {s["symbol"] for s in signals}
     for v in variants:
@@ -382,6 +405,7 @@ def export(out_dir: Path, live: bool = False) -> dict:
                            "how": STRATEGY_HOW.get(k, [])}
                        for k, s in STRATEGIES.items()},
     }
+    meta["breadth"] = breadth(md)
     syms = _chart_symbols(md, variants, signals)
     quotes = {}
     if live:
@@ -418,7 +442,12 @@ def export(out_dir: Path, live: bool = False) -> dict:
         _write(out_dir / "puzzles" / f"{p['id']}.json", p)
     from . import cfd as CFD
     try:
-        _write(out_dir / "cfd.json", CFD.export(fresh=None if live else CFD._clean(None), md=md))
+        cfd_out = CFD.export(fresh=None if live else CFD._clean(None), md=md)
+        for m in cfd_out["markets"]:
+            rep = m.pop("_replay", None)
+            if rep and rep["sessions"]:
+                _write(out_dir / "replay" / f"{m['id']}.json", rep)
+        _write(out_dir / "cfd.json", cfd_out)
     except Exception as e:  # noqa: BLE001 – laboratorium CFD nie może zatrzymać reszty aplikacji
         import logging
         logging.getLogger(__name__).warning("CFD: %s", e)
