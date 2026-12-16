@@ -21,13 +21,12 @@ permissions:
   id-token: write
   actions: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-build
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v5
         with:
@@ -58,6 +57,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -71,6 +73,10 @@ jobs:
     needs: deploy
     if: always()
     runs-on: ubuntu-latest
+    # Własna grupa: czekanie nie blokuje publikacji, a nowszy łańcuch przerywa starszy (zawsze żyje jeden).
+    concurrency:
+      group: refresh-chain
+      cancel-in-progress: true
     steps:
       - name: Zleć następne odświeżenie
         env:
