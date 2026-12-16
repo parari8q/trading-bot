@@ -171,7 +171,7 @@ def cmd_export(args):
 
 def cmd_cfd_archive(args):
     from . import cfd
-    print(json.dumps(cfd.archive_and_ledger()))
+    print(json.dumps(cfd.archive_all()))
 
 
 def main(argv=None):

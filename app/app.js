@@ -74,24 +74,16 @@ async function renderFresh() {
 }
 
 
-// pasek „Dziś”: najważniejsze w jednym miejscu (CFD, instytucje, akcje, nauka)
+// pasek „Dziś”: najważniejsze w jednym miejscu (CFD, akcje, nauka)
 async function todayStrip(nSig, live) {
   const c = await load('cfd.json').catch(() => null);
   const idx = await load('puzzles/index.json').catch(() => null);
   const tiles = [];
-  if (c) {
-    const t = c.today, ST = { 'trwa': '🟢 trwa', 'przed otwarciem': '⏳ start 15:30', 'zamknięta': '⚪ zamknięta' };
-    const trs = (t?.trades || []);
-    const sumR = trs.reduce((s, x) => s + (x.open ? (x.notes?.unreal_r || 0) : (x.r || 0)), 0);
-    tiles.push(`<a class="tcard" href="#/cfd"><div class="k">⚡ Nasdaq na żywo</div><div class="v">${ST[c.session] || ''}</div>
-      <div class="s">${t ? `${t.complete ? 'ost. sesja' : 'dziś'} ${dmy(t.date)}: ${trs.length ? `${trs.length} zagr. · ${rr(sumR)}` : 'bez zagrań'}` : 'brak danych'}</div></a>`);
-    const f = c.flows;
-    if (f) {
-      const now = Object.entries(f.calendar.today || {}).filter(([, v]) => v).map(([k]) => FLOW[k][0]);
-      const up = (f.calendar.upcoming || [])[0];
-      tiles.push(`<a class="tcard" href="#/cfd/flows"><div class="k">🏦 Instytucje</div><div class="v">${now.length ? esc(now[0]) : up ? `${dmy(up.date)}: ${esc(FLOW[up.kind][0])}` : 'zwykły dzień'}</div>
-        <div class="s">${now.length ? 'dziś wymuszone przepływy' : up && up.kind === 'triple' ? 'historycznie słabszy dzień' : 'najbliższy dzień przepływów'}</div></a>`);
-    }
+  if (c && c.markets) {
+    const ST = { 'trwa': '🟢', 'przed otwarciem': '⏳', 'zamknięta': '⚪' };
+    const line = m => { const trs = m.today?.trades || []; const r = trs.reduce((s, x) => s + (x.open ? (x.notes?.unreal_r || 0) : (x.r || 0)), 0);
+      return `${ST[m.session] || ''} ${esc(m.xtb)}: ${trs.length ? `${trs.length} zagr. ${rr(r)}` : 'bez zagrań'}`; };
+    tiles.push(`<a class="tcard" href="#/cfd"><div class="k">⚡ CFD na żywo</div><div class="s" style="line-height:1.6;color:var(--text)">${c.markets.map(line).join('<br>')}</div></a>`);
   }
   tiles.push(`<a class="tcard" href="#/" onclick="document.getElementById('sig')?.scrollIntoView({behavior:'smooth'});return false"><div class="k">📊 Akcje A/B/C</div><div class="v">${nSig ? `${nSig} sygn. mistrzów` : 'bez sygnałów'}</div><div class="s">GPW i USA, na następną sesję</div></a>`);
   const sc = idx ? pzScore(idx) : null, ld = LESSONS.filter(l => lsDone()[l.id]).length;
@@ -159,23 +151,31 @@ function disposeChart() {
 }
 function onResize() { chart && chart.resize(); }
 
+const SEGNAME = { WIG20: 'WIG20', mWIG40: 'mWIG40', US: 'S&P 500', SP500: 'S&P 500' };
+const SEGF = { all: ['Wszystkie', () => true], wig20: ['WIG20', s => s.segment === 'WIG20'], mwig40: ['mWIG40', s => s.segment === 'mWIG40'],
+  us: ['USA (S&P 500)', s => s.segment === 'US' || s.segment === 'SP500'] };
 async function viewSymbols() {
   const list = await load('symbols.json');
   const signals = await load('signals.json');
   const hot = new Set(signals.map(s => s.symbol));
-  const rows = q => list.filter(s => !q || (s.name + ' ' + s.ticker).toLowerCase().includes(q))
+  let seg = localStorage.getItem('sym-seg') || 'all';
+  if (!SEGF[seg]) seg = 'all';
+  const rows = q => list.filter(s => SEGF[seg][1](s) && (!q || (s.name + ' ' + s.ticker).toLowerCase().includes(q)))
     .sort((a, b) => (hot.has(b.symbol) - hot.has(a.symbol)) || a.name.localeCompare(b.name, 'pl'))
     .map(s => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(s.symbol)}'">
-      <td>${hot.has(s.symbol) ? '🟢 ' : ''}<b>${esc(s.ticker)}</b></td><td>${esc(s.name)}</td><td>${esc(s.segment)}</td>
+      <td>${hot.has(s.symbol) ? '🟢 ' : ''}<b>${esc(s.ticker)}</b></td><td>${esc(s.name)}</td><td>${esc(SEGNAME[s.segment] || s.segment)}</td>
       <td class="num">${num(s.close)} ${cur(s.market)}</td><td class="num">${pct(s.change_pct, 2)}</td><td class="num">${s.signals}</td></tr>`).join('');
-  $view.innerHTML = `<h2>Wykresy</h2>
-    <input type="search" id="q" placeholder="Szukaj spółki (np. Orlen, PKO, AAPL)…" autocomplete="off">
-    <p class="muted small">🟢 = sygnał na następną sesję. Ostatnia kolumna: liczba sygnałów strategii w ostatnich 3 latach.</p>
+  const count = k => list.filter(SEGF[k][1]).length;
+  $view.innerHTML = `<h2>Wykresy <span class="muted small">${list.length} spółek</span></h2>
+    <div class="seg" id="segf">${Object.entries(SEGF).map(([k, [l]]) => `<a href="#/chart" data-k="${k}" class="${k === seg ? 'on' : ''}">${l} <span class="muted small">${count(k)}</span></a>`).join('')}</div>
+    <input type="search" id="q" placeholder="Szukaj spółki (np. Orlen, PKO, Nvidia, AAPL)…" autocomplete="off">
+    <p class="muted small">🟢 = sygnał na następną sesję. Ostatnia kolumna: liczba sygnałów strategii w ostatnich 3 latach. Spółki z S&P 500 spoza głównej listy mają notowania dzienne (bez świec z bieżącej sesji).</p>
     <div class="tablewrap symlist"><table><thead><tr><th>Symbol</th><th>Spółka</th><th>Indeks</th><th class="num">Kurs</th><th class="num">Dzień</th><th class="num">Sygnały</th></tr></thead><tbody id="rows">${rows('')}</tbody></table></div>`;
-  document.getElementById('q').addEventListener('input', e => {
-    document.getElementById('rows').innerHTML = rows(e.target.value.trim().toLowerCase());
-    applySort(e.target.closest('#view').querySelector('table'));
-  });
+  const q = document.getElementById('q');
+  const redraw = () => { document.getElementById('rows').innerHTML = rows(q.value.trim().toLowerCase()); applySort(q.closest('#view').querySelector('table')); };
+  q.addEventListener('input', redraw);
+  document.querySelectorAll('#segf a').forEach(x => x.onclick = ev => { ev.preventDefault(); seg = x.dataset.k; localStorage.setItem('sym-seg', seg);
+    document.querySelectorAll('#segf a').forEach(y => y.classList.toggle('on', y === x)); redraw(); });
 }
 
 // --- sortowanie tabel: klik w nagłówek kolumny (drugi klik odwraca kolejność) -----------------
@@ -521,17 +521,53 @@ async function viewVariants(sub) {
     <p><a class="btn" href="#/history">📜 Dziennik zmian i raporty</a></p>`;
 }
 
+const lastEq = s => (s.equity && s.equity.length ? s.equity[s.equity.length - 1][1] : 1000);
 async function viewCfdStrategies() {
   const c = await load('cfd.json');
+  const all = c.markets.flatMap(m => m.strategies.map(s => ({ m, s, eq: lastEq(s) })));
+  const rows = [...all].sort((a, b) => b.eq - a.eq).map(({ m, s, eq }) => `<tr class="click" onclick="location.hash='#/cfdstrat/${m.id}/${s.id}'">
+      <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span></td>
+      <td class="num">${num(eq, 0)} zł</td><td class="num">${pct((eq / 1000 - 1) * 100)}</td><td class="num hide-sm">${(s.test.n || 0) + (s.live.n || 0)}</td>
+      <td class="num hide-sm">${s.test.n ? rr(s.test.avg_r) : '–'}</td><td>${spark((s.equity || []).map((p, i) => [i, p[1]]), isSmall() ? 70 : 120)}</td></tr>`).join('');
+  const groups = c.markets[0].strategies.map(s0 => `
+    <h2><span class="dot" style="background:${CFD_COLOR[s0.id]}"></span>${esc(s0.name)}</h2>
+    <details class="card how"><summary><b>Na czym polega?</b> <span class="muted small">${esc(s0.source)}</span></summary>
+      <p class="small">${esc(s0.rule)}</p><p class="small muted">Godziny dla ${esc(c.markets[0].name)}; na innych rynkach te same reguły liczone od ich otwarcia.</p>
+      <p class="src"><a href="${esc(s0.url)}" target="_blank" rel="noopener">Źródło</a></p></details>
+    <div class="grid">${c.markets.map(m => { const s = m.strategies.find(x => x.id === s0.id); const eq = lastEq(s); return `
+      <a class="card" href="#/cfdstrat/${m.id}/${s.id}" style="color:inherit">
+        <div class="row spread"><h3>${esc(m.xtb)} <span class="muted small">${esc(m.name)}</span></h3>${s.live.n ? '<span class="badge challenger">na niby</span>' : '<span class="badge">test</span>'}</div>
+        <div class="row spread"><span>${num(eq, 0)} zł ${pct((eq / 1000 - 1) * 100)}</span>${spark((s.equity || []).map((p, i) => [i, p[1]]))}</div>
+        <p class="small muted">${s.test.n ? `${s.test.n} zagrań · średnio ${rr(s.test.avg_r)}${s.test.base_avg_r != null ? ` · losowo ${rr(s.test.base_avg_r)}` : ''}` : 'jeszcze bez zagrań'}</p></a>`; }).join('')}</div>`).join('');
   $view.innerHTML = SEG('cfd') + `
-    <p class="small muted">Pięć strategii z badań nad otwarciem rynku, grane na niby na US100 (Nasdaq 100) po kosztach XTB. Każda ma ${num(c.costs.capital, 0)} zł i ryzyko ${num(c.costs.risk_pct, 0)}% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
-    <div class="cfdgrid">${c.strategies.map(s => `<div class="card cfdcard" style="border-left:4px solid ${CFD_COLOR[s.id]}">
-      <div class="row spread"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, c.costs.capital)}</div>
-      <p class="small">${esc(s.rule)}</p>
-      ${cfdStats(s.live, c.live_start ? `Na niby od ${dmyy(c.live_start)}` : 'Na niby')}
-      ${cfdStats(s.test, 'Test wstępny (ostatnie ~60 sesji)')}
-      <p class="src"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a></p></div>`).join('')}</div>
+    <p class="small muted">Pięć strategii z badań nad sesją giełdową, grane na niby na trzech indeksach (Nasdaq 100, Dow Jones, WIG20) po kosztach XTB. Każda para strategia–rynek ma ${num(1000, 0)} zł i ryzyko 1% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
+    <h2>Ranking <span class="muted small">(start 1000 zł, test na ostatnich ~60 sesjach + na niby)</span></h2>
+    <div class="tablewrap"><table><thead><tr><th>Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zagrania</th><th class="num hide-sm">Średnio</th><th>Przebieg</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${groups}
     <p class="small muted" style="margin-top:12px">60 sesji to za mało, żeby ocenić strategię (lekcja <a href="#/lekcje/przypadek">Przypadek i przeuczenie</a>). Prawdziwy sprawdzian to wynik na niby po kilku miesiącach.</p>`;
+}
+
+async function viewCfdStrat(mid, sid) {
+  const c = await load('cfd.json');
+  const m = c.markets.find(x => x.id === mid), s = m && m.strategies.find(x => x.id === sid);
+  if (!s) { $view.innerHTML = '<p>Nie ma takiej strategii.</p>'; return; }
+  const eq = lastEq(s);
+  const stat = (st, label) => !st.n ? `<dt>${label}</dt><dd class="muted">brak zagrań</dd>` :
+    `<dt>${label}</dt><dd>${st.n} zagrań · trafione ${num(st.hit_pct, 0)}% · średnio ${rr(st.avg_r)}${st.base_avg_r != null ? ` (losowo ${rr(st.base_avg_r)})` : ''} · ${zl(st.pnl)}${st.t != null ? ` · t = ${num(st.t, 2)}` : ''}</dd>`;
+  $view.innerHTML = `
+    <div class="row spread"><h2>${esc(s.name)} · ${esc(m.xtb)}</h2><a class="btn" href="#/variants/cfd">← strategie CFD</a></div>
+    <div class="row"><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><span class="muted small">${esc(m.name)} · sesja ${m.hours[0]}–${m.hours[1]}${m.live_start ? ` · na niby od ${dmyy(m.live_start)}` : ''}</span></div>
+    <div class="card how" style="margin-top:12px"><h3>Na czym polega</h3><p>${esc(s.rule)}</p>
+      <p class="src">Źródło: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a></p></div>
+    <div class="card" style="margin-top:12px">
+      <div class="row spread"><b>Kapitał: ${num(eq, 2)} zł ${pct((eq / 1000 - 1) * 100)}</b><span class="small muted">start 1000 zł</span></div>
+      ${equityChart(s.equity)}
+      <dl class="kv">${stat(s.test, 'Test wstępny')}${stat(s.live, 'Na niby')}</dl></div>
+    <h2>Zagrania <span class="muted small">(ostatnie ${s.recent.length})</span></h2>
+    ${s.recent.length ? `<div class="tablewrap"><table><thead><tr><th>Dzień</th><th>Kierunek</th><th>Wejście</th><th>Wyjście</th><th class="num">R</th><th class="num">Wynik</th><th>Powód</th></tr></thead><tbody>
+      ${s.recent.map(x => `<tr><td>${dmyy(x.date)}</td><td>${x.dir > 0 ? '⬆ long' : '⬇ short'}</td><td>${x.entry_time} · ${num(x.entry, 1)}</td><td>${x.exit_time} · ${num(x.exit, 1)}</td>
+        <td class="num">${rr(x.r)}</td><td class="num">${zl(x.pnl)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Jeszcze bez zagrań.</p>'}
+    <p style="margin-top:12px"><a class="btn" href="#/cfd/${m.id}">Zobacz dzisiejszą sesję ${esc(m.xtb)} →</a></p>`;
 }
 
 async function viewVariant(id) {
@@ -847,60 +883,55 @@ function cfdStats(st, label) {
   return `<div class="small">${label}: ${st.n} zagrań w ${st.days} ses. · trafione ${num(st.hit_pct, 0)}% · średnio <b>${rr(st.avg_r)}</b>${vs} · razem ${zl(st.pnl)}</div>`;
 }
 
-const FLOW = {
-  tom: ['Przełom miesiąca', 'ostatni dzień miesiąca i 3 pierwsze dni: wpłaty do funduszy, wypłaty emerytur, wyrównywanie portfeli'],
-  opex_day: ['Piątek wygasania opcji', 'trzeci piątek miesiąca: animatorzy opcji zamykają zabezpieczenia'],
-  opex_week: ['Tydzień wygasania opcji', 'poniedziałek–piątek tygodnia z trzecim piątkiem'],
-  triple: ['Potrójne wygasanie', 'trzeci piątek marca, czerwca, września i grudnia: wygasają opcje i kontrakty terminowe, fundusze indeksowe zmieniają skład'],
-};
-function cfdFlows(f) {
-  if (!f) return '';
-  const now = Object.entries(f.calendar.today || {}).filter(([, v]) => v).map(([k]) => FLOW[k][0]);
-  const up = (f.calendar.upcoming || []).map(u => `<li><b>${dmyy(u.date)}</b> · ${FLOW[u.kind][0]}${u.kind === 'triple' && u.date.slice(5, 7) === '12' ? ' + coroczna zmiana składu Nasdaq 100' : ''}</li>`).join('');
-  const row = (k, s) => !s || s.avg_pct == null ? '' : `<tr><td>${FLOW[k][0]}</td><td class="num">${pct(s.avg_pct, 2)}</td><td class="num">${pct(s.other_pct, 2)}</td>
-    <td class="num">${num(s.up_pct, 0)}% <span class="muted">/ ${num(s.other_up_pct, 0)}%</span></td><td class="num">${s.n}</td>
-    <td>${Math.abs(s.t) >= 2 ? `<b class="${s.avg_pct < s.other_pct ? 'down' : 'up'}">wyraźna różnica</b>` : '<span class="muted">jak zwykle</span>'}</td></tr>`;
-  const tables = Object.values(f.markets).map(m => `<h3>${esc(m.name)} <span class="muted small">${dmyy(m.from)}–${dmyy(m.to)}</span></h3>
-    <div class="tablewrap"><table><thead><tr><th>Dni</th><th class="num">Średnio</th><th class="num">Inne dni</th><th class="num">Wzrostowe</th><th class="num">Dni</th><th>Ocena</th></tr></thead>
-    <tbody>${['tom', 'opex_day', 'opex_week', 'triple'].map(k => row(k, m[k])).join('')}</tbody></table></div>`).join('');
-  return `<div class="card" id="flows" style="margin-top:12px">
-    <h2 style="margin-top:0">🏦 Ślady instytucji</h2>
-    <p class="small">Nie kopiujemy algorytmów dużych firm – służą do taniego wykonania ogromnych zleceń, a nie do zgadywania kierunku. Pokazujemy, <b>kiedy</b> instytucje muszą handlować, i sprawdzamy na danych, czy to przesuwa ceny.
-      Na wykresie przerywana linia <b>VWAP</b> to średnia cena dnia ważona obrotem – według niej rozlicza się wiele dużych zleceń, a cena powyżej VWAP oznacza, że kupujący płacą więcej niż „przeciętny” uczestnik dnia.</p>
-    ${now.length ? `<p>📍 Teraz: <b>${now.join(', ')}</b></p>` : ''}
-    <p class="small"><b>Najbliższe dni przepływów:</b></p><ul class="small">${up}</ul>
-    ${tables}
-    <p class="small muted">Zwykły dzienny zwrot indeksu w takie dni wobec pozostałych. „Wyraźna różnica” = statystyka t co najmniej 2 (przy kilku sprawdzanych układach jedna taka różnica może wyjść przypadkiem).</p>
-    <details><summary class="small"><b>Co to za dni i źródła</b></summary><ul class="small">${Object.values(FLOW).map(([n, d]) => `<li><b>${n}</b>: ${d}</li>`).join('')}</ul><ul class="small">${f.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>
-  </div>`;
+const MKT_KEY = 'cfd-m';
+function pickMarket(c, mid) {
+  const ms = c.markets || [];
+  const m = ms.find(x => x.id === mid) || ms.find(x => x.id === localStorage.getItem(MKT_KEY)) || ms[0];
+  if (m) localStorage.setItem(MKT_KEY, m.id);
+  return m;
+}
+const MSEG = (c, cur, base) => `<div class="seg">${c.markets.map(m => `<a href="${base}/${m.id}" class="${m.id === cur ? 'on' : ''}">${esc(m.xtb)}</a>`).join('')}</div>`;
+
+function rhythmCard(m) {
+  const r = m.rhythm;
+  if (!r) return '';
+  const mx = Math.max(...r.blocks.map(b => b.share_pct));
+  return `<details class="card" style="margin-top:12px" ${isSmall() ? '' : 'open'}><summary><b>🕒 Rytm sesji ${esc(m.name)}</b> <span class="small muted">kiedy rynek rusza się najmocniej</span></summary>
+    <p class="small">Średni ruch w każdym półgodzinnym odcinku (z ${r.days} pełnych sesji). Większość ruchu dnia dzieje się na otwarciu i tuż przed zamknięciem – wtedy też spread jest najszerszy.</p>
+    <div class="rhythm">${r.blocks.map(b => `<div class="rb"><span>${b.from}</span><i style="width:${(b.share_pct / mx * 100).toFixed(0)}%"></i><em>${num(b.move_pct, 2)}%</em></div>`).join('')}</div>
+    <p class="small">Średni zakres dnia: <b>${num(r.avg_range_pct, 2)}%</b>. Kierunek po pierwszej godzinie utrzymał się do zamknięcia w <b>${num(r.first_hour_holds_pct, 0)}%</b> sesji
+      <span class="muted">(przy czystym przypadku byłoby ok. ${num(r.first_hour_random_pct, 0)}%, bo pierwsza godzina to już spora część ruchu dnia)</span>.</p></details>`;
 }
 
-async function viewCfd() {
+async function viewCfd(mid) {
   const c = await load('cfd.json');
-  const t = c.today;
-  const STATE = { 'trwa': '🟢 sesja Nasdaq trwa', 'przed otwarciem': '⏳ przed otwarciem (15:30)', 'zamknięta': '⚪ sesja zamknięta' };
+  const m = pickMarket(c, mid);
+  if (!m) { $view.innerHTML = '<p class="muted">Brak danych CFD.</p>'; return; }
+  const t = m.today;
+  const STATE = { 'trwa': '🟢 sesja trwa', 'przed otwarciem': `⏳ przed otwarciem (${m.hours[0]})`, 'zamknięta': '⚪ sesja zamknięta' };
   const lastBar = t ? new Date(t.last_bar) : null;
-  const cards = c.strategies.map(s => `<div class="card cfdcard" style="border-left:4px solid ${CFD_COLOR[s.id]}">
-      <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, c.costs.capital)}</div>
+  const cards = m.strategies.map(s => `<div class="card cfdcard" style="border-left:4px solid ${CFD_COLOR[s.id]}">
+      <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
       <div style="margin:6px 0">${cfdToday(s, t)}</div>
-      ${cfdStats(s.live, c.live_start ? `Na niby od ${dmyy(c.live_start)}` : 'Na niby')}
-      ${cfdStats(s.test, 'Test wstępny (ostatnie ~60 sesji)')}
-      <details><summary class="small"><b>Zasady i źródło</b></summary><p class="small">${esc(s.rule)}</p><p class="small"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a></p></details>
+      ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
+      <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a></div>
     </div>`).join('');
-  $view.innerHTML = `<h1>⚡ Na żywo: CFD na otwarcie Nasdaqa</h1>
-    <p class="small">${STATE[c.session] || ''}${t ? ` · ${t.complete ? 'ostatnia pełna sesja' : 'dzisiejsza sesja'} ${dmyy(t.date)}, dane do ${lastBar.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}` : ''}
-      <span class="muted">· odświeżane co ~15 min</span></p>
-    ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : '<div class="card muted">Wykres pojawi się, gdy będą dane z sesji (od 15:30 polskiego czasu, z opóźnieniem ok. 15 min).</div>'}
-    <div class="legend small">${c.strategies.map(s => `<span><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</span>`).join('')}</div>
+  $view.innerHTML = `<h1>⚡ Na żywo: CFD od otwarcia do zamknięcia</h1>
+    ${MSEG(c, m.id, '#/cfd')}
+    <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · ${STATE[m.session] || ''}${t ? ` · ${t.complete ? 'ostatnia pełna sesja' : 'dzisiaj'} ${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}
+      <span class="muted">· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min' : ''}</span></p>
+    ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
+    <div class="legend small">${m.strategies.map(s => `<span><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</span>`).join('')}<span class="muted">· przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
     <div class="cfdgrid">${cards}</div>
-    ${cfdFlows(c.flows)}
+    ${rhythmCard(m)}
     <details class="card small" style="margin-top:12px"><summary><b>Jak liczymy i co znaczy R</b></summary>
-      <p> US100 (Nasdaq 100), świece 5-min. Każda strategia ma wirtualne ${num(c.costs.capital, 0)} zł, ryzyko ${num(c.costs.risk_pct, 0)}% na zagranie, dźwignia najwyżej 1:${num(c.costs.leverage, 0)} jak w XTB.
-      Koszty przy każdym wejściu i wyjściu: połowa spreadu ${num(c.costs.spread_pts, 1)} pkt + poślizg ${num(c.costs.slip_pts, 1)} pkt, w pierwszych 15 minutach podwójnie. Bez swapów – wszystko zamykane w trakcie sesji.</p>
+      <p>${esc(m.name)}, świece 5-min przez całą sesję. Każda strategia ma wirtualne ${num(m.costs.capital, 0)} zł na każdym rynku, ryzyko ${num(m.costs.risk_pct, 0)}% na zagranie, dźwignia najwyżej 1:${num(m.costs.leverage, 0)} jak w XTB.
+      Koszty przy każdym wejściu i wyjściu: połowa spreadu ${num(m.costs.spread_pts, 1)} pkt + poślizg ${num(m.costs.slip_pts, 1)} pkt, w pierwszych 15 minutach podwójnie. Bez swapów – wszystko zamykane w trakcie sesji.</p>
       <p><b>R</b> = wynik w jednostkach ryzyka: −1 R to strata równa stopowi, +2 R to zysk dwa razy większy. <b>Losowy kierunek</b> = ten sam stop i cel, ale kierunek na ślepo – strategia ma sens tylko wtedy, gdy jest wyraźnie lepsza.</p>
+      ${m.has_volume ? `<p><b>VWAP</b> = średnia cena dnia ważona obrotem (obrót z ETF-u ${esc(m.volume_from)}, bo sam indeks nie ma wolumenu).</p>` : '<p>Dla WIG20 nie mamy obrotu z 5 minut, więc linia to zwykła średnia cena dnia.</p>'}
       <p class="muted">Na CFD w XTB traci 78% rachunków detalicznych. Research: <a href="https://claude.ai/artifact/R4LPr12JXHC9LULFvjTa3Y" target="_blank" rel="noopener">Strategie CFD na otwarcie rynku</a> · lekcja <a href="#/lekcje/cfd">CFD: dźwignia, spread i swap</a>.</p>
     </details>`;
-  if (t && t.bars.length) await mountCfdChart(c);
+  if (t && t.bars.length) await mountCfdChart(m);
 }
 
 // VWAP sesji: obrót z ETF-u QQQ (indeks nie ma wolumenu); bez obrotu – średnia cena typowa
@@ -924,7 +955,7 @@ async function mountCfdChart(c) {
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
   if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } } });
   const kb = t.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] || 0 }));
-  chart.setSymbol({ ticker: 'US100', pricePrecision: 1 });
+  chart.setSymbol({ ticker: c.xtb, pricePrecision: 1 });
   chart.setPeriod({ type: 'minute', span: 5 });
   await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); } }));
   chart.createIndicator({ name: 'VWAP', paneId: 'candle_pane' }, true);
@@ -948,8 +979,12 @@ async function mountCfdChart(c) {
       chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `${tr.r >= 0 ? '+' : ''}${num(tr.r, 1)} R`, styles: st, points: [{ timestamp: tr.exit_t, value: tr.exit }] });
     }
   }
+  // cała sesja na ekranie: od otwarcia do zamknięcia, z pustym miejscem na resztę dnia
   const w = document.getElementById('kchart').clientWidth - 70;
-  chart.setBarSpace(Math.max(4, Math.min(18, w / (kb.length + 6))));
+  const total = Math.max(c.session_bars || kb.length, kb.length) + 2;
+  const space = Math.max(2, Math.min(18, w / total));
+  chart.setBarSpace(space);
+  chart.setOffsetRightDistance(Math.max(10, (total - kb.length) * space));
   chart.scrollToRealTime();
   window.addEventListener('resize', onResize);
 }
@@ -1057,7 +1092,7 @@ function viewLesson(id) {
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', lekcje: 'nauka', cfd: 'cfd' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', lekcje: 'nauka', cfd: 'cfd' }[page])));
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
@@ -1068,7 +1103,8 @@ async function route() {
     else if (page === 'history') await viewHistory(a, b);
     else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
     else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
-    else if (page === 'cfd') { await viewCfd(); if (a === 'flows') document.getElementById('flows')?.scrollIntoView(); }
+    else if (page === 'cfd') await viewCfd(a);
+    else if (page === 'cfdstrat') await viewCfdStrat(a, b);
     else await viewHome();
   } catch (e) {
     console.error(e);

@@ -220,11 +220,18 @@ def _signals(reg: dict, md) -> list[dict]:
 
 
 def _chart_symbols(md, variants: list[dict], signals: list[dict]) -> list[str]:
-    syms = {k for k, seg in md.segment_of.items() if seg in ("WIG20", "mWIG40", "US")}
+    syms = {k for k, seg in md.segment_of.items() if seg in ("WIG20", "mWIG40", "US", "SP500")}
     for v in variants:
         syms |= {t["symbol"] for t in v["trades"]} | {p["symbol"] for p in v["positions"]}
     syms |= {s["symbol"] for s in signals}
     return sorted(s for s in syms if s in md.prices)
+
+
+def _active_syms(variants: list[dict], signals: list[dict]) -> set[str]:
+    out = {s["symbol"] for s in signals}
+    for v in variants:
+        out |= {p["symbol"] for p in v["positions"]}
+    return out
 
 
 def _iso(ts) -> str:
@@ -379,9 +386,12 @@ def export(out_dir: Path, live: bool = False) -> dict:
     quotes = {}
     if live:
         from . import live as L
-        raw = L.fetch_intraday(syms)
+        # dane z sesji (5 i 30 min) tylko dla głównej bazy strategii i spółek z sygnałami/pozycjami;
+        # reszta S&P 500 ma na wykresach notowania dzienne (pobieranie 500 spółek co 15 min trwałoby za długo)
+        core = [x for x in syms if md.segment_of.get(x) != "SP500" or x in _active_syms(variants, signals)]
+        raw = L.fetch_intraday(core)
         quotes = {s: L.build_quote(s, md.market_of[s], df) for s, df in raw.items() if s in md.market_of}
-        raw30 = L.fetch_intraday(syms, period="60d", interval="30m")
+        raw30 = L.fetch_intraday(core, period="60d", interval="30m")
         _write(out_dir / "live.json", _live_summary(md, reg, variants, quotes, pd.Timestamp.now(tz="UTC")))
     index_list = []
     for sym in syms:
