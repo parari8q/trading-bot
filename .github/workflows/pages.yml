@@ -73,6 +73,7 @@ jobs:
     needs: deploy
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     # Własna grupa: czekanie nie blokuje publikacji, a nowszy łańcuch przerywa starszy (zawsze żyje jeden).
     concurrency:
       group: refresh-chain
@@ -83,7 +84,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           dow=$(date -u +%u); hm=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
-          if [ "$dow" -gt 5 ] || [ "$hm" -lt 420 ] || [ "$hm" -gt 1270 ]; then echo "poza sesją – koniec łańcucha"; exit 0; fi
-          wait=$(( 900 - $(date -u +%s) % 900 ))
+          if [ "$dow" -le 5 ] && [ "$hm" -lt 420 ] && [ "$hm" -ge 70 ]; then
+            # rano (po nocnym przebiegu bota) – czekaj do 7:00 UTC i zacznij łańcuch dnia (harmonogram GitHuba bywa pomijany)
+            wait=$(( (420 - hm) * 60 ))
+          elif [ "$dow" -gt 5 ] || [ "$hm" -lt 420 ] || [ "$hm" -gt 1270 ]; then echo "poza sesją – koniec łańcucha"; exit 0
+          else wait=$(( 900 - $(date -u +%s) % 900 )); fi
           echo "czekam ${wait}s"; sleep "$wait"
           gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

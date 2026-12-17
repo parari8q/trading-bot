@@ -76,10 +76,21 @@ def _num(x, nd: int = 4):
     return round(f, nd)
 
 
+def _finite(o):
+    """NaN/inf → null: przeglądarka nie wczyta JSON-a z NaN (17.12.2026 cała apka stała przez jedną średnią z pustej próbki)."""
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _finite(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_finite(v) for v in o]
+    return o
+
+
 def _write(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(_finite(obj), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 def _read_csv(path: Path) -> pd.DataFrame:
@@ -436,18 +447,21 @@ def export(out_dir: Path, live: bool = False) -> dict:
         from . import indices as IX
         idx_data = IX.load_all(fetch=live or not any(IX.read(k) is not None for k in IX.INDICES))
         if live and idx_data:
-            raw_i = L.fetch_intraday([IX.INDICES[k][1] for k in idx_data])
-            raw_i30 = L.fetch_intraday([IX.INDICES[k][1] for k in idx_data], period="60d", interval="30m")
+            isyms = [IX.INTRADAY[k] for k in idx_data if k in IX.INTRADAY]
+            raw_i = L.fetch_intraday(isyms)
+            raw_i30 = L.fetch_intraday(isyms, period="60d", interval="30m")
         else:
             raw_i, raw_i30 = {}, {}
         for iid, df in idx_data.items():
-            name, ysym, mkt = IX.INDICES[iid]
+            name, _, mkt, _ = IX.INDICES[iid]
+            ysym = IX.INTRADAY.get(iid)
             view = df[df.index >= df.index[-1] - pd.DateOffset(years=CHART_YEARS)]
             f = {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "INDEX", "currency": "pkt",
                  "bars": [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close), _num(r.Volume, 0)]
                           for ts, r in zip(view.index, view.itertuples())], "signals": [], "trades": []}
             for key, src in (("intraday", raw_i), ("intraday30", raw_i30)):
-                if ysym in src:
+                # śródsesyjne tylko, gdy pasują poziomem do dziennych (inaczej to inny instrument)
+                if ysym in src and len(src[ysym]) and abs(float(src[ysym]["Close"].iloc[-1]) / float(view["Close"].iloc[-1]) - 1) < IX.MAX_DAY_MOVE:
                     f[key] = [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close), _num(r.Volume, 0)]
                               for ts, r in zip(src[ysym].index, src[ysym].itertuples())]
             _write(out_dir / "symbols" / f"{iid}.json", f)

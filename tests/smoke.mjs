@@ -140,8 +140,6 @@ await page.click("#jDel"); await page.click("#jDel"); await page.waitForSelector
 ok(!(await page.$(".calgrid")), "Dziennik: zagranie nie usunięte");
 check("Dziennik");
 await go("#/nauka", "Nauka", ".step");
-await go("#/narzedzia", "Kalkulator", "#mOut dl");
-ok(/szt\./.test(await page.$eval("#cOut", (e) => e.textContent)), "Kalkulator: brak liczby sztuk");
 await go("#/trening", "Zagraj sesję", "#trL");
 for (const k of await page.$$eval("[data-tind]", (x) => x.map((e) => e.dataset.tind))) {
   await page.click(`[data-tind="${k}"]`); await page.click(`[data-tind="${k}"]`);
@@ -157,12 +155,6 @@ ok(/1 zagr/.test(await page.$eval("#trinfo", (e) => e.textContent)), "Trening: z
 for (let k = 0; k < 20 && !(await page.$("#trend .card")); k++) await page.click("#trN6");
 ok(!!(await page.$("#trend .card")), "Trening: brak podsumowania sesji");
 check("Trening");
-for (const id of ["kto", "r", "ev", "cfd", "los", "przypadek", "proces"]) {
-  await go(`#/lekcje/${id}`, `Lekcja ${id}`, ".quiz button");
-  await page.click(".quiz button");
-  ok(await page.$eval("#qwhy", (e) => !e.hidden && e.textContent.length > 10), `Lekcja ${id}: brak wyjaśnienia po odpowiedzi`);
-  ok(await page.$eval("#qnext", (e) => !e.hidden), `Lekcja ${id}: brak przycisku dalej`);
-}
 await go("#/analiza", "Analiza", ".ancard");
 for (const c of (await (await fetch(`${URL0}data/analysis/index.json`)).json()).concepts) {
   await go(`#/analiza/${c.id}`, `Analiza ${c.id}`, ".anitem");
@@ -199,7 +191,7 @@ for (const id of pzIds) {
     ok(navOk, "Telefon: dolny pasek zakładek nie mieści się albo przyciski są mniejsze niż 44 px");
     const bugOver = await mp.evaluate(() => { const b = document.querySelector(".poebug"), n = document.querySelector("nav"); if (!b) return false; return b.getBoundingClientRect().bottom > n.getBoundingClientRect().top; });
     ok(!bugOver, "Telefon: przycisk zgłoszeń zasłania pasek zakładek");
-    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/narzedzia", "#/lekcje/r", "#/analiza", "#/zadania", "#/history"]) {
+    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/analiza", "#/zadania", "#/history"]) {
       await mp.goto(URL0 + h); await mp.waitForTimeout(500);
       const w = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);
