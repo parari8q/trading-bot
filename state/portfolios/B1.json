@@ -1,6 +1,6 @@
 {
   "variant": "B1",
-  "last_date": "2026-12-15",
+  "last_date": "2026-12-16",
   "cash": 704.514376,
   "equity": 959.31439,
   "positions": [
@@ -14,7 +14,7 @@
       "initial_stop": 17.04753384073003,
       "cost_pln": 257.846175979,
       "risk_pln": 19.180702208779586,
-      "days_held": 1,
+      "days_held": 2,
       "pending_exit": null,
       "last_close": 18.200001
     }

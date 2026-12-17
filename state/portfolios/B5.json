@@ -1,8 +1,8 @@
 {
   "variant": "B5",
-  "last_date": "2026-12-15",
+  "last_date": "2026-12-16",
   "cash": 471.617779,
-  "equity": 963.217796,
+  "equity": 967.417793,
   "positions": [
     {
       "symbol": "OPL.WA",
@@ -14,7 +14,7 @@
       "initial_stop": 17.04753384073003,
       "cost_pln": 257.846175979,
       "risk_pln": 19.180702208779586,
-      "days_held": 1,
+      "days_held": 2,
       "pending_exit": null,
       "last_close": 18.200001
     },
@@ -24,14 +24,24 @@
       "shares": 1.0,
       "entry_date": "2026-12-15",
       "entry_price": 232.89659699099997,
-      "stop": 215.13479167589944,
+      "stop": 217.83944727047805,
       "initial_stop": 214.14147343990973,
       "cost_pln": 232.89659699099997,
       "risk_pln": 18.755123551090236,
-      "days_held": 1,
+      "days_held": 2,
       "pending_exit": null,
-      "last_close": 236.800003
+      "last_close": 241.0
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "MBR.WA",
+      "market": "GPW",
+      "date": "2026-12-16",
+      "close": 473.5,
+      "stop": 439.01429724900976,
+      "score": 1.1699888823197495,
+      "atr": 13.794281100396088
+    }
+  ]
 }
