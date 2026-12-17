@@ -1,0 +1,26 @@
+import pandas as pd
+
+from bot import indices as IX
+
+
+def _s(n, start="2024-01-01", jump=None):
+    idx = pd.bdate_range(start, periods=n)
+    c = pd.Series(100.0, index=idx)
+    if jump is not None:
+        c.iloc[jump:] *= 500
+    return pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c, "Volume": 0.0})
+
+
+def test_valid_rejects_bad_series():
+    good = _s(300)
+    now = good.index[-1] + pd.Timedelta(days=1)
+    assert IX.valid(good, now)
+    assert not IX.valid(_s(1), now)                      # jedna sesja (jak WIG.WA z Yahoo)
+    assert not IX.valid(_s(300, jump=200), now)          # sklejone różne serie
+    assert not IX.valid(good, now + pd.Timedelta(days=30))  # nieaktualne
+
+
+def test_polish_indices_from_stooq():
+    for k in ("WIG20", "MWIG40", "WIG"):
+        assert IX.INDICES[k][1] is None and IX.INDICES[k][3]
+    assert IX.INTRADAY["WIG20"] == "WIG20.WA" and "WIG" not in IX.INTRADAY

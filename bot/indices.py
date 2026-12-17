@@ -1,6 +1,6 @@
 """Same indeksy na wykresach (Nasdaq 100, S&P 500, Dow Jones, WIG20, mWIG40, WIG, DAX) – tylko do oglądania.
 
-Notowania dzienne z Yahoo, zapisywane w data/indices/<ID>.csv (dopisuje je codzienny workflow, poleceniem
+Notowania dzienne z Yahoo (polskie indeksy: Stooq, bo Yahoo ich nie ma), zapisywane w data/indices/<ID>.csv (dopisuje je codzienny workflow, poleceniem
 `python -m bot.cli indices`). Strategie A/B/C ich nie używają – mają własne dane w data/prices.
 """
 from __future__ import annotations
@@ -9,21 +9,40 @@ import logging
 
 import pandas as pd
 
-from .data import ROOT, _normalize, fetch_yahoo
+from .data import ROOT, _normalize, fetch_stooq, fetch_yahoo
 
 log = logging.getLogger(__name__)
 
 DIR = ROOT / "data" / "indices"
-# id: (nazwa, symbol Yahoo, rynek dla strefy czasowej)
+# id: (nazwa, symbol Yahoo albo None, rynek dla strefy czasowej, symbol Stooq albo None)
+# 17.12.2026: Yahoo pod „WIG.WA” zwraca jedną sesję z 2019 r. innego instrumentu (na wykresie +52 925%),
+# a WIG20.WA / MWIG40.WA nie mają historii – polskie indeksy bierzemy ze Stooq.
 INDICES = {
-    "NDX": ("Nasdaq 100", "^NDX", "US"),
-    "GSPC": ("S&P 500", "^GSPC", "US"),
-    "DJI": ("Dow Jones", "^DJI", "US"),
-    "WIG20": ("WIG20", "WIG20.WA", "GPW"),
-    "MWIG40": ("mWIG40", "MWIG40.WA", "GPW"),
-    "WIG": ("WIG", "WIG.WA", "GPW"),
-    "GDAXI": ("DAX", "^GDAXI", "DE"),
+    "NDX": ("Nasdaq 100", "^NDX", "US", "^ndx"),
+    "GSPC": ("S&P 500", "^GSPC", "US", "^spx"),
+    "DJI": ("Dow Jones", "^DJI", "US", "^dji"),
+    "WIG20": ("WIG20", None, "GPW", "wig20"),
+    "MWIG40": ("mWIG40", None, "GPW", "mwig40"),
+    "WIG": ("WIG", None, "GPW", "wig"),
+    "GDAXI": ("DAX", "^GDAXI", "DE", "^dax"),
 }
+# symbole do notowań śródsesyjnych (Yahoo ma 5-min WIG20 – z niego korzysta też CFD – ale nie ma jego historii dziennej)
+INTRADAY = {k: v[1] for k, v in INDICES.items() if v[1]} | {"WIG20": "WIG20.WA"}
+MIN_BARS = 250          # krótsza historia = podejrzane źródło
+MAX_AGE_DAYS = 10       # ostatnia sesja starsza = nieaktualne
+MAX_DAY_MOVE = 0.25     # indeks nie zmienia się o >25% w jedną sesję – to sklejone różne serie
+
+
+def valid(df: pd.DataFrame | None, now: pd.Timestamp | None = None) -> bool:
+    """Czy seria wygląda na prawdziwy indeks: dość długa, aktualna i bez skoków między sesjami."""
+    if df is None or len(df) < MIN_BARS:
+        return False
+    now = now or pd.Timestamp.now(tz=None)
+    last = pd.Timestamp(df.index[-1]).tz_localize(None) if pd.Timestamp(df.index[-1]).tzinfo else pd.Timestamp(df.index[-1])
+    if (now - last).days > MAX_AGE_DAYS:
+        return False
+    r = df["Close"].pct_change().abs().dropna()
+    return not len(r) or float(r.max()) <= MAX_DAY_MOVE
 
 
 def path(iid: str):
@@ -41,15 +60,20 @@ def read(iid: str) -> pd.DataFrame | None:
 def update(save: bool = True) -> dict[str, pd.DataFrame]:
     """Dociąga brakujące sesje (albo 10 lat przy pierwszym razie). Błąd pobierania = zostają dane z pliku."""
     out = {}
-    for iid, (_, sym, _) in INDICES.items():
+    for iid, (_, ysym, _, ssym) in INDICES.items():
         old = read(iid)
+        if old is not None and not valid(old, pd.Timestamp(old.index[-1])):
+            old = None                                   # zepsuty plik z wcześniejszego źródła – pobierz od nowa
         start = None if old is None else old.index[-1] - pd.Timedelta(days=7)
-        new = fetch_yahoo(sym, start)
+        new = fetch_yahoo(ysym, start) if ysym else None
+        if (new is None or not len(new)) and ssym:
+            new = fetch_stooq(ssym)                      # Stooq daje zawsze całą historię
         df = old
         if new is not None and len(new):
             df = new if old is None else pd.concat([old, _normalize(new)])
             df = df[~df.index.duplicated(keep="last")].sort_index()
-        if df is None:
+        if not valid(df):
+            log.warning("Indeks %s: brak wiarygodnych notowań – pomijam", iid)
             continue
         out[iid] = df
         if save:
@@ -59,4 +83,6 @@ def update(save: bool = True) -> dict[str, pd.DataFrame]:
 
 
 def load_all(fetch: bool) -> dict[str, pd.DataFrame]:
-    return update(save=False) if fetch else {k: d for k in INDICES if (d := read(k)) is not None}
+    if fetch:
+        return update(save=False)
+    return {k: d for k in INDICES if (d := read(k)) is not None and valid(d, d.index[-1])}
