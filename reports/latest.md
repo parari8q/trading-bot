@@ -1,6 +1,6 @@
-📊 Plan: GPW 16.12, USA 16.12 (zamknięcie 15.12)
-⏰ Sesja GPW 16.12 już trwa (raport z 16:39, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
-🌡 VIX 25.4 – nerwowo (+16% w tydzień)
+📊 Plan: GPW 16.12, USA 16.12 (zamknięcia: GPW 15.12, USA 15.12)
+⏰ Sesja GPW 16.12 już się zakończyła (raport z 02:55) – sygnały GPW nieaktualne, czekamy na notowania z Yahoo.
+🌡 VIX 23.8 – lekka nerwowość (+15% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
   Otwarte:
@@ -14,6 +14,8 @@ B – wybicie (👑 B1): brak sygnałów
   • B: CD Projekt (CDR) – brak ~0.7% wzrostu do rocznego szczytu; sygnał w 5 ses.: 21% (n=629); po sygnale (nerwowo): 57% zysk., śr. +4.4% (n=51)
 
 ⚠️ Dane:
+  • GPW: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 15.12, portfele z tym rynkiem czekają
+  • USA: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 15.12, portfele z tym rynkiem czekają
   • GPW: brak świeżych notowań, pomijane: PZU
   • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH), Żabka (ZAB)
