@@ -24,3 +24,10 @@ def test_polish_indices_from_stooq():
     for k in ("WIG20", "MWIG40", "WIG"):
         assert IX.INDICES[k][1] is None and IX.INDICES[k][3]
     assert IX.INTRADAY["WIG20"] == "WIG20.WA" and "WIG" not in IX.INTRADAY
+
+
+def test_export_writes_no_nan(tmp_path):
+    from bot.export import _write
+    import json, numpy as np
+    _write(tmp_path / "x.json", {"a": float("nan"), "b": [1.0, np.float64("inf")], "c": {"d": 2.5}})
+    assert json.loads((tmp_path / "x.json").read_text()) == {"a": None, "b": [1.0, None], "c": {"d": 2.5}}

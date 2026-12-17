@@ -76,10 +76,21 @@ def _num(x, nd: int = 4):
     return round(f, nd)
 
 
+def _finite(o):
+    """NaN/inf → null: przeglądarka nie wczyta JSON-a z NaN (17.12.2026 cała apka stała przez jedną średnią z pustej próbki)."""
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _finite(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_finite(v) for v in o]
+    return o
+
+
 def _write(path: Path, obj) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(_finite(obj), f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 def _read_csv(path: Path) -> pd.DataFrame:
