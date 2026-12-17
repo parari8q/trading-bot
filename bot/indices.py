@@ -21,16 +21,24 @@ INDICES = {
     "NDX": ("Nasdaq 100", "^NDX", "US", "^ndx"),
     "GSPC": ("S&P 500", "^GSPC", "US", "^spx"),
     "DJI": ("Dow Jones", "^DJI", "US", "^dji"),
+    # Stooq z GitHub Actions też nic nie zwraca (17.12.2026), więc gdy nie ma notowań indeksu, pokazujemy
+    # fundusz ETF, który go odwzorowuje (w złotych, z dywidendami) – z wyraźnym dopiskiem w nazwie.
     "WIG20": ("WIG20", None, "GPW", "wig20"),
     "MWIG40": ("mWIG40", None, "GPW", "mwig40"),
     "WIG": ("WIG", None, "GPW", "wig"),
     "GDAXI": ("DAX", "^GDAXI", "DE", "^dax"),
 }
+# zastępstwo, gdy indeksu nie da się pobrać: (symbol Yahoo, nazwa na liście)
+PROXY = {"WIG20": ("ETFBW20TR.WA", "WIG20 · ETF Beta (WIG20TR)"), "MWIG40": ("ETFBM40TR.WA", "mWIG40 · ETF Beta (mWIG40TR)")}
 # symbole do notowań śródsesyjnych (Yahoo ma 5-min WIG20 – z niego korzysta też CFD – ale nie ma jego historii dziennej)
 INTRADAY = {k: v[1] for k, v in INDICES.items() if v[1]} | {"WIG20": "WIG20.WA"}
 MIN_BARS = 250          # krótsza historia = podejrzane źródło
 MAX_AGE_DAYS = 10       # ostatnia sesja starsza = nieaktualne
 MAX_DAY_MOVE = 0.25     # indeks nie zmienia się o >25% w jedną sesję – to sklejone różne serie
+
+
+def name_of(iid: str, df: pd.DataFrame) -> str:
+    return PROXY[iid][1] if "_proxy" in df.columns else INDICES[iid][0]
 
 
 def valid(df: pd.DataFrame | None, now: pd.Timestamp | None = None) -> bool:
@@ -64,6 +72,8 @@ def update(save: bool = True) -> dict[str, pd.DataFrame]:
         old = read(iid)
         if old is not None and not valid(old, pd.Timestamp(old.index[-1])):
             old = None                                   # zepsuty plik z wcześniejszego źródła – pobierz od nowa
+        if old is not None and "_proxy" in old.columns:
+            old = None                                   # zastępczy ETF – co dzień od nowa (może wróci prawdziwy indeks)
         start = None if old is None else old.index[-1] - pd.Timedelta(days=7)
         new = fetch_yahoo(ysym, start) if ysym else None
         if (new is None or not len(new)) and ssym:
@@ -72,6 +82,10 @@ def update(save: bool = True) -> dict[str, pd.DataFrame]:
         if new is not None and len(new):
             df = new if old is None else pd.concat([old, _normalize(new)])
             df = df[~df.index.duplicated(keep="last")].sort_index()
+        if not valid(df) and iid in PROXY:
+            px = fetch_yahoo(PROXY[iid][0], None)
+            if valid(px):
+                df = px.assign(_proxy=1)
         if not valid(df):
             log.warning("Indeks %s: brak wiarygodnych notowań – pomijam", iid)
             continue

@@ -453,10 +453,11 @@ def export(out_dir: Path, live: bool = False) -> dict:
         else:
             raw_i, raw_i30 = {}, {}
         for iid, df in idx_data.items():
-            name, _, mkt, _ = IX.INDICES[iid]
-            ysym = IX.INTRADAY.get(iid)
+            _, _, mkt, _ = IX.INDICES[iid]
+            name = IX.name_of(iid, df)
+            ysym = IX.PROXY[iid][0] if "_proxy" in df.columns else IX.INTRADAY.get(iid)
             view = df[df.index >= df.index[-1] - pd.DateOffset(years=CHART_YEARS)]
-            f = {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "INDEX", "currency": "pkt",
+            f = {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "INDEX", "currency": "zł" if "_proxy" in df.columns else "pkt",
                  "bars": [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close), _num(r.Volume, 0)]
                           for ts, r in zip(view.index, view.itertuples())], "signals": [], "trades": []}
             for key, src in (("intraday", raw_i), ("intraday30", raw_i30)):

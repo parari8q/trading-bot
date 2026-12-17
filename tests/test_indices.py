@@ -31,3 +31,14 @@ def test_export_writes_no_nan(tmp_path):
     import json, numpy as np
     _write(tmp_path / "x.json", {"a": float("nan"), "b": [1.0, np.float64("inf")], "c": {"d": 2.5}})
     assert json.loads((tmp_path / "x.json").read_text()) == {"a": None, "b": [1.0, None], "c": {"d": 2.5}}
+
+
+def test_proxy_named_and_used(monkeypatch):
+    good = _s(300, start="2025-01-01")
+    monkeypatch.setattr(IX, "read", lambda iid: None)
+    monkeypatch.setattr(IX, "fetch_stooq", lambda s: None)
+    monkeypatch.setattr(IX, "fetch_yahoo", lambda s, start: good if s in ("ETFBW20TR.WA", "^NDX") else None)
+    monkeypatch.setattr(IX, "valid", lambda df, now=None: df is not None and len(df) >= 250)
+    out = IX.update(save=False)
+    assert set(out) == {"NDX", "WIG20"}
+    assert IX.name_of("WIG20", out["WIG20"]).startswith("WIG20 · ETF") and IX.name_of("NDX", out["NDX"]) == "Nasdaq 100"
