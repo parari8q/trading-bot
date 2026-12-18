@@ -1,8 +1,8 @@
 {
   "variant": "C2",
-  "last_date": "2026-12-16",
-  "cash": 509.730749,
-  "equity": 1021.130756,
+  "last_date": "2026-12-17",
+  "cash": 296.471352,
+  "equity": 1023.596339,
   "positions": [
     {
       "symbol": "OPL.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 15.428177979126547,
       "cost_pln": 250.1997525225,
       "risk_pln": 18.77708283560181,
-      "days_held": 16,
+      "days_held": 17,
       "pending_exit": null,
-      "last_close": 18.200001
+      "last_close": 18.215
     },
     {
       "symbol": "APR.WA",
@@ -28,20 +28,24 @@
       "initial_stop": 25.77953610936177,
       "cost_pln": 225.87559999999996,
       "risk_pln": 19.63931112510579,
-      "days_held": 2,
+      "days_held": 3,
       "pending_exit": null,
-      "last_close": 29.799999
-    }
-  ],
-  "pending": [
+      "last_close": 30.25
+    },
     {
       "symbol": "PGE.WA",
       "market": "GPW",
-      "date": "2026-12-16",
-      "close": 16.379999,
+      "shares": 13.0,
+      "entry_date": "2026-12-17",
+      "entry_price": 16.404568998500004,
       "stop": 14.897088551445574,
-      "score": 1.3376959193943934,
-      "atr": 0.5931641794217709
+      "initial_stop": 14.897088551445574,
+      "cost_pln": 213.25939698050004,
+      "risk_pln": 19.59724581170759,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 16.299999
     }
-  ]
+  ],
+  "pending": []
 }

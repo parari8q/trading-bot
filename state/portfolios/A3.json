@@ -1,6 +1,6 @@
 {
   "variant": "A3",
-  "last_date": "2026-12-16",
+  "last_date": "2026-12-17",
   "cash": 793.711018,
   "equity": 988.411024,
   "positions": [
@@ -19,5 +19,15 @@
       "last_close": 64.900002
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "MBK.WA",
+      "market": "GPW",
+      "date": "2026-12-17",
+      "close": 1394.5,
+      "stop": 1219.2487081169147,
+      "score": 1.1544927940561058,
+      "atr": 58.41709729436177
+    }
+  ]
 }
