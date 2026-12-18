@@ -1,6 +1,6 @@
-📊 Plan: GPW 17.12, USA 17.12 (zamknięcie 16.12)
-⏰ Sesja GPW 17.12 już trwa (raport z 12:16, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
-🌡 VIX 23.8 – lekka nerwowość (+15% w tydzień)
+📊 Plan: GPW 17.12, USA 18.12 (zamknięcia: GPW 16.12, USA 17.12)
+⏰ Sesja GPW 17.12 już się zakończyła (raport z 02:01) – sygnały GPW nieaktualne, czekamy na notowania z Yahoo.
+🌡 VIX 20.4 – lekka nerwowość (-22% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
   Otwarte:
@@ -15,8 +15,9 @@ B – wybicie (👑 B1): brak sygnałów
   • A: Pepco (PCO) – brak ~4.6% spadku względem indeksu; sygnał w 5 ses.: 5% (n=6946); po sygnale (nerwowo): 69% zysk., śr. +1.1% (n=55)
 
 ⚠️ Dane:
+  • GPW: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 16.12, portfele z tym rynkiem czekają
   • GPW: brak świeżych notowań, pomijane: PZU
-  • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
+  • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Salesforce (CRM), Quest Diagnostics (DGX), Walt Disney Company (The) (DIS), W. W. Grainger (GWW), Robinhood Markets (HOOD), Southwest Airlines (LUV), Mosaic Company (The) (MOS) i 169 innych
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
 
 💼 Na niby (start 1000 zł):
