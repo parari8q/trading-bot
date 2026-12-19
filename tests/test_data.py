@@ -207,3 +207,76 @@ def test_lagging_market_flagged():
     assert md.paper_end(["GPW", "US"]) == pd.Timestamp("2026-11-12")
     assert md.paper_end(["US"]) is None
     assert any("GPW: brak notowań" in i for i in data.health(md))
+
+
+def _hourly_from_daily(daily: pd.DataFrame, bars: int = 9) -> pd.DataFrame:
+    """Świece 1h (9:00–17:00) spójne z podanymi dziennymi: O pierwsza, C ostatnia, H/L w środku."""
+    rows = []
+    for d, r in daily.iterrows():
+        for i in range(bars):
+            t = d + pd.Timedelta(hours=9 + i)
+            o = r["Open"] if i == 0 else r["Close"]
+            c = r["Close"]
+            rows.append({"Datetime": t, "Open": o, "High": r["High"] if i == 1 else max(o, c),
+                         "Low": r["Low"] if i == 2 else min(o, c), "Close": c, "Volume": r["Volume"] * 0.8 / bars})
+    return pd.DataFrame(rows).set_index("Datetime")
+
+
+def test_missing_sessions_filled_from_hourly(monkeypatch):
+    """19.12.2026: Yahoo dla PZU – dzienne świece od 14.10 sztuczne (usuwane), świece 1h prawdziwe."""
+    full = make_series(300, 21, start=70.0)
+    full.index = pd.bdate_range(end="2026-12-18", periods=300)
+    full = full[[data.is_session(d, "GPW") for d in full.index]]
+    gaps = [full.index[-30], full.index[-20], *full.index[-5:]]
+    have = full.drop(gaps)
+    hourly = _hourly_from_daily(full.iloc[-40:])
+    calls = []
+    monkeypatch.setattr(data, "fetch_yahoo_hourly", lambda s, start: calls.append((s, start)) or hourly)
+    now = pd.Timestamp("2026-12-19 10:00", tz="UTC")
+    out, filled = data.fill_gaps_from_hourly(have, "PZU.WA", "GPW", now=now)
+    assert filled == gaps and calls and calls[0][0] == "PZU.WA"
+    for d in gaps:
+        for c in ["Open", "High", "Low", "Close"]:
+            assert abs(out.loc[d, c] / full.loc[d, c] - 1) < 1e-9
+        assert abs(out.loc[d, "Volume"] / full.loc[d, "Volume"] - 1) < 1e-6  # obrót przeskalowany (brak aukcji w 1h)
+    assert len(out) == len(full)
+
+
+def test_hourly_fill_skips_unfinished_day_and_mismatch(monkeypatch):
+    full = make_series(300, 22, start=50.0)
+    full.index = pd.bdate_range(end="2026-12-18", periods=300)
+    full = full[[data.is_session(d, "GPW") for d in full.index]]
+    have = full.drop(full.index[-3])
+    # w trakcie sesji 18.12 (dzień niezakończony) – 18.12 nie jest brany, choć jest w świecach 1h
+    hourly = _hourly_from_daily(full.iloc[-20:])
+    monkeypatch.setattr(data, "fetch_yahoo_hourly", lambda s, start: hourly)
+    out, filled = data.fill_gaps_from_hourly(have.iloc[:-1], "X.WA", "GPW", now=pd.Timestamp("2026-12-18 12:00", tz="UTC"))
+    assert filled == [full.index[-3]] and full.index[-1] not in out.index
+    # świece 1h innego instrumentu (inny poziom cen) – nic nie uzupełniamy
+    other = _hourly_from_daily(full.iloc[-20:] * 1.5)
+    monkeypatch.setattr(data, "fetch_yahoo_hourly", lambda s, start: other)
+    out, filled = data.fill_gaps_from_hourly(have, "X.WA", "GPW", now=pd.Timestamp("2026-12-19 10:00", tz="UTC"))
+    assert filled == [] and len(out) == len(have)
+
+
+def test_hourly_fill_ignores_long_suspended_stock(monkeypatch):
+    df = make_series(300, 23)
+    df.index = pd.bdate_range(end="2026-10-01", periods=300)
+    monkeypatch.setattr(data, "fetch_yahoo_hourly", lambda s, start: (_ for _ in ()).throw(AssertionError("bez pobierania")))
+    out, filled = data.fill_gaps_from_hourly(df, "AES", "US", now=pd.Timestamp("2026-12-19 10:00", tz="UTC"))
+    assert filled == [] and out is df
+
+
+def test_hourly_fill_scaled_by_dividend_adjustment(monkeypatch):
+    """Dzienne ceny Yahoo są korygowane o dywidendy (Murapol −7,6%), godzinowe nie – luka przed dywidendą skalowana."""
+    raw = make_series(300, 24, start=30.0)
+    raw.index = pd.bdate_range(end="2026-12-18", periods=300)
+    raw = raw[[data.is_session(d, "GPW") for d in raw.index]]
+    ex = raw.index[-10]
+    adj = raw.copy()
+    adj.loc[adj.index < ex, ["Open", "High", "Low", "Close"]] *= 0.924
+    gap = raw.index[-20]
+    monkeypatch.setattr(data, "fetch_yahoo_hourly", lambda s, start: _hourly_from_daily(raw.iloc[-40:]))
+    out, filled = data.fill_gaps_from_hourly(adj.drop(gap), "MUR.WA", "GPW", now=pd.Timestamp("2026-12-19 10:00", tz="UTC"))
+    assert filled == [gap]
+    assert abs(out.loc[gap, "Close"] / adj.loc[gap, "Close"] - 1) < 1e-9

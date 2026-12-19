@@ -247,7 +247,116 @@ def update_instrument(inst: Instrument) -> pd.DataFrame | None:
     return clean
 
 
+GAP_LOOKBACK_DAYS = 180     # jak daleko wstecz szukamy brakujących sesji (Yahoo daje świece 1h do ~730 dni)
+GAP_STALE_DAYS = 30         # spółka bez notowań dłużej niż tyle dni (zawieszona/wycofana) – nie próbujemy
+HOURLY_MIN_BARS = 5         # dzień ze świec godzinowych musi być pełny (sesja GPW/USA to 7–9 świec)
+
+
+def fetch_yahoo_hourly(symbol: str, start: pd.Timestamp) -> pd.DataFrame | None:
+    """Świece 1h z Yahoo (czas lokalny giełdy, bez strefy). None, gdy brak danych."""
+    try:
+        import yfinance as yf
+    except ImportError:
+        return None
+    try:
+        df = yf.Ticker(symbol).history(start=start.strftime("%Y-%m-%d"), interval="1h", auto_adjust=True)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Yahoo 1h %s: %s", symbol, e)
+        return None
+    if df is None or df.empty:
+        return None
+    if getattr(df.index, "tz", None) is not None:
+        df.index = df.index.tz_localize(None)
+    return df
+
+
+def daily_from_hourly(h: pd.DataFrame, min_bars: int = HOURLY_MIN_BARS) -> pd.DataFrame:
+    """Skleja świece godzinowe w dzienne (O pierwsza, H max, L min, C ostatnia, V suma); tylko pełne dni z obrotem."""
+    h = h.dropna(subset=["Open", "High", "Low", "Close"])
+    if h.empty:
+        return pd.DataFrame(columns=COLUMNS)
+    g = h.groupby(pd.DatetimeIndex(h.index).normalize())
+    d = pd.DataFrame({"Open": g["Open"].first(), "High": g["High"].max(), "Low": g["Low"].min(),
+                      "Close": g["Close"].last(), "Volume": g["Volume"].sum()})
+    d = d[(g.size() >= min_bars) & (d["Volume"] > 0)]
+    d.index.name = "Date"
+    return d
+
+
+def fill_gaps_from_hourly(df: pd.DataFrame, symbol: str, market: str,
+                          now: pd.Timestamp | None = None) -> tuple[pd.DataFrame, list[pd.Timestamp]]:
+    """Uzupełnia brakujące sesje ze świec godzinowych Yahoo.
+
+    19.12.2026: dzienna historia Yahoo dla PZU od 14.10 to sztuczne świece O=H=L=C=73,68 z zerowym obrotem
+    (usuwane jako „dni wolne”), więc w pliku brakowało 40 z ~50 sesji, a od 12.12 nie było żadnej – choć
+    świece 1h z tego samego źródła są prawdziwe. Wszystkie spółki GPW nie miały też sesji 05–06.10.2026.
+    Wypełniane są tylko brakujące dni będące sesjami rynku (wg kalendarza), w pełni zakończone, z obrotem.
+    Ceny dzienne Yahoo są korygowane o dywidendy, godzinowe nie – dlatego dzień uzupełniany jest skalowany
+    współczynnikiem z najbliższej późniejszej sesji obecnej w obu źródłach, a obrót – medianą proporcji obrotów
+    (świece 1h nie obejmują aukcji zamknięcia). Gdy źródła wyraźnie się rozjeżdżają, nic nie jest uzupełniane.
+    """
+    if df is None or df.empty or market not in ("GPW", "US"):
+        return df, []
+    now = now or pd.Timestamp.now(tz="UTC")
+    today = pd.Timestamp(now.tz_convert("UTC").date())
+    if df.index[-1] < today - pd.Timedelta(days=GAP_STALE_DAYS):
+        return df, []
+    last = last_completed_session(market, now)
+    start = max(df.index[0], today - pd.Timedelta(days=GAP_LOOKBACK_DAYS))
+    expected = [d for d in pd.bdate_range(start, last) if is_session(d, market)]
+    missing = [d for d in expected if d not in df.index]
+    if not missing:
+        return df, []
+    h = fetch_yahoo_hourly(symbol, missing[0] - pd.Timedelta(days=7))
+    if h is None:
+        return df, []
+    hd = daily_from_hourly(h)
+    hd = hd[hd.index <= last]
+    common = df.index.intersection(hd.index)
+    if len(common) == 0:
+        return df, []
+    ratio = df.loc[common, "Close"] / hd.loc[common, "Close"]
+    # Korekta dywidendowa daje współczynnik schodkowy, rosnący do 1 (np. Murapol 0,924 przed dywidendą 7,6%).
+    # Spadek współczynnika w czasie, bardzo duża korekta albo rozjazd na ostatniej sesji = inny instrument / błąd.
+    if (ratio.diff() < -0.003).any() or ratio.min() < 0.75 or ratio.max() > 1.01 or abs(ratio.iloc[-1] - 1) > 0.01:
+        log.warning("%s: świece 1h nie zgadzają się z dziennymi – nie uzupełniam luk", symbol)
+        return df, []
+    vr = (df.loc[common, "Volume"] / hd.loc[common, "Volume"].where(hd.loc[common, "Volume"] > 0)).median()
+    vr = float(vr) if pd.notna(vr) and vr > 0 else 1.0
+    rows, filled = [], []
+    for d in missing:
+        if d not in hd.index:
+            continue
+        later = ratio[ratio.index > d]
+        f = float(later.iloc[0]) if len(later) else float(ratio.iloc[-1])
+        r = hd.loc[d].copy()
+        r[["Open", "High", "Low", "Close"]] *= f
+        r["Volume"] *= vr
+        rows.append(r.rename(d))
+        filled.append(d)
+    if not rows:
+        return df, []
+    out = pd.concat([df, pd.DataFrame(rows)[COLUMNS]]).sort_index()
+    out.index.name = "Date"
+    return out, filled
+
+
+def _repair_gaps(inst: Instrument, df: pd.DataFrame | None, source: str | None) -> pd.DataFrame | None:
+    if df is None or inst.kind != "stock" or not source or not source.startswith("yahoo:"):
+        return df
+    out, filled = fill_gaps_from_hourly(df, source.split(":", 1)[1], inst.market)
+    if filled:
+        log.info("%s: uzupełnione ze świec 1h: %s", inst.key, ", ".join(str(d.date()) for d in filled))
+        save_cached(inst.key, out)
+    return out
+
+
 def _update_instrument(inst: Instrument) -> pd.DataFrame | None:
+    df = _update_instrument_raw(inst)
+    return _repair_gaps(inst, df, _sources().get(inst.key))
+
+
+def _update_instrument_raw(inst: Instrument) -> pd.DataFrame | None:
     """Dociąga nowe notowania. Zawsze z TEGO SAMEGO źródła co zapisana historia
     (np. indeks WIG20 i ETF na WIG20 mają zupełnie inne poziomy cen – nie wolno ich mieszać)."""
     cached = read_cached(inst.key)
