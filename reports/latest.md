@@ -1,6 +1,6 @@
-📊 Plan: GPW 18.12, USA 18.12 (zamknięcie 17.12)
-⏰ Sesja GPW 18.12 już trwa (raport z 11:48, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
-🌡 VIX 20.4 – lekka nerwowość (-22% w tydzień)
+📊 Plan: GPW 18.12, USA 21.12 (zamknięcia: GPW 17.12, USA 18.12)
+⏰ Sesja GPW 18.12 już się zakończyła (raport z 01:52) – sygnały GPW nieaktualne, czekamy na notowania z Yahoo.
+🌡 VIX 17.4 – spokojnie (-25% w tydzień)
 
 A – odbicie (👑 A1): brak sygnałów
   Otwarte:
@@ -10,11 +10,12 @@ B – wybicie (👑 B1): brak sygnałów
    • Orange Polska (OPL): wejście 18.42 zł, teraz -1.1%, SL 17.05 zł (przesuń w XTB); max 17 sesji
 
 🔍 Prawie sygnały (info; szanse z 12 lat historii):
-  • B: Allegro (ALE) – brak ~0.2% wzrostu do rocznego szczytu; sygnał w 5 ses.: 18% (n=119); po sygnale (nerwowo): 57% zysk., śr. +4.4% (n=51)
-  • B: CD Projekt (CDR) – brak ~2.9% wzrostu do rocznego szczytu; sygnał w 5 ses.: 14% (n=2514); po sygnale (nerwowo): 57% zysk., śr. +4.4% (n=51)
-  • A: Żabka (ZAB) – brak ~2.2% spadku względem indeksu; sygnał w 5 ses.: 12% (n=1485); po sygnale (nerwowo): 69% zysk., śr. +1.1% (n=55)
+  • B: Allegro (ALE) – brak ~0.2% wzrostu do rocznego szczytu; sygnał w 5 ses.: 18% (n=119); po sygnale (spokojnie): 44% zysk., śr. +0.4% (n=236)
+  • B: CD Projekt (CDR) – brak ~2.9% wzrostu do rocznego szczytu; sygnał w 5 ses.: 14% (n=2514); po sygnale (spokojnie): 44% zysk., śr. +0.4% (n=236)
+  • A: Żabka (ZAB) – brak ~2.2% spadku względem indeksu; sygnał w 5 ses.: 12% (n=1485); po sygnale (spokojnie): 61% zysk., śr. +0.3% (n=192)
 
 ⚠️ Dane:
+  • GPW: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 17.12, portfele z tym rynkiem czekają
   • GPW: brak świeżych notowań, pomijane: PZU
   • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
