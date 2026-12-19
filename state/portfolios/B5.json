@@ -1,8 +1,8 @@
 {
   "variant": "B5",
-  "last_date": "2026-12-17",
-  "cash": 471.617779,
-  "equity": 974.627779,
+  "last_date": "2026-12-18",
+  "cash": 292.582279,
+  "equity": 979.112279,
   "positions": [
     {
       "symbol": "OPL.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 17.04753384073003,
       "cost_pln": 257.846175979,
       "risk_pln": 19.180702208779586,
-      "days_held": 3,
+      "days_held": 4,
       "pending_exit": null,
-      "last_close": 18.215
+      "last_close": 18.545
     },
     {
       "symbol": "CBF.WA",
@@ -24,24 +24,28 @@
       "shares": 1.0,
       "entry_date": "2026-12-15",
       "entry_price": 232.89659699099997,
-      "stop": 224.35091532258676,
+      "stop": 226.78299879954486,
       "initial_stop": 214.14147343990973,
       "cost_pln": 232.89659699099997,
       "risk_pln": 18.755123551090236,
-      "days_held": 3,
+      "days_held": 4,
       "pending_exit": null,
-      "last_close": 248.0
-    }
-  ],
-  "pending": [
+      "last_close": 249.600006
+    },
     {
       "symbol": "GPP.WA",
       "market": "GPW",
-      "date": "2026-12-17",
-      "close": 59.5,
+      "shares": 3.0,
+      "entry_date": "2026-12-18",
+      "entry_price": 59.67849999999999,
       "stop": 54.784706484137445,
-      "score": 1.1240624845794935,
-      "atr": 1.8861174063450226
+      "initial_stop": 54.784706484137445,
+      "cost_pln": 179.03549999999998,
+      "risk_pln": 14.681380547587644,
+      "days_held": 1,
+      "pending_exit": null,
+      "last_close": 59.099998
     }
-  ]
+  ],
+  "pending": []
 }

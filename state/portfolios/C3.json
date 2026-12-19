@@ -1,8 +1,8 @@
 {
   "variant": "C3",
-  "last_date": "2026-12-17",
+  "last_date": "2026-12-18",
   "cash": 306.316022,
-  "equity": 1034.941005,
+  "equity": 1039.911034,
   "positions": [
     {
       "symbol": "PGE.WA",
@@ -14,9 +14,9 @@
       "initial_stop": 14.434315388250063,
       "cost_pln": 192.40818000000004,
       "risk_pln": 19.19639534099929,
-      "days_held": 18,
+      "days_held": 19,
       "pending_exit": null,
-      "last_close": 16.299999
+      "last_close": 16.360001
     },
     {
       "symbol": "OPL.WA",
@@ -24,13 +24,13 @@
       "shares": 15.0,
       "entry_date": "2026-11-25",
       "entry_price": 16.6799835015,
-      "stop": 16.32205474516805,
+      "stop": 16.376257350836752,
       "initial_stop": 15.428177979126547,
       "cost_pln": 250.1997525225,
       "risk_pln": 18.77708283560181,
-      "days_held": 17,
+      "days_held": 18,
       "pending_exit": null,
-      "last_close": 18.215
+      "last_close": 18.545
     },
     {
       "symbol": "PCO.WA",
@@ -42,9 +42,9 @@
       "initial_stop": 46.26382765128644,
       "cost_pln": 251.07604499250002,
       "risk_pln": 19.756906736067812,
-      "days_held": 15,
+      "days_held": 16,
       "pending_exit": null,
-      "last_close": 51.959999
+      "last_close": 51.82
     }
   ],
   "pending": []
