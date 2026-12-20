@@ -1,0 +1,39 @@
+
+=== Nasdaq 100 – świece 5 min (23.09–18.12.2026), decyzje co 30 min ===
+  noise      dni   47 · z pozycją   32 · średnio  +16.4 bp/dzień · razem    +771 bp · Sharpe +3.17 · t=+1.35 · max spadek   192 bp
+  noise_vol  dni   47 · z pozycją   32 · średnio  +14.9 bp/dzień · razem    +702 bp · Sharpe +3.81 · t=+1.63 · max spadek   139 bp
+  vwap       dni   61 · z pozycją   61 · średnio   +4.0 bp/dzień · razem    +247 bp · Sharpe +0.51 · t=+0.25 · max spadek   644 bp
+  fade       dni    1 · z pozycją    1 · średnio  -56.7 bp/dzień · razem     -57 bp · Sharpe +0.00 · t=+0.00 · max spadek     0 bp
+  noise_filt dni   47 · z pozycją   28 · średnio   +6.2 bp/dzień · razem    +290 bp · Sharpe +1.46 · t=+0.62 · max spadek   210 bp
+--- Nasdaq 100 – świece 1h (24.01.2024–18.12.2026), decyzje co godzinę ---
+  noise      dni  706 · z pozycją  354 · średnio   +1.8 bp/dzień · razem   +1289 bp · Sharpe +0.49 · t=+0.81 · max spadek   788 bp
+  noise_vol  dni  706 · z pozycją  354 · średnio   +0.9 bp/dzień · razem    +664 bp · Sharpe +0.35 · t=+0.59 · max spadek   731 bp
+  vwap       dni  720 · z pozycją  720 · średnio   -3.7 bp/dzień · razem   -2655 bp · Sharpe -0.66 · t=-1.11 · max spadek  4328 bp
+  fade       dni   45 · z pozycją   45 · średnio   +4.0 bp/dzień · razem    +181 bp · Sharpe +2.31 · t=+0.97 · max spadek    93 bp
+  noise_filt dni  706 · z pozycją  324 · średnio   +1.1 bp/dzień · razem    +780 bp · Sharpe +0.31 · t=+0.52 · max spadek   689 bp
+
+=== Dow Jones – świece 5 min (23.09–18.12.2026), decyzje co 30 min ===
+  noise      dni   47 · z pozycją   30 · średnio  +17.8 bp/dzień · razem    +837 bp · Sharpe +4.73 · t=+2.02 · max spadek   126 bp
+  noise_vol  dni   47 · z pozycją   30 · średnio  +13.6 bp/dzień · razem    +637 bp · Sharpe +4.67 · t=+1.99 · max spadek    91 bp
+  vwap       dni   61 · z pozycją   61 · średnio  +22.0 bp/dzień · razem   +1342 bp · Sharpe +4.68 · t=+2.28 · max spadek   258 bp
+  fade       dni    5 · z pozycją    5 · średnio  -19.6 bp/dzień · razem     -98 bp · Sharpe -9.08 · t=-1.14 · max spadek   141 bp
+  noise_filt dni   47 · z pozycją   26 · średnio  +18.7 bp/dzień · razem    +877 bp · Sharpe +5.03 · t=+2.15 · max spadek    90 bp
+--- Dow Jones – świece 1h (24.01.2024–18.12.2026), decyzje co godzinę ---
+  noise      dni  706 · z pozycją  430 · średnio   -1.9 bp/dzień · razem   -1319 bp · Sharpe -0.82 · t=-1.37 · max spadek  2452 bp
+  noise_vol  dni  706 · z pozycją  430 · średnio   -1.7 bp/dzień · razem   -1210 bp · Sharpe -0.94 · t=-1.58 · max spadek  2039 bp
+  vwap       dni  720 · z pozycją  720 · średnio   -0.3 bp/dzień · razem    -184 bp · Sharpe -0.06 · t=-0.11 · max spadek  2649 bp
+  fade       dni   37 · z pozycją   37 · średnio   +6.4 bp/dzień · razem    +237 bp · Sharpe +6.17 · t=+2.33 · max spadek    70 bp
+  noise_filt dni  706 · z pozycją  394 · średnio   -2.2 bp/dzień · razem   -1545 bp · Sharpe -1.00 · t=-1.68 · max spadek  2597 bp
+
+=== WIG20 – świece 5 min (23.09–18.12.2026), decyzje co 30 min ===
+  noise      dni   48 · z pozycją   35 · średnio   +6.6 bp/dzień · razem    +318 bp · Sharpe +1.52 · t=+0.66 · max spadek   366 bp
+  noise_vol  dni   48 · z pozycją   35 · średnio   +4.5 bp/dzień · razem    +215 bp · Sharpe +1.25 · t=+0.54 · max spadek   348 bp
+  vwap       dni   62 · z pozycją   62 · średnio  -28.7 bp/dzień · razem   -1781 bp · Sharpe -4.52 · t=-2.22 · max spadek  1825 bp
+  fade       dni    1 · z pozycją    1 · średnio  +43.7 bp/dzień · razem     +44 bp · Sharpe +0.00 · t=+0.00 · max spadek     0 bp
+  noise_filt dni   48 · z pozycją   34 · średnio   +3.7 bp/dzień · razem    +176 bp · Sharpe +0.88 · t=+0.38 · max spadek   366 bp
+--- WIG20 – świece 1h (19.01.2024–18.12.2026), decyzje co godzinę ---
+  noise      dni  711 · z pozycją  428 · średnio   -2.9 bp/dzień · razem   -2058 bp · Sharpe -0.82 · t=-1.38 · max spadek  3663 bp
+  noise_vol  dni  711 · z pozycją  428 · średnio   -2.6 bp/dzień · razem   -1837 bp · Sharpe -0.82 · t=-1.38 · max spadek  3173 bp
+  vwap       dni  725 · z pozycją  725 · średnio  -10.5 bp/dzień · razem   -7640 bp · Sharpe -1.89 · t=-3.21 · max spadek  8315 bp
+  fade       dni   52 · z pozycją   52 · średnio   -4.1 bp/dzień · razem    -211 bp · Sharpe -2.06 · t=-0.93 · max spadek   377 bp
+  noise_filt dni  711 · z pozycją  398 · średnio   -2.6 bp/dzień · razem   -1854 bp · Sharpe -0.77 · t=-1.29 · max spadek  3342 bp
