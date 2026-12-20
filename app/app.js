@@ -21,7 +21,7 @@ async function load(name) {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (x, d = 2) => x == null ? '–' : x.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x, d = 1) => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, d)}%</span>`;
-const cur = m => m === 'GPW' ? 'zł' : '$';
+const cur = m => m === 'GPW' ? 'zł' : m === 'DE' ? '€' : '$';
 const dmy = s => s ? `${s.slice(8, 10)}.${s.slice(5, 7)}` : '–';
 const dmyy = s => s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)}` : '–';
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
@@ -160,8 +160,8 @@ function disposeChart() {
 }
 function onResize() { chart && chart.resize(); }
 
-const SEGNAME = { WIG20: 'WIG20', mWIG40: 'mWIG40', US: 'S&P 500', SP500: 'S&P 500', INDEX: '📈 indeks', IPO: '🆕 debiut' };
-const SEGF = { all: ['Wszystkie', () => true], idx: ['Indeksy', s => s.segment === 'INDEX'], ipo: ['Debiuty', s => s.segment === 'IPO'], wig20: ['WIG20', s => s.segment === 'WIG20'], mwig40: ['mWIG40', s => s.segment === 'mWIG40'],
+const SEGNAME = { WIG20: 'WIG20', mWIG40: 'mWIG40', US: 'S&P 500', SP500: 'S&P 500', INDEX: '📈 indeks', IPO: '🆕 debiut', NDX: 'Nasdaq 100', DAX: 'DAX' };
+const SEGF = { all: ['Wszystkie', () => true], idx: ['Indeksy', s => s.segment === 'INDEX'], ipo: ['Debiuty', s => s.segment === 'IPO'], ndx: ['Nasdaq 100', s => !!s.ndx], dax: ['DAX', s => s.segment === 'DAX'], wig20: ['WIG20', s => s.segment === 'WIG20'], mwig40: ['mWIG40', s => s.segment === 'mWIG40'],
   us: ['USA (S&P 500)', s => s.segment === 'US' || s.segment === 'SP500'] };
 async function viewSymbols() {
   const list = await load('symbols.json');

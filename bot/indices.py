@@ -34,8 +34,41 @@ IPO = {
     "SPCX": ("SpaceX", "SPCX", "US", None),
     "ANT": ("Anthropic", "ANT", "US", None),
 }
+# Pozostałe spółki z indeksów na wykresach (prośba właściciela 20.12.2026: „wszystkie firmy z tych indeksów”).
+# S&P 500 i Dow Jones są już w data/prices; tu Nasdaq 100 spoza S&P 500 (skład z Wikipedii, czerwiec 2026)
+# i DAX 40 (skład z Wikipedii, wrzesień 2025). id = symbol Yahoo (DAX z .DE, bo np. MRK to też Merck z USA).
+NDX_ALL = set("""ADBE AMD ABNB ALNY GOOGL GOOG AMZN AEP AMGN ADI AAPL AMAT APP ARM ASML ALAB ADSK ADP AXON BKR BKNG AVGO CDNS
+CTAS CSCO CCEP CMCSA CEG CPRT CRWV COST CRWD CSX DDOG DXCM FANG DASH EA EXC FAST FER FTNT GEHC GILD HON IDXX INTC INTU ISRG KDP
+KLAC KHC LRCX LIN LITE MAR MRVL MELI META MCHP MU MSFT MSTR MDLZ MPWR MNST NBIS NFLX NVDA NXPI ORLY ODFL PCAR PLTR PANW PAYX PYPL
+PDD PEP QCOM REGN RKLB ROP ROST SNDK STX SHOP SBUX SNPS TMUS TTWO TER TSLA TXN TRI VRTX WMT WBD WDC WDAY XEL""".split())
+NDX_EXTRA = {
+    "ALNY": "Alnylam", "ARM": "Arm Holdings", "ASML": "ASML", "ALAB": "Astera Labs", "CCEP": "Coca-Cola Europacific",
+    "CRWV": "CoreWeave", "EA": "Electronic Arts", "FER": "Ferrovial", "MELI": "MercadoLibre", "MSTR": "Strategy (MicroStrategy)",
+    "NBIS": "Nebius", "PDD": "PDD Holdings", "RKLB": "Rocket Lab", "SHOP": "Shopify", "TRI": "Thomson Reuters",
+    "WBD": "Warner Bros. Discovery",
+}
+DAX40 = {
+    "ADS": "Adidas", "AIR": "Airbus", "ALV": "Allianz", "BAS": "BASF", "BAYN": "Bayer", "BEI": "Beiersdorf", "BMW": "BMW",
+    "BNR": "Brenntag", "CBK": "Commerzbank", "CON": "Continental", "DTG": "Daimler Truck", "DBK": "Deutsche Bank",
+    "DB1": "Deutsche Börse", "DHL": "DHL Group", "DTE": "Deutsche Telekom", "EOAN": "E.ON", "FRE": "Fresenius",
+    "FME": "Fresenius Medical Care", "G1A": "GEA Group", "HNR1": "Hannover Re", "HEI": "Heidelberg Materials",
+    "HEN3": "Henkel", "IFX": "Infineon", "MBG": "Mercedes-Benz", "MRK": "Merck KGaA", "MTX": "MTU Aero Engines",
+    "MUV2": "Munich Re", "PAH3": "Porsche SE", "QIA": "Qiagen", "RHM": "Rheinmetall", "RWE": "RWE", "SAP": "SAP",
+    "G24": "Scout24", "SIE": "Siemens", "ENR": "Siemens Energy", "SHL": "Siemens Healthineers", "SY1": "Symrise",
+    "VOW3": "Volkswagen", "VNA": "Vonovia", "ZAL": "Zalando",
+}
+SEGMENT = {k: "IPO" for k in IPO}
+for t, n in NDX_EXTRA.items():
+    INDICES[t] = (n, t, "US", None); SEGMENT[t] = "NDX"
+for t, n in DAX40.items():
+    INDICES[f"{t}.DE"] = (n, f"{t}.DE", "DE", None); SEGMENT[f"{t}.DE"] = "DAX"
 INDICES.update(IPO)
 MIN_BARS_IPO = 5        # świeże spółki mają krótką historię
+MAX_DAY_MOVE_STOCK = 0.9  # pojedyncza spółka potrafi skoczyć o 40% – odrzucamy dopiero sklejone różne serie
+
+
+def segment(iid: str) -> str:
+    return SEGMENT.get(iid, "INDEX")
 # zastępstwo, gdy indeksu nie da się pobrać: (symbol Yahoo, nazwa na liście)
 PROXY = {"WIG20": ("ETFBW20TR.WA", "WIG20 · ETF Beta (WIG20TR)"), "MWIG40": ("ETFBM40TR.WA", "mWIG40 · ETF Beta (mWIG40TR)")}
 # symbole do notowań śródsesyjnych (Yahoo ma 5-min WIG20 – z niego korzysta też CFD – ale nie ma jego historii dziennej)
@@ -51,14 +84,15 @@ def name_of(iid: str, df: pd.DataFrame) -> str:
 
 def valid(df: pd.DataFrame | None, now: pd.Timestamp | None = None, iid: str | None = None) -> bool:
     """Czy seria wygląda na prawdziwy indeks: dość długa, aktualna i bez skoków między sesjami."""
-    if df is None or len(df) < (MIN_BARS_IPO if iid in IPO else MIN_BARS):
+    stock = iid in SEGMENT
+    if df is None or len(df) < (MIN_BARS_IPO if stock else MIN_BARS):
         return False
     now = now or pd.Timestamp.now(tz=None)
     last = pd.Timestamp(df.index[-1]).tz_localize(None) if pd.Timestamp(df.index[-1]).tzinfo else pd.Timestamp(df.index[-1])
     if (now - last).days > MAX_AGE_DAYS:
         return False
     r = df["Close"].pct_change().abs().dropna()
-    return not len(r) or float(r.max()) <= MAX_DAY_MOVE
+    return not len(r) or float(r.max()) <= (MAX_DAY_MOVE_STOCK if stock else MAX_DAY_MOVE)
 
 
 def path(iid: str):

@@ -49,3 +49,11 @@ def test_ipo_short_history_ok():
     df = _s(20)
     now = df.index[-1] + pd.Timedelta(days=1)
     assert IX.valid(df, now, "ANT") and not IX.valid(df, now, "NDX")
+
+
+def test_extra_stocks_listed():
+    assert IX.segment("SAP.DE") == "DAX" and IX.segment("ASML") == "NDX" and IX.segment("NDX") == "INDEX"
+    assert len([k for k in IX.SEGMENT if IX.SEGMENT[k] == "DAX"]) == 40
+    assert "MRK.DE" in IX.INDICES and "MRK" not in IX.INDICES      # Merck KGaA ≠ Merck & Co
+    df = _s(300, jump=200)                                            # skok ×500 nadal odrzucony także dla spółek
+    assert not IX.valid(df, df.index[-1], "ASML")
