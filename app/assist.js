@@ -1,0 +1,156 @@
+// Asystent CFD: te same reguły co bot/cfd.py (simulate_day), liczone w przeglądarce na świecach 5-min.
+// Sprawdzane testem zgodności z wynikami Pythona (tests/assist_parity.mjs). Nic tu nie składa zleceń.
+(function (root) {
+  'use strict';
+
+  // Minuta otwarcia sesji (UTC, ms) dla dnia, w którym wypada `t`, w strefie rynku.
+  function sessionOpen(t, tz, open) {
+    const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const part = ms => Object.fromEntries(f.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+    const p = part(t);
+    const guess = Date.UTC(+p.year, +p.month - 1, +p.day, open[0], open[1]);
+    // przesunięcie strefy w tej chwili (bez zależności od strefy przeglądarki)
+    const q = part(guess);
+    const shown = Date.UTC(+q.year, +q.month - 1, +q.day, +q.hour, +q.minute);
+    return guess - (shown - guess);
+  }
+
+  // bars: [[t, o, h, l, c], ...] (5-min, od otwarcia); nClosed: ile pierwszych świec jest zamkniętych
+  // (ostatnia może się jeszcze tworzyć – decyzje tylko na zamkniętych). cfg: parametry rynku z cfd.json (assist).
+  function simulate(bars, prevClose, sigma, cfg, opt = {}) {
+    const out = [];
+    const n = bars.length;
+    if (n < 2) return out;
+    const nClosed = opt.nClosed == null ? n : opt.nClosed;
+    const complete = !!opt.complete;
+    const openT = opt.openT || bars[0][0];
+    const BM = cfg.bar_min || 5;
+    const sessMin = (cfg.close[0] * 60 + cfg.close[1]) - (cfg.open[0] * 60 + cfg.open[1]);
+    const off = i => Math.round((bars[i][0] - openT) / 60000);
+    const O = i => bars[i][1], H = i => bars[i][2], L = i => bars[i][3], C = i => bars[i][4];
+    const last = n - 1;
+    const barAt = k => { if (k < 0) k += sessMin; for (let i = 0; i < n; i++) if (off(i) === k) return i; return null; };
+    const cost = i => { const c = cfg.spread / 2 + cfg.slip; return off(i) < cfg.open_cost_min ? c * cfg.open_mult : c; };
+    let eod = barAt(-BM);
+    eod = eod != null ? eod : (complete ? last : n + 99);
+
+    function run(d, i, sd, tr, lastI) {
+      const entry = O(i), stop = entry - d * sd, target = tr ? entry + d * sd * tr : null;
+      const end = Math.min(lastI, n - 1);
+      for (let j = i; j <= end; j++) {
+        if ((d > 0 && L(j) <= stop) || (d < 0 && H(j) >= stop)) {
+          const px = (d > 0 && O(j) >= stop) || (d < 0 && O(j) <= stop) ? stop : O(j);
+          return { exitI: j, exit: px, reason: 'stop' };
+        }
+        if (target != null && ((d > 0 && H(j) >= target) || (d < 0 && L(j) <= target))) return { exitI: j, exit: target, reason: 'cel' };
+      }
+      if (end === lastI && (complete || lastI < n - 1)) return { exitI: end, exit: C(end), reason: 'czas' };
+      return { exitI: null, exit: null, reason: '' };
+    }
+    function finish(t) {
+      const cin = cost(t.entryI);
+      if (t.exitI == null) {
+        const cur = C(n - 1);
+        t.open = true; t.now = cur;
+        t.unrealR = (t.dir * (cur - t.entry) - cin - cost(n - 1)) / t.sd;
+        return t;
+      }
+      t.r = Math.round(((t.dir * (t.exit - t.entry) - cin - cost(t.exitI)) / t.sd) * 1000) / 1000;
+      return t;
+    }
+    function add(key, d, i, sd, tr, lastI) {
+      if (i == null || i > last || !(sd > 0)) return;
+      const x = run(d, i, sd, tr, lastI);
+      out.push(finish({ strategy: key, dir: d, entryI: i, entryT: bars[i][0], entry: O(i), stop: O(i) - d * sd,
+        target: tr ? O(i) + d * sd * tr : null, sd, exitI: x.exitI, exitT: x.exitI != null ? bars[x.exitI][0] : null,
+        exit: x.exit, reason: x.reason, r: null, open: false }));
+    }
+
+    // 1) ORB 5
+    if (nClosed >= 1 && C(0) !== O(0) && n > 1) {
+      const d = C(0) > O(0) ? 1 : -1;
+      const sd = Math.abs(O(1) - (d > 0 ? L(0) : H(0)));
+      add('orb5', d, 1, Math.max(sd, 0.0005 * O(1)), 10, eod);
+    }
+    // 2) ORB 30
+    if (n > 6) {
+      let hi = -Infinity, lo = Infinity;
+      for (let k = 0; k < 6; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+      const lim = barAt(150) || last;
+      for (let j = 6; j <= Math.min(lim, last); j++) {
+        if (j >= nClosed) break;
+        if (C(j) > hi || C(j) < lo) {
+          const d = C(j) > hi ? 1 : -1;
+          if (j + 1 <= last) add('orb30', d, j + 1, Math.max(Math.abs(O(j + 1) - (d > 0 ? lo : hi)), 0.0005 * O(j + 1)), 2, eod);
+          break;
+        }
+      }
+    }
+    // 3) luka
+    if (prevClose) {
+      const gap = O(0) / prevClose - 1;
+      if (Math.abs(gap) >= 0.003 && n > 1) {
+        const d = gap > 0 ? -1 : 1;
+        const dist = Math.abs(O(1) - prevClose);
+        const tEnd = barAt(55);
+        if (dist > 0 && (O(1) - prevClose) * gap > 0) add('gap', d, 1, dist, 1.0, tEnd != null ? tEnd : (complete ? last : n + 99));
+      }
+    }
+    // 4) momentum dnia
+    if (prevClose) {
+      const i10 = barAt(25), i1530 = barAt(-30);
+      if (i10 != null && i1530 != null && i10 < nClosed) {
+        const r1 = C(i10) / prevClose - 1;
+        if (r1 !== 0) add('mom', r1 > 0 ? 1 : -1, i1530, 0.004 * O(i1530), null, eod);
+      }
+    }
+    // 5) wyjście z szumu
+    const nd = cfg.noise_days || 14;
+    if (prevClose && sigma && Object.keys(sigma).length) {
+      const op = O(0), up = Math.max(op, prevClose), dn = Math.min(op, prevClose);
+      let acc = 0, pos = null;
+      for (let j = 0; j < n; j++) {
+        acc += (H(j) + L(j) + C(j)) / 3;
+        const vwap = acc / (j + 1), k = off(j);
+        if (k < 25 || (k + BM) % 30) continue;
+        const s = sigma[String(k)];
+        if (s == null || j + 1 >= n || j >= eod || j >= nClosed) continue;
+        const upper = up * (1 + s), lower = dn * (1 - s);
+        if (pos) {
+          const line = pos.dir > 0 ? Math.max(upper, vwap) : Math.min(lower, vwap);
+          if ((pos.dir > 0 && C(j) < line) || (pos.dir < 0 && C(j) > line)) {
+            pos.exitI = j + 1; pos.exitT = bars[j + 1][0]; pos.exit = O(j + 1); pos.reason = 'powrót do szumu';
+            out.push(finish(pos)); pos = null;
+          }
+        }
+        if (!pos && (C(j) > upper || C(j) < lower)) {
+          const d = C(j) > upper ? 1 : -1;
+          const line = d > 0 ? Math.max(upper, vwap) : Math.min(lower, vwap);
+          const sd = Math.max(Math.abs(O(j + 1) - line), 0.002 * O(j + 1));
+          pos = { strategy: 'noise', dir: d, entryI: j + 1, entryT: bars[j + 1][0], entry: O(j + 1), stop: O(j + 1) - d * sd,
+            target: null, sd, exitI: null, exitT: null, exit: null, reason: '', r: null, open: false, upper, lower };
+        }
+      }
+      if (pos) {
+        if (eod < n) { pos.exitI = eod; pos.exitT = bars[eod][0]; pos.exit = C(eod); pos.reason = 'czas'; }
+        out.push(finish(pos));
+      }
+    }
+    void nd;
+    return out;
+  }
+
+  // Ticki → świece 5-min (sklejanie z już znanymi świecami).
+  function addTick(bars, t, price, openT, BM = 5) {
+    if (t < openT) return bars;
+    const start = openT + Math.floor((t - openT) / (BM * 60000)) * BM * 60000;
+    const b = bars[bars.length - 1];
+    if (b && b[0] === start) { b[2] = Math.max(b[2], price); b[3] = Math.min(b[3], price); b[4] = price; }
+    else if (!b || start > b[0]) bars.push([start, price, price, price, price]);
+    return bars;
+  }
+
+  const api = { simulate, addTick, sessionOpen };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.Assist = api;
+})(typeof window !== 'undefined' ? window : globalThis);

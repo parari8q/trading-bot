@@ -532,6 +532,28 @@ def rhythm(df: pd.DataFrame) -> dict | None:
                         "share_pct": round(avg[b] / tot * 100, 1)} for b in blocks if b in avg]}
 
 
+def session_params(df: pd.DataFrame) -> tuple[dict[str, dict], dict]:
+    """Dane potrzebne do policzenia sygnałów jednej sesji poza Pythonem (asystent w aplikacji):
+    wczorajsze zamknięcie i szerokość „szumu” (sigma) dla każdej minuty sesji – dokładnie tak, jak w run_history.
+    Zwraca (parametry każdej sesji wg daty, parametry dla sesji bieżącej/następnej)."""
+    per, prev_close, prev_days = {}, None, []
+
+    def pack():
+        sig = _sigma(prev_days) if len(prev_days) >= NOISE_DAYS // 2 else {}
+        return {"prev_close": round(prev_close, 2) if prev_close else None,
+                "sigma": {str(k): round(v, 7) for k, v in sorted(sig.items())}}
+    days = split_days(df)
+    for n, (d, day) in enumerate(days):
+        per[f"{d:%Y-%m-%d}"] = pack()
+        if _full_session(day):
+            prev_close = float(day["Close"].iloc[-1])
+            prev_days.append(day)
+    nxt = pack()
+    if days and not _full_session(days[-1][1]):
+        nxt = per[f"{days[-1][0]:%Y-%m-%d}"]          # sesja trwa – jej parametry
+    return per, nxt
+
+
 REPLAY_SESSIONS = 60
 SESSIONS_FROM = "2026-12-16"      # archiwum „Na żywo” – od dnia uruchomienia (decyzja właściciela)
 
@@ -559,15 +581,18 @@ def sessions_archive(df: pd.DataFrame, rows: list[dict]) -> list[dict]:
 def replay(df: pd.DataFrame, rows: list[dict]) -> dict:
     """Trening „zagraj sesję”: ostatnie pełne sesje (świece 5-min) + zagrania naszych strategii tego dnia."""
     days = split_days(df)
+    params, _ = session_params(df)
     out, prev = [], None
     for d, day in days:
         full = _full_session(day)
         if full and prev is not None:
             out.append({"date": f"{d:%Y-%m-%d}", "prev_close": round(prev, 2),
+                        "sigma": params.get(f"{d:%Y-%m-%d}", {}).get("sigma", {}),
                         "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)]
                                  for ts, r in zip(day.index, day.itertuples())],
                         "bots": [{"strategy": x["strategy"], "dir": x["dir"], "entry_t": x["entry_t"], "exit_t": x["exit_t"],
-                                  "entry": x["entry"], "exit": x["exit"], "r": x["r"]}
+                                  "entry": x["entry"], "exit": x["exit"], "r": x["r"], "stop": x.get("stop"), "target": x.get("target"),
+                                  "reason": x["reason"]}
                                  for x in rows if x["date"] == f"{d:%Y-%m-%d}"]})
         if full:
             prev = float(day["Close"].iloc[-1])
@@ -605,6 +630,10 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "costs": {"spread_pts": M.spread, "slip_pts": M.slip, "open_mult": OPEN_COST_MULT,
                      "capital": CAPITAL, "risk_pct": RISK * 100, "leverage": MAX_LEVERAGE},
            "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df),
+           # asystent: parametry sesji (wczorajsze zamknięcie, szum) i reguły kosztów – sygnały liczy przeglądarka
+           "assist": {**session_params(df)[1], "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
+                      "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN,
+                      "noise_days": NOISE_DAYS},
            "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows)}
     if today:
         day = today["day"]

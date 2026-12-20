@@ -30,4 +30,5 @@ jobs:
           mkdir -p _site
           cp -r app/. _site/
           python -m bot.cli export --out _site/data
+          node tests/assist_parity.mjs _site/data
           node tests/smoke.mjs _site

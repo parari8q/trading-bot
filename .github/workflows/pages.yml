@@ -50,6 +50,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
+          node tests/assist_parity.mjs _site/data
           node tests/smoke.mjs _site
       - uses: actions/upload-pages-artifact@v4
         with:

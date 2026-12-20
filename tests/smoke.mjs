@@ -34,6 +34,7 @@ await ctx.route(/^https:\/\/(?!localhost)/, async (route) => {
     if (route.request().method() === "POST") { posted.push(route.request().postDataJSON()); return route.fulfill({ json: { name: "x/y" } }); }
     return route.fulfill({ json: { documents: [{ name: "a/b/test1", fields: { opis: { stringValue: "Test" }, status: { stringValue: "nie-blad" }, odpowiedz: { stringValue: "Odp" }, createdAt: { stringValue: "2026-12-15T10:00:00Z" } } }] } });
   }
+  if (u.includes("finnhub.io/api/v1/quote")) return route.fulfill({ json: { c: 610, pc: 600, o: 605, h: 612, l: 601, t: 0 } });
   return route.fulfill({ status: 204, body: "" });
 });
 
@@ -116,6 +117,28 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   if (opts.length > 1) { await page.selectOption("#cfdDay", opts[opts.length - 1]); await page.waitForTimeout(800); check("Na żywo: archiwum sesji");
     ok(await page.$eval("#view", (e) => /archiwum/.test(e.textContent)) && !!(await page.$("#kchart canvas")), "Archiwum: brak wykresu sesji"); }
 }
+{
+  // Asystent zleceń: tryb próbny na zapisanej sesji (wszystkie strategie) i połączenie z (podstawionym) Finnhub
+  for (const m of ["US30", "W20"]) await go(`#/asystent/${m}`, `Asystent ${m}`, "#asDemo");
+  await go("#/asystent/US100", "Asystent US100", "#asDemo");
+  for (const c of await page.$$("#asStrat input:not(:checked)")) await c.click();
+  await page.selectOption("#asSpeed", "80");
+  await page.click("#asDemo");
+  await page.waitForSelector("#kchart canvas");
+  await page.waitForFunction(() => /koniec sesji/.test(document.getElementById("asStat")?.textContent || ""), null, { timeout: 60000 });
+  check("Asystent: tryb próbny");
+  ok(await page.$eval("#asOrders", (e) => /zakończone|KUP|SPRZEDAJ/.test(e.textContent)), "Asystent: tryb próbny nie pokazał żadnego sygnału");
+  const nAnn = await page.evaluate(() => window.appChart.getOverlays ? window.appChart.getOverlays({ groupId: "as" }).length : 1);
+  ok(nAnn > 0, "Asystent: brak zagrań na wykresie w trybie próbnym");
+  await page.evaluate(() => localStorage.setItem("asystent", JSON.stringify({})));
+  await go("#/asystent/US100", "Asystent US100 (na żywo)", "#asGo");
+  await page.fill("#asKey", "test-key");
+  await page.click("#asGo");
+  await page.waitForFunction(() => /Połączono|Na żywo|weekend|zakończona/.test(document.getElementById("asStat")?.textContent || ""), null, { timeout: 15000 });
+  check("Asystent: połączenie na żywo");
+  await go("#/cfd/US100", "Na żywo po asystencie", ".cfdcard");
+  ok(!!(await page.$('a[href="#/asystent/US100"]')), "Na żywo: brak przycisku asystenta");
+}
 await go("#/variants/cfd", "Strategie CFD", "#view table tr.click");
 for (const h of await page.$$eval('a[href^="#/cfdstrat/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href")))].slice(0, 15)))
   await go(h, `Strategia CFD ${h}`, ".how");
@@ -191,7 +214,7 @@ for (const id of pzIds) {
     ok(navOk, "Telefon: dolny pasek zakładek nie mieści się albo przyciski są mniejsze niż 44 px");
     const bugOver = await mp.evaluate(() => { const b = document.querySelector(".poebug"), n = document.querySelector("nav"); if (!b) return false; return b.getBoundingClientRect().bottom > n.getBoundingClientRect().top; });
     ok(!bugOver, "Telefon: przycisk zgłoszeń zasłania pasek zakładek");
-    for (const h of ["#/cfd", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/analiza", "#/zadania", "#/history"]) {
+    for (const h of ["#/cfd", "#/asystent/US100", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/analiza", "#/zadania", "#/history"]) {
       await mp.goto(URL0 + h); await mp.waitForTimeout(500);
       const w = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);
