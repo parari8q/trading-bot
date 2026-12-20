@@ -38,7 +38,14 @@ def test_proxy_named_and_used(monkeypatch):
     monkeypatch.setattr(IX, "read", lambda iid: None)
     monkeypatch.setattr(IX, "fetch_stooq", lambda s: None)
     monkeypatch.setattr(IX, "fetch_yahoo", lambda s, start: good if s in ("ETFBW20TR.WA", "^NDX") else None)
-    monkeypatch.setattr(IX, "valid", lambda df, now=None: df is not None and len(df) >= 250)
+    monkeypatch.setattr(IX, "valid", lambda df, now=None, iid=None: df is not None and len(df) >= 250)
     out = IX.update(save=False)
     assert set(out) == {"NDX", "WIG20"}
     assert IX.name_of("WIG20", out["WIG20"]).startswith("WIG20 · ETF") and IX.name_of("NDX", out["NDX"]) == "Nasdaq 100"
+
+
+def test_ipo_short_history_ok():
+    assert {"ANT", "SPCX"} <= set(IX.IPO) and IX.INTRADAY["ANT"] == "ANT"
+    df = _s(20)
+    now = df.index[-1] + pd.Timedelta(days=1)
+    assert IX.valid(df, now, "ANT") and not IX.valid(df, now, "NDX")

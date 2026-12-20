@@ -28,6 +28,14 @@ INDICES = {
     "WIG": ("WIG", None, "GPW", "wig"),
     "GDAXI": ("DAX", "^GDAXI", "DE", "^dax"),
 }
+# Duże debiuty giełdowe – tylko do oglądania na wykresach (nie trafiają do strategii A/B/C, które mają stały skład).
+# Tickery sprawdzone 20.12.2026: SpaceX (SPCX, Nasdaq, debiut 12.06.2026), Anthropic (ANT, Nasdaq, debiut 19.11.2026).
+IPO = {
+    "SPCX": ("SpaceX", "SPCX", "US", None),
+    "ANT": ("Anthropic", "ANT", "US", None),
+}
+INDICES.update(IPO)
+MIN_BARS_IPO = 5        # świeże spółki mają krótką historię
 # zastępstwo, gdy indeksu nie da się pobrać: (symbol Yahoo, nazwa na liście)
 PROXY = {"WIG20": ("ETFBW20TR.WA", "WIG20 · ETF Beta (WIG20TR)"), "MWIG40": ("ETFBM40TR.WA", "mWIG40 · ETF Beta (mWIG40TR)")}
 # symbole do notowań śródsesyjnych (Yahoo ma 5-min WIG20 – z niego korzysta też CFD – ale nie ma jego historii dziennej)
@@ -41,9 +49,9 @@ def name_of(iid: str, df: pd.DataFrame) -> str:
     return PROXY[iid][1] if "_proxy" in df.columns else INDICES[iid][0]
 
 
-def valid(df: pd.DataFrame | None, now: pd.Timestamp | None = None) -> bool:
+def valid(df: pd.DataFrame | None, now: pd.Timestamp | None = None, iid: str | None = None) -> bool:
     """Czy seria wygląda na prawdziwy indeks: dość długa, aktualna i bez skoków między sesjami."""
-    if df is None or len(df) < MIN_BARS:
+    if df is None or len(df) < (MIN_BARS_IPO if iid in IPO else MIN_BARS):
         return False
     now = now or pd.Timestamp.now(tz=None)
     last = pd.Timestamp(df.index[-1]).tz_localize(None) if pd.Timestamp(df.index[-1]).tzinfo else pd.Timestamp(df.index[-1])
@@ -70,7 +78,7 @@ def update(save: bool = True) -> dict[str, pd.DataFrame]:
     out = {}
     for iid, (_, ysym, _, ssym) in INDICES.items():
         old = read(iid)
-        if old is not None and not valid(old, pd.Timestamp(old.index[-1])):
+        if old is not None and not valid(old, pd.Timestamp(old.index[-1]), iid):
             old = None                                   # zepsuty plik z wcześniejszego źródła – pobierz od nowa
         if old is not None and "_proxy" in old.columns:
             old = None                                   # zastępczy ETF – co dzień od nowa (może wróci prawdziwy indeks)
@@ -82,11 +90,11 @@ def update(save: bool = True) -> dict[str, pd.DataFrame]:
         if new is not None and len(new):
             df = new if old is None else pd.concat([old, _normalize(new)])
             df = df[~df.index.duplicated(keep="last")].sort_index()
-        if not valid(df) and iid in PROXY:
+        if not valid(df, iid=iid) and iid in PROXY:
             px = fetch_yahoo(PROXY[iid][0], None)
             if valid(px):
                 df = px.assign(_proxy=1)
-        if not valid(df):
+        if not valid(df, iid=iid):
             log.warning("Indeks %s: brak wiarygodnych notowań – pomijam", iid)
             continue
         out[iid] = df
@@ -99,4 +107,4 @@ def update(save: bool = True) -> dict[str, pd.DataFrame]:
 def load_all(fetch: bool) -> dict[str, pd.DataFrame]:
     if fetch:
         return update(save=False)
-    return {k: d for k in INDICES if (d := read(k)) is not None and valid(d, d.index[-1])}
+    return {k: d for k in INDICES if (d := read(k)) is not None and valid(d, d.index[-1], k)}

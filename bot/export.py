@@ -457,7 +457,7 @@ def export(out_dir: Path, live: bool = False) -> dict:
             name = IX.name_of(iid, df)
             ysym = IX.PROXY[iid][0] if "_proxy" in df.columns else IX.INTRADAY.get(iid)
             view = df[df.index >= df.index[-1] - pd.DateOffset(years=CHART_YEARS)]
-            f = {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "INDEX", "currency": "zł" if "_proxy" in df.columns else "pkt",
+            f = {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "IPO" if iid in IX.IPO else "INDEX", "currency": "USD" if iid in IX.IPO else "zł" if "_proxy" in df.columns else "pkt",
                  "bars": [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close), _num(r.Volume, 0)]
                           for ts, r in zip(view.index, view.itertuples())], "signals": [], "trades": []}
             for key, src in (("intraday", raw_i), ("intraday30", raw_i30)):
@@ -470,7 +470,7 @@ def export(out_dir: Path, live: bool = False) -> dict:
             newer = bool(f.get("intraday")) and f["intraday"][-1][0] > last[0] + 864e5
             lc = f["intraday"][-1][4] if newer else last[4]
             ref = last[4] if newer else (prev[4] if prev else None)
-            index_list.insert(0, {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "INDEX",
+            index_list.insert(0, {"symbol": iid, "ticker": iid, "name": name, "market": mkt, "segment": "IPO" if iid in IX.IPO else "INDEX",
                                   "close": lc, "change_pct": _num((lc / ref - 1) * 100, 2) if ref else None,
                                   "date": pd.Timestamp(last[0], unit="ms").strftime("%Y-%m-%d"), "signals": 0, "live": None})
     except Exception as e:  # noqa: BLE001 – indeksy nie mogą zatrzymać reszty aplikacji
