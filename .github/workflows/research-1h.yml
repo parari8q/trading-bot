@@ -1,0 +1,31 @@
+name: Badania (świece 1h, jednorazowo)
+on:
+  push:
+    branches: [claude/research-1h]
+    paths: [.github/workflows/research-1h.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas
+      - name: Pobierz świece 1h (730 dni)
+        run: |
+          python - <<'P'
+          import yfinance as yf, pandas as pd
+          for s in ["^NDX", "^DJI", "^VIX", "^GSPC", "WIG20.WA", "ETFBW20TR.WA"]:
+              for itv, per in (("1h", "730d"), ("1d", "10y")):
+                  df = yf.download(s, period=per, interval=itv, auto_adjust=False, progress=False, prepost=False)
+                  if isinstance(df.columns, pd.MultiIndex): df.columns = df.columns.get_level_values(0)
+                  name = s.replace("^", "").replace(".", "_")
+                  df.to_csv(f"research/{name}_{itv}.csv")
+                  print(s, itv, len(df), df.index.min() if len(df) else None)
+          P
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add research && git commit -m "Dane do badań: świece 1h" && git push
