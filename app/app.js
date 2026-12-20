@@ -951,7 +951,7 @@ async function viewCfd(mid, day) {
       <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a></div>
     </div>`).join('');
   const days = [...new Set([...(m.archive || []), ...(m.today ? [m.today.date] : [])])].sort().reverse();
-  $view.innerHTML = `<h1>⚡ Na żywo: CFD od otwarcia do zamknięcia</h1>
+  $view.innerHTML = `<div class="row spread"><h1 style="margin:0">⚡ Na żywo: CFD od otwarcia do zamknięcia</h1><a class="btn primary" href="#/asystent/${m.id}">🔔 Asystent zleceń</a></div>
     ${MSEG(c, m.id, '#/cfd')}
     ${days.length > 1 ? `<div class="row" style="margin:-4px 0 8px"><span class="small muted">Sesja:</span>
       <select id="cfdDay" class="trsel">${days.map(d => `<option value="${d}" ${d === t?.date ? 'selected' : ''}>${dmyy(d)}${d === m.today?.date ? (m.today.complete ? ' (ostatnia)' : ' (dziś)') : ''}</option>`).join('')}</select>
@@ -1380,10 +1380,385 @@ async function viewJournalEntry(id) {
   if (del) del.onclick = () => { if (del.dataset.sure) { jrSave(jrLoad().filter(y => y.id !== t.id)); location.hash = '#/variants/dziennik'; } else { del.dataset.sure = 1; del.textContent = 'Na pewno usunąć?'; } };
 }
 
+
+// --- 🔔 Asystent zleceń CFD: sygnały na żywo, zlecenie wpisuje się samemu w XTB ------------------------
+// Sygnały liczy app/assist.js (te same zasady co bot/cfd.py). Strona niczego nie kupuje ani nie sprzedaje.
+const AS_KEY = 'asystent', AS_LOG = 'asystent-log';
+const asCfg = () => { try { return JSON.parse(localStorage.getItem(AS_KEY) || '{}'); } catch { return {}; } };
+const asSet = x => localStorage.setItem(AS_KEY, JSON.stringify({ ...asCfg(), ...x }));
+const asLog = () => { try { return JSON.parse(localStorage.getItem(AS_LOG) || '[]'); } catch { return []; } };
+const asLogSave = l => localStorage.setItem(AS_LOG, JSON.stringify(l.slice(-500)));
+const LIVE_SRC = { US100: 'QQQ', US30: 'DIA' };          // ETF-y z notowaniami na żywo (Finnhub, za darmo)
+const PT_VALUE = { US100: 72, US30: 18, W20: 20 };       // zł za 1 pkt przy 1 locie (orientacyjnie: 20 $ / 5 $ / 20 zł)
+let AS = null, actx = null;
+
+function stopAssist() {
+  if (!AS) return;
+  AS.stopped = true;
+  try { AS.ws && AS.ws.close(); } catch { /* już zamknięte */ }
+  clearInterval(AS.timer); clearInterval(AS.refresh);
+  try { AS.lock && AS.lock.release(); } catch { /* brak blokady */ }
+  AS = null;
+}
+
+function beep(up) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    actx.resume();
+    [0, 0.22].forEach((d, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.connect(g); g.connect(actx.destination);
+      o.frequency.value = up ? (i ? 1175 : 880) : (i ? 440 : 660);
+      g.gain.setValueAtTime(0.0001, actx.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(0.3, actx.currentTime + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + d + 0.2);
+      o.start(actx.currentTime + d); o.stop(actx.currentTime + d + 0.22);
+    });
+  } catch { /* brak dźwięku w tej przeglądarce */ }
+}
+function asNotify(title, body, up) {
+  beep(up);
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch { /* brak wibracji */ }
+  try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification(title, { body, icon: 'icons/icon.svg', tag: title }); } catch { /* brak powiadomień */ }
+}
+
+const tzDate = (ms, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const lots = (m, sd) => {
+  const c = asCfg(), cap = +(c.capital || 1000), risk = +(c.risk || 1), pv = +(c['pv-' + m.id] || PT_VALUE[m.id] || 20);
+  const riskZl = cap * risk / 100, raw = riskZl / (sd * pv), lot = Math.floor(raw * 100) / 100;
+  return { lot, riskZl, min: sd * pv * 0.01, pv };
+};
+
+async function viewAssist(mid) {
+  const c = await load('cfd.json');
+  const m = pickMarket(c, mid);
+  if (!m || !m.assist) { $view.innerHTML = '<p class="muted">Brak danych dla asystenta.</p>'; return; }
+  const cfg = asCfg();
+  const on = new Set(cfg['s-' + m.id] || m.strategies.filter(s => (s.test?.avg_r ?? 0) >= 0.05).map(s => s.id));
+  const live = !!LIVE_SRC[m.id];
+  const rep = await load(`replay/${m.id}.json`).catch(() => null);
+  const pv = cfg['pv-' + m.id] || PT_VALUE[m.id];
+  $view.innerHTML = `<div class="row spread"><h1 style="margin:0">🔔 Asystent zleceń CFD</h1><a class="btn" href="#/cfd/${m.id}">← Na żywo</a></div>
+    ${MSEG(c, m.id, '#/asystent')}
+    <p class="small">Asystent śledzi <b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) i liczy te same zasady, co strategie z zakładki Na żywo. Gdy wybrana strategia da sygnał, zagra dźwięk i pokaże gotowe zlecenie. <b>Zlecenie wpisuje się samodzielnie w XTB</b> – strona niczego nie kupuje.</p>
+    <div class="card asin" id="asSrc">
+      ${live ? `<div class="row"><b>Notowania na żywo</b><span class="small muted">z ETF-u ${LIVE_SRC[m.id]} przez Finnhub, przeliczone na punkty indeksu</span></div>
+        <div class="row" style="margin-top:6px"><input id="asKey" type="password" placeholder="klucz API Finnhub" value="${esc(cfg.key || '')}" style="flex:1;min-width:180px" autocomplete="off">
+          <button id="asGo" class="btn primary">▶ Włącz asystenta</button></div>
+        <p class="small muted" style="margin:6px 0 0">Darmowy klucz: załóż konto na <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a> i skopiuj „API key” z panelu. Klucz zostaje tylko w tej przeglądarce.</p>`
+    : `<p class="small" style="margin:0">Dla WIG20 nie ma darmowych notowań na żywo (GPW za darmo tylko z opóźnieniem ok. 15 min), więc tu działa tylko tryb próbny.</p>`}
+      <div class="row" style="margin-top:8px"><button id="asDemo">🎬 Tryb próbny</button>
+        ${rep && rep.sessions.length ? `<select id="asDay" class="trsel">${rep.sessions.slice().reverse().map(s => `<option value="${s.date}">${dmyy(s.date)}</option>`).join('')}</select>` : ''}
+        <select id="asSpeed" class="trsel"><option value="2000">1 świeca / 2 s</option><option value="500">1 świeca / 0,5 s</option><option value="80">bardzo szybko</option></select></div>
+    </div>
+    <div id="asStat" class="why small" style="margin-top:10px">Asystent wyłączony. Włącz go albo uruchom tryb próbny.</div>
+    <div id="asOrders"></div>
+    <div id="kchart" class="chartbox pzchart" style="display:none"></div>
+    <details class="card asin" style="margin-top:12px" ${isSmall() ? '' : 'open'}><summary><b>Ustawienia: strategie i wielkość pozycji</b></summary>
+      <p class="small muted" style="margin:6px 0">Przy nazwie: średni wynik na zagranie w historii, po kosztach (liczba zagrań). Domyślnie włączone te na plusie.</p>
+      <div class="chips as" id="asStrat">${m.strategies.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" ${on.has(s.id) ? 'checked' : ''}>
+        <i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.name)} <span class="muted">${rr(s.test?.avg_r)} (${s.test?.n ?? 0})</span></label>`).join('')}</div>
+      <div class="row small" style="margin-top:8px">Kapitał <input id="asCap" type="number" min="100" step="100" value="${cfg.capital || 1000}" style="width:90px"> zł ·
+        ryzyko <input id="asRisk" type="number" min="0.1" max="5" step="0.1" value="${cfg.risk || 1}" style="width:60px"> % ·
+        1 pkt przy 1 locie = <input id="asPv" type="number" min="0.1" step="0.1" value="${pv}" style="width:70px"> zł <span class="muted">(sprawdź w XTB: Specyfikacja instrumentu)</span></div>
+    </details>
+    <h2>Dziennik sygnałów</h2><div id="asLog"></div>
+    <details class="card small" style="margin-top:12px"><summary><b>Jak to działa i na co uważać</b></summary>
+      <p>Co 5 minut zamyka się świeca. Jeśli zasady strategii dają sygnał, asystent podaje zlecenie <b>po rynku</b> na początku następnej świecy – tak samo liczy bot w zakładce Na żywo. Stop i cel są podane jako <b>odległość w punktach</b>, bo cena ${esc(m.xtb)} w XTB różni się trochę od notowań indeksu. Wpisz je w XTB jako SL i TP w punktach.</p>
+      <p>Strategie bez celu (np. „wyjście z szumu”) zamykasz ręcznie – asystent da znać dźwiękiem, kiedy. Wszystkie pozycje zamyka przed końcem sesji (bez swapów).</p>
+      <p>Wynik w dzienniku to R po kosztach XTB (spread i poślizg). Twój prawdziwy wynik będzie inny, jeśli wejdziesz później lub po innej cenie. Notowania ETF-u mogą minimalnie różnić się od indeksu, więc rzadko sygnał może się nie zgadzać z botem.</p>
+      <p class="muted">Najpierw kilka tygodni obserwuj sygnały w dzienniku, zanim użyjesz prawdziwych pieniędzy. Na CFD w XTB traci 78% rachunków detalicznych.</p>
+    </details>`;
+
+  const saveStrat = () => asSet({ ['s-' + m.id]: [...$view.querySelectorAll('#asStrat input:checked')].map(i => i.value) });
+  $view.querySelectorAll('#asStrat input').forEach(i => i.onchange = () => { saveStrat(); if (AS) asEval(true); });
+  for (const [id, k] of [['asCap', 'capital'], ['asRisk', 'risk'], ['asPv', 'pv-' + m.id]]) document.getElementById(id).onchange = e => { asSet({ [k]: +e.target.value }); if (AS) asEval(true); };
+  const go = document.getElementById('asGo');
+  if (go) go.onclick = () => asLive(m, document.getElementById('asKey').value.trim());
+  document.getElementById('asDemo').onclick = () => {
+    const s = rep?.sessions.find(x => x.date === document.getElementById('asDay')?.value) || rep?.sessions.at(-1);
+    if (s) asDemo(m, s, +document.getElementById('asSpeed').value);
+  };
+  asRenderLog();
+  asResolveLog().then(asRenderLog);
+}
+
+function asStatus(html) { const el = document.getElementById('asStat'); if (el) el.innerHTML = html; }
+
+async function asChart(m, bars, prevClose) {
+  const el = document.getElementById('kchart');
+  el.style.display = '';
+  disposeChart();
+  chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
+  window.appChart = chart;
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'none' } } });
+  const kb = bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 }));
+  chart.setSymbol({ ticker: m.xtb, pricePrecision: 1 });
+  chart.setPeriod({ type: 'minute', span: 5 });
+  await new Promise(res => chart.setDataLoader({
+    getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); res(); },
+    subscribeBar: ({ callback }) => { if (AS) AS.feed = callback; },
+  }));
+  if (prevClose && kb.length) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: prevClose }] });
+  const a = m.assist, total = ((a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1])) / a.bar_min + 2;
+  const w = el.clientWidth - 70, sp = Math.max(2, Math.min(18, w / total));
+  chart.setBarSpace(sp);
+  chart.setOffsetRightDistance(Math.max(10, (total - kb.length) * sp));
+  if (AS) Object.assign(AS, { sp, total, shown: kb.length });
+  window.addEventListener('resize', onResize);
+}
+
+function asStart(m, bars, openT, demo) {
+  stopAssist();
+  AS = { m, a: m.assist, bars, openT, demo, known: new Map(), drawn: new Set(), feed: null, stopped: false, prev: m.assist.prev_close };
+  try { if (!demo && window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch { /* brak powiadomień */ }
+  beep(true);       // odblokowanie dźwięku kliknięciem
+  return AS;
+}
+
+// Ponowne liczenie sygnałów na obecnych świecach; dźwięk tylko przy nowym wejściu lub wyjściu.
+function asEval(redraw) {
+  if (!AS || !AS.bars.length) return;
+  const { m, a, bars } = AS, n = bars.length;
+  const now = AS.demo ? bars[n - 1][0] + 60e3 : Date.now();
+  const nClosed = bars.filter(b => b[0] + a.bar_min * 60e3 <= now).length;
+  const sessMin = (a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1]);
+  const on = new Set(asCfg()['s-' + m.id] || m.strategies.filter(s => (s.test?.avg_r ?? 0) >= 0.05).map(s => s.id));
+  const lastOff = Math.round((bars[n - 1][0] - AS.openT) / 60e3);
+  const complete = now >= AS.openT + sessMin * 60e3;
+  const trades = Assist.simulate(bars, AS.prev, a.sigma, a, { nClosed: complete ? n : nClosed, complete, openT: AS.openT }).filter(t => on.has(t.strategy));
+  const sname = Object.fromEntries(m.strategies.map(s => [s.id, s.name]));
+  for (const t of trades) {
+    const key = `${t.strategy}|${t.entryT}`;
+    const old = AS.known.get(key);
+    t.fresh = t.entryI >= n - 1;
+    const closeAt = t.strategy === 'gap' ? 55 : sessMin - a.bar_min;
+    t.final = t.exitI != null && (t.reason !== 'czas' || complete || t.exitI < nClosed);
+    t.closeNow = !t.final && lastOff >= closeAt;
+    if (!old) {
+      if (t.fresh) {
+        asNotify(`${t.dir > 0 ? '⬆ KUP' : '⬇ SPRZEDAJ'} ${m.xtb}`, `${sname[t.strategy]}: stop ${num(t.sd, 1)} pkt${t.target != null ? `, cel ${num(Math.abs(t.target - t.entry), 1)} pkt` : ''}`, t.dir > 0);
+        if (!AS.demo) { asLogAdd(m, t); if (t.final) asLogClose(m, t); }
+      }
+    } else if (!old.final && t.final) {
+      if (t.reason !== 'czas' || !old.closeNow) asNotify(`${m.xtb}: ${t.reason === 'stop' ? 'stop loss' : t.reason === 'cel' ? 'cel osiągnięty' : 'zamknij pozycję'}`, `${sname[t.strategy]}: ${rr(t.r).replace(/<[^>]+>/g, '')}`, t.r >= 0);
+      if (!AS.demo) asLogClose(m, t);
+    } else if (t.closeNow && !old.closeNow) asNotify(`${m.xtb}: zamknij pozycję`, `${sname[t.strategy]}: koniec czasu strategii – zamknij po rynku`, false);
+    AS.known.set(key, { final: t.final, closeNow: t.closeNow });
+  }
+  asOrders(trades, sname, now);
+  asDraw(trades, redraw);
+}
+
+function asOrders(trades, sname, now) {
+  const el = document.getElementById('asOrders');
+  if (!el || !AS) return;
+  const { m } = AS;
+  const open = trades.filter(t => !t.final), done = trades.filter(t => t.final);
+  const card = t => {
+    const L = lots(m, t.sd), buy = t.dir > 0, tp = t.target != null ? Math.abs(t.target - t.entry) : null;
+    const size = L.lot >= 0.01 ? `<b>${num(L.lot, 2)} lota</b> <span class="muted">(ryzyko ok. ${num(L.lot * t.sd * L.pv, 0)} zł)</span>`
+      : `<span class="down">nawet 0,01 lota to ryzyko ok. ${num(L.min, 0)} zł – więcej niż ${num(L.riskZl, 0)} zł z ustawień</span>`;
+    return `<div class="card asorder ${buy ? 'buy' : 'sell'}" data-key="${t.strategy}|${t.entryT}" style="border-left:5px solid ${CFD_COLOR[t.strategy]}">
+      <div class="row spread"><span class="asdir">${t.fresh ? `${buy ? '⬆ KUP' : '⬇ SPRZEDAJ'} ${esc(m.xtb)} po rynku` : `${buy ? '⬆ long' : '⬇ short'} ${esc(m.xtb)} – pozycja trwa`}</span><span class="small muted">${esc(sname[t.strategy])} · ${hm(t.entryT)}</span></div>
+      <div class="asgrid">
+        <span>Stop loss</span><b>${num(t.sd, 1)} pkt</b><span class="muted">indeks: ${num(t.stop, 1)}</span>
+        <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `indeks: ${num(t.target, 1)}` : t.strategy === 'noise' ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
+        <span>Wielkość</span>${size}<span></span>
+      </div>
+      ${t.closeNow ? '<div class="why down">⏰ Czas strategii mija – zamknij pozycję po rynku.</div>' : !t.fresh ? `<div class="small muted">Sygnał z ${hm(t.entryT)} (wejście po ${num(t.entry, 1)}). Wg zasad pozycja wciąż trwa, teraz ${rr(t.unrealR)} – wejście teraz byłoby po innej cenie.</div>` : '<div class="small up">Nowy sygnał – wpisz zlecenie teraz.</div>'}
+    </div>`;
+  };
+  el.innerHTML = (open.length ? open.map(card).join('') : `<div class="card small muted" style="margin-top:10px">Brak otwartych sygnałów. Asystent czeka – zagra dźwięk, gdy coś się pojawi.</div>`)
+    + (done.length ? `<div class="small" style="margin-top:8px"><b>Dziś zakończone:</b> ${done.map(t => `${esc(sname[t.strategy])} ${t.dir > 0 ? '⬆' : '⬇'} ${hm(t.entryT)}→${hm(t.exitT)} ${esc(t.reason)} ${rr(t.r)}`).join(' · ')}</div>` : '');
+  void now;
+}
+
+function asDraw(trades, redraw) {
+  if (!chart || !AS) return;
+  if (redraw) { chart.removeOverlay({ groupId: 'as' }); AS.drawn.clear(); }
+  for (const t of trades) {
+    const col = CFD_COLOR[t.strategy], st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
+    const k1 = `e|${t.strategy}|${t.entryT}`, k2 = `x|${t.strategy}|${t.entryT}`;
+    if (!AS.drawn.has(k1)) {
+      AS.drawn.add(k1);
+      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'as', lock: true, extendData: `${t.dir > 0 ? '⬆' : '⬇'}`, styles: st, points: [{ timestamp: t.entryT, value: t.entry }] });
+    }
+    if (t.final && !AS.drawn.has(k2)) {
+      AS.drawn.add(k2);
+      chart.createOverlay({ name: 'segment', groupId: 'as', lock: true, styles: { line: { color: col, size: 2 } }, points: [{ timestamp: t.entryT, value: t.entry }, { timestamp: t.exitT, value: t.exit }] });
+      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'as', lock: true, extendData: `${t.r >= 0 ? '+' : ''}${num(t.r, 1)} R`, styles: st, points: [{ timestamp: t.exitT, value: t.exit }] });
+    }
+  }
+}
+
+function asPush(bar) {
+  if (!AS) return;
+  AS.feed && AS.feed({ timestamp: bar[0], open: bar[1], high: bar[2], low: bar[3], close: bar[4], volume: 0 });
+  if (chart && AS.sp && AS.bars.length !== AS.shown) {          // cała sesja na ekranie: przesuwamy „teraz” w prawo
+    AS.shown = AS.bars.length;
+    chart.setOffsetRightDistance(Math.max(10, (AS.total - AS.shown) * AS.sp));
+    chart.scrollToRealTime();
+  }
+}
+
+// Tryb próbny: zapisana sesja świeca po świecy, z tymi samymi dźwiękami i zleceniami (bez zapisu do dziennika).
+async function asDemo(m, s, ms) {
+  const openT = Assist.sessionOpen(s.bars[0][0], m.assist.tz, m.assist.open);
+  const A = asStart(m, [s.bars[0].slice(0, 5)], openT, true);
+  A.prev = s.prev_close;
+  const a0 = m.assist;
+  A.a = { ...a0, sigma: s.sigma || {} };
+  await asChart(m, A.bars, s.prev_close);
+  let i = 1;
+  const step = () => {
+    if (!AS || AS !== A) return;
+    if (i >= s.bars.length) { clearInterval(A.timer); asStatus(`🎬 Tryb próbny: koniec sesji z ${dmyy(s.date)}. Wyniki strategii są na wykresie.`); return; }
+    const b = s.bars[i++].slice(0, 5);
+    A.bars.push(b); asPush(b);
+    asStatus(`🎬 Tryb próbny: sesja z ${dmyy(s.date)}, ${hm(b[0])} (świeca ${i}/${s.bars.length}). Sygnały pojawiają się tak, jak na żywo.`);
+    asEval(false);
+  };
+  A.timer = setInterval(step, ms);
+  asStatus(`🎬 Tryb próbny: sesja z ${dmyy(s.date)} startuje.`);
+  asEval(false);
+}
+
+// Na żywo: transakcje ETF-u z Finnhub (WebSocket), przeliczone na punkty indeksu, sklejane w świece 5-min.
+async function asLive(m, key) {
+  if (!key) { asStatus('<span class="down">Wpisz klucz API Finnhub.</span>'); return; }
+  asSet({ key });
+  const a = m.assist, sym = LIVE_SRC[m.id];
+  asStatus('Łączę z Finnhub…');
+  let q = null;
+  try { q = await fetch(`https://finnhub.io/api/v1/quote?symbol=${sym}&token=${encodeURIComponent(key)}`).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))); }
+  catch (e) { asStatus(`<span class="down">Finnhub nie odpowiada (${esc(e.message)}). Sprawdź klucz.</span>`); return; }
+  if (!q || !q.pc) { asStatus('<span class="down">Finnhub nie zwrócił notowań – sprawdź klucz.</span>'); return; }
+  const now = Date.now();
+  const openT = Assist.sessionOpen(now, a.tz, a.open);
+  const sessMin = (a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1]), closeT = openT + sessMin * 60e3;
+  const today = tzDate(now, a.tz);
+  const t = m.today && m.today.date === today ? m.today : null;
+  const base = t ? t.bars.map(b => b.slice(0, 5)) : [];
+  const prev = t ? t.prev_close : a.prev_close;
+  const k = prev / q.pc;                                   // ETF → punkty indeksu (wczorajsze zamknięcia)
+  const A = asStart(m, base, openT, false);
+  A.prev = prev; A.k = k; A.sym = sym;
+  if (base.length) await asChart(m, base, prev); else { document.getElementById('kchart').style.display = 'none'; }
+  try { A.lock = await navigator.wakeLock?.request('screen'); } catch { /* bez blokady ekranu */ }
+  const day = new Date(now).getDay();
+  const msg = () => {
+    const n = Date.now();
+    if (day === 0 || day === 6) return `Dziś weekend – sesja ${esc(m.name)} ruszy w poniedziałek o ${hm(openT)}.`;
+    if (n < openT) return `⏳ Połączono. Sesja zaczyna się o <b>${hm(openT)}</b>. Zostaw tę stronę otwartą (najlepiej z włączonym dźwiękiem).`;
+    if (n >= closeT) return `Sesja zakończona o ${hm(closeT)}. Asystent ruszy przy następnej sesji.`;
+    const last = A.bars.at(-1);
+    const gap = last ? Math.round((n - last[0]) / 60e3) : null;
+    return `🟢 Na żywo: ${esc(sym)} → ${esc(m.xtb)}, ostatnia cena <b>${last ? num(last[4], 1) : '–'}</b>${A.lastTick ? ` (${Math.round((n - A.lastTick) / 1000)} s temu)` : ''}`
+      + (gap != null && gap > 2 * a.bar_min ? ` · <span class="down">brak danych od ${gap} min</span>` : '')
+      + (A.hole ? ` · <span class="muted">luka w danych przed połączeniem – sygnały do ${hm(A.hole)} mogą się różnić od bota</span>` : '');
+  };
+  let ws;
+  const connect = () => {
+    ws = A.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: sym }));
+    ws.onmessage = async ev => {
+      let d; try { d = JSON.parse(ev.data); } catch { return; }
+      if (d.type === 'error') { asStatus(`<span class="down">Finnhub: ${esc(d.msg)}</span>`); return; }
+      if (d.type !== 'trade' || !d.data) return;
+      let changed = false;
+      for (const x of d.data) {
+        if (x.t < openT || x.t >= closeT) continue;
+        const px = Math.round(x.p * k * 100) / 100, n0 = A.bars.length, last = A.bars.at(-1);
+        if (last && x.t < last[0]) continue;
+        if (!n0 && x.t - openT > 60e3) A.hole = x.t;               // połączono po otwarciu bez świec z eksportu
+        if (last && x.t >= last[0] + 2 * a.bar_min * 60e3) A.hole = A.hole || x.t;
+        Assist.addTick(A.bars, x.t, px, openT, a.bar_min);
+        A.lastTick = Date.now(); changed = true;
+      }
+      if (!changed) return;
+      if (!chart) await asChart(m, A.bars, prev);
+      else asPush(A.bars.at(-1));
+      asEval(false);
+    };
+    ws.onclose = () => { if (!A.stopped && AS === A) setTimeout(() => { if (!A.stopped && AS === A) connect(); }, 5000); };
+  };
+  connect();
+  A.timer = setInterval(() => { if (AS !== A) return; asStatus(msg()); asEval(false); }, 2000);
+  // co 5 min świece z eksportu (indeks) uzupełniają dziury sprzed połączenia
+  A.refresh = setInterval(async () => {
+    if (AS !== A) return;
+    delete cache['cfd.json'];
+    const c2 = await load('cfd.json').catch(() => null);
+    const m2 = c2 && c2.markets.find(x => x.id === m.id);
+    if (!m2 || !m2.today || m2.today.date !== today) return;
+    const have = new Set(A.bars.map(b => b[0])), first = A.bars.find(b => b[0] >= (A.hole || 0))?.[0] ?? Infinity;
+    const add = m2.today.bars.filter(b => !have.has(b[0]) && b[0] < first).map(b => b.slice(0, 5));
+    if (!add.length) return;
+    A.bars = [...A.bars, ...add].sort((x, y) => x[0] - y[0]);
+    await asChart(m, A.bars, prev);
+    asEval(true);
+  }, 5 * 60e3);
+  asStatus(msg());
+  asEval(false);
+}
+
+function asLogAdd(m, t) {
+  const l = asLog(), id = `${m.id}|${t.strategy}|${t.entryT}`;
+  if (l.some(x => x.id === id)) return;
+  l.push({ id, mid: m.id, date: tzDate(t.entryT, m.assist.tz), strategy: t.strategy, dir: t.dir, entryT: t.entryT, entry: t.entry, sd: t.sd,
+    stop: t.stop, target: t.target, exitT: null, exit: null, r: null, reason: null, executed: false });
+  asLogSave(l); asRenderLog();
+}
+function asLogClose(m, t) {
+  const l = asLog(), x = l.find(y => y.id === `${m.id}|${t.strategy}|${t.entryT}`);
+  if (!x) return;
+  Object.assign(x, { exitT: t.exitT, exit: t.exit, r: t.r, reason: t.reason });
+  asLogSave(l); asRenderLog();
+}
+// Sygnały bez wyniku (np. strona zamknięta w trakcie) – wynik z archiwum sesji bota, jeśli jest to samo zagranie.
+async function asResolveLog() {
+  const l = asLog(), todo = l.filter(x => x.r == null && Date.now() - x.entryT > 8 * 36e5);
+  if (!todo.length) return;
+  for (const mid of new Set(todo.map(x => x.mid))) {
+    const ss = await load(`sessions/${mid}.json`).catch(() => []);
+    for (const x of todo.filter(y => y.mid === mid)) {
+      const s = ss.find(y => y.date === x.date);
+      const b = s && (s.trades || []).find(y => y.strategy === x.strategy && y.dir === x.dir && Math.abs(y.entry_t - x.entryT) <= 10 * 60e3);
+      if (b && b.r != null) Object.assign(x, { exitT: b.exit_t, exit: b.exit, r: b.r, reason: b.reason, from_bot: true });
+      else if (s) x.reason = 'brak wyniku';
+    }
+  }
+  asLogSave(l);
+}
+function asRenderLog() {
+  const el = document.getElementById('asLog');
+  if (!el) return;
+  const l = asLog().slice().reverse();
+  if (!l.length) { el.innerHTML = '<p class="small muted">Tu zapiszą się sygnały z trybu na żywo: kiedy, w którą stronę i jaki byłby wynik po kosztach. Zaznacz, które zlecenia trafiły naprawdę do XTB.</p>'; return; }
+  const sum = xs => { const d = xs.filter(x => x.r != null); return d.length ? `${d.length} zamkniętych · trafione ${Math.round(d.filter(x => x.r > 0).length / d.length * 100)}% · razem ${rr(d.reduce((s, x) => s + x.r, 0))}` : 'jeszcze bez wyników'; };
+  const ex = l.filter(x => x.executed);
+  el.innerHTML = `<p class="small">Wszystkie sygnały: ${sum(l)}${ex.length ? ` · <b>złożone w XTB</b>: ${sum(ex)}` : ''}</p>
+    <div class="tablewrap"><table class="sortable"><thead><tr><th>Data</th><th>Rynek</th><th>Strategia</th><th>Kierunek</th><th class="num">Stop</th><th class="num">Wynik</th><th>W XTB</th></tr></thead><tbody>
+    ${l.map(x => `<tr><td>${dmy(x.date)} ${hm(x.entryT)}</td><td>${esc(x.mid)}</td><td><i class="dot" style="background:${CFD_COLOR[x.strategy]}"></i>${esc(x.strategy)}</td>
+      <td>${x.dir > 0 ? '⬆ long' : '⬇ short'}</td><td class="num">${num(x.sd, 1)} pkt</td>
+      <td class="num">${x.r != null ? `${rr(x.r)} <span class="small muted">${esc(x.reason || '')}</span>` : `<span class="muted">${esc(x.reason || 'w grze')}</span>`}</td>
+      <td><input type="checkbox" data-id="${esc(x.id)}" ${x.executed ? 'checked' : ''} aria-label="złożone w XTB"></td></tr>`).join('')}
+    </tbody></table></div>`;
+  el.querySelectorAll('input[type=checkbox]').forEach(i => i.onchange = () => {
+    const all = asLog(), x = all.find(y => y.id === i.dataset.id);
+    if (x) { x.executed = i.checked; asLogSave(all); asRenderLog(); }
+  });
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', trening: 'nauka', cfd: 'cfd' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', trening: 'nauka', cfd: 'cfd', asystent: 'cfd' }[page])));
+  stopAssist();
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
@@ -1397,6 +1772,7 @@ async function route() {
     else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
     else if (page === 'cfd') await viewCfd(a, b);
     else if (page === 'cfdstrat') await viewCfdStrat(a, b);
+    else if (page === 'asystent') await viewAssist(a);
     else await viewHome();
   } catch (e) {
     console.error(e);
@@ -1413,6 +1789,6 @@ setInterval(() => {
   if (document.hidden) return;
   for (const k of Object.keys(cache)) delete cache[k];
   renderFresh();
-  if (!location.hash.startsWith('#/chart/')) route();
+  if (!location.hash.startsWith('#/chart/') && !location.hash.startsWith('#/asystent')) route();
 }, 5 * 60e3);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

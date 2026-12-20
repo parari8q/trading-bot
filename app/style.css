@@ -206,3 +206,14 @@ a.step:hover { border-color: var(--muted); }
 textarea { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; width: 100%; }
 button.danger { border-color: var(--down); color: var(--down); }
 .form select.trsel { width: 100%; }
+
+/* asystent zleceń CFD */
+.chips.as .chip:has(input:checked) { border-color: var(--accent); color: inherit; }
+.chips.as .chip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.asorder { margin-top: 10px; }
+.asorder .asdir { font-size: 18px; font-weight: 700; }
+.asorder.buy .asdir { color: var(--up); }
+.asorder.sell .asdir { color: var(--down); }
+.asgrid { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 12px; margin: 8px 0; align-items: baseline; font-size: 14px; }
+.asgrid b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.asin input { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
