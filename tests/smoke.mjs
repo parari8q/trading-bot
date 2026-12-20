@@ -134,8 +134,16 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   await go("#/asystent/US100", "Asystent US100 (na żywo)", "#asGo");
   await page.fill("#asKey", "test-key");
   await page.click("#asGo");
-  await page.waitForFunction(() => /Połączono|Na żywo|weekend|zakończona/.test(document.getElementById("asStat")?.textContent || ""), null, { timeout: 15000 });
+  await page.waitForFunction(() => /gotowości|Na żywo|Sesja się zaczyna/.test(document.getElementById("asStat")?.textContent || ""), null, { timeout: 15000 });
   check("Asystent: połączenie na żywo");
+  ok(/Wyłącz/.test(await page.textContent("#asGo")), "Asystent: przycisk nie zmienił się na „Wyłącz”");
+  await go("#/cfd/US100", "Wyjście z asystenta", ".cfdcard");
+  await go("#/asystent/US100", "Powrót do asystenta (sam się wznawia)", "#asGo");
+  await page.waitForFunction(() => /Wyłącz/.test(document.getElementById("asGo")?.textContent || ""), null, { timeout: 15000 }).catch(() => null);
+  ok(/Wyłącz/.test(await page.textContent("#asGo")), "Asystent: po powrocie nie wznowił się sam");
+  await page.click("#asGo");
+  ok(/wyłączony/.test(await page.textContent("#asStat")) && !JSON.parse(await page.evaluate(() => localStorage.getItem("asystent"))).on, "Asystent: nie da się go wyłączyć");
+  check("Asystent: włącznik");
   await go("#/cfd/US100", "Na żywo po asystencie", ".cfdcard");
   ok(!!(await page.$('a[href="#/asystent/US100"]')), "Na żywo: brak przycisku asystenta");
 }

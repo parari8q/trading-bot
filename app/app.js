@@ -1474,8 +1474,14 @@ async function viewAssist(mid) {
   $view.querySelectorAll('#asStrat input').forEach(i => i.onchange = () => { saveStrat(); if (AS) asEval(true); });
   for (const [id, k] of [['asCap', 'capital'], ['asRisk', 'risk'], ['asPv', 'pv-' + m.id]]) document.getElementById(id).onchange = e => { asSet({ [k]: +e.target.value }); if (AS) asEval(true); };
   const go = document.getElementById('asGo');
-  if (go) go.onclick = () => asLive(m, document.getElementById('asKey').value.trim());
+  if (go) go.onclick = () => {
+    if (go.dataset.on) { stopAssist(); asSet({ on: false }); asToggleUi(false); asStatus('Asystent wyłączony.'); return; }
+    asLive(m, document.getElementById('asKey').value.trim());
+  };
+  document.addEventListener('pointerdown', () => { try { actx && actx.resume(); } catch { /* bez dźwięku */ } }, { once: true });
+  if (go && cfg.on && cfg.key) asLive(m, cfg.key);      // był włączony – wznawiamy po powrocie na stronę
   document.getElementById('asDemo').onclick = () => {
+    if (go && go.dataset.on) { asSet({ on: false }); asToggleUi(false); }
     const s = rep?.sessions.find(x => x.date === document.getElementById('asDay')?.value) || rep?.sessions.at(-1);
     if (s) asDemo(m, s, +document.getElementById('asSpeed').value);
   };
@@ -1627,83 +1633,141 @@ async function asDemo(m, s, ms) {
   asEval(false);
 }
 
+// Najbliższa sesja (otwarcie i zamknięcie w UTC ms) od chwili `now`: dziś, jeśli jeszcze trwa, inaczej następny dzień roboczy.
+// Święta giełdowe nie są znane – wtedy asystent po prostu czeka bez notowań.
+function asNextSession(now, a) {
+  const sessMin = (a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1]);
+  const wd = ms => new Intl.DateTimeFormat('en-US', { timeZone: a.tz, weekday: 'short' }).format(new Date(ms));
+  for (let d = 0; d < 8; d++) {
+    const ref = now + d * 864e5;
+    if (['Sat', 'Sun'].includes(wd(ref))) continue;
+    const openT = Assist.sessionOpen(ref, a.tz, a.open), closeT = openT + sessMin * 60e3;
+    if (now < closeT) return { openT, closeT, date: tzDate(openT, a.tz) };
+  }
+  return null;
+}
+const asWhen = ms => new Date(ms).toLocaleString('pl-PL', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
+
 // Na żywo: transakcje ETF-u z Finnhub (WebSocket), przeliczone na punkty indeksu, sklejane w świece 5-min.
+// Włącznik: asystent czeka w gotowości na najbliższą sesję i sam przechodzi na kolejne, dopóki strona jest otwarta.
 async function asLive(m, key) {
   if (!key) { asStatus('<span class="down">Wpisz klucz API Finnhub.</span>'); return; }
-  asSet({ key });
-  const a = m.assist, sym = LIVE_SRC[m.id];
+  const sym = LIVE_SRC[m.id];
   asStatus('Łączę z Finnhub…');
-  let q = null;
-  try { q = await fetch(`https://finnhub.io/api/v1/quote?symbol=${sym}&token=${encodeURIComponent(key)}`).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))); }
-  catch (e) { asStatus(`<span class="down">Finnhub nie odpowiada (${esc(e.message)}). Sprawdź klucz.</span>`); return; }
-  if (!q || !q.pc) { asStatus('<span class="down">Finnhub nie zwrócił notowań – sprawdź klucz.</span>'); return; }
-  const now = Date.now();
-  const openT = Assist.sessionOpen(now, a.tz, a.open);
-  const sessMin = (a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1]), closeT = openT + sessMin * 60e3;
-  const today = tzDate(now, a.tz);
-  const t = m.today && m.today.date === today ? m.today : null;
-  const base = t ? t.bars.map(b => b.slice(0, 5)) : [];
-  const prev = t ? t.prev_close : a.prev_close;
-  const k = prev / q.pc;                                   // ETF → punkty indeksu (wczorajsze zamknięcia)
-  const A = asStart(m, base, openT, false);
-  A.prev = prev; A.k = k; A.sym = sym;
-  if (base.length) await asChart(m, base, prev); else { document.getElementById('kchart').style.display = 'none'; }
+  const quote = () => fetch(`https://finnhub.io/api/v1/quote?symbol=${sym}&token=${encodeURIComponent(key)}`)
+    .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)));
+  let q0;
+  try { q0 = await quote(); } catch (e) { asStatus(`<span class="down">Finnhub nie odpowiada (${esc(e.message)}). Sprawdź klucz.</span>`); asToggleUi(false); return; }
+  if (!q0 || !q0.pc) { asStatus('<span class="down">Finnhub nie zwrócił notowań – sprawdź klucz.</span>'); asToggleUi(false); return; }
+  asSet({ key, on: true });
+  asToggleUi(true);
+  const A = asStart(m, [], 0, false);
+  A.sym = sym; A.sess = null; A.ready = false; A.pending = [];
+  document.getElementById('kchart').style.display = 'none';
   try { A.lock = await navigator.wakeLock?.request('screen'); } catch { /* bez blokady ekranu */ }
-  const day = new Date(now).getDay();
+
+  // Przygotowanie sesji tuż przed otwarciem: świeże parametry (wczorajsze zamknięcie, szum) i przelicznik ETF → indeks.
+  const prepare = async () => {
+    A.preparing = true;
+    try {
+      delete cache['cfd.json'];
+      const c2 = await load('cfd.json').catch(() => null);
+      const m2 = (c2 && c2.markets.find(x => x.id === m.id)) || m;
+      const t = m2.today && m2.today.date === A.sess.date ? m2.today : null;
+      const q = await quote().catch(() => null);
+      A.a = m2.assist; A.m = { ...m, ...m2 };
+      A.prev = t ? t.prev_close : m2.assist.prev_close;
+      // w trakcie sesji „pc” to wczorajsze zamknięcie ETF-u; przed otwarciem jeszcze może być przedwczorajsze
+      const pc = q && (Date.now() >= A.sess.openT ? q.pc : q.c);
+      if (!pc) return;
+      A.k = A.prev / pc;
+      A.openT = A.sess.openT;
+      A.bars = t ? t.bars.map(b => b.slice(0, 5)).filter(b => b[0] >= A.openT) : [];
+      A.known.clear(); A.drawn.clear(); A.hole = null; A.lastTick = null;
+      if (A.bars.length) await asChart(A.m, A.bars, A.prev);
+      else { disposeChart(); document.getElementById('kchart').style.display = 'none'; }
+      A.ready = true;
+      const p = A.pending; A.pending = [];
+      if (p.length) await onTrades(p);
+      asEval(true);
+    } finally { A.preparing = false; }
+  };
+  const onTrades = async data => {
+    if (!A.ready) { A.pending.push(...data); return; }
+    const a = A.a;
+    let changed = false;
+    for (const x of data) {
+      if (x.t < A.sess.openT || x.t >= A.sess.closeT) continue;
+      const px = Math.round(x.p * A.k * 100) / 100, last = A.bars.at(-1);
+      if (last && x.t < last[0]) continue;
+      if (!last && x.t - A.openT > 60e3) A.hole = x.t;               // włączony po otwarciu, bez świec z eksportu
+      if (last && x.t >= last[0] + 2 * a.bar_min * 60e3) A.hole = A.hole || x.t;
+      Assist.addTick(A.bars, x.t, px, A.openT, a.bar_min);
+      A.lastTick = Date.now(); changed = true;
+    }
+    if (!changed) return;
+    if (!chart) await asChart(A.m, A.bars, A.prev);
+    else asPush(A.bars.at(-1));
+    asEval(false);
+  };
   const msg = () => {
-    const n = Date.now();
-    if (day === 0 || day === 6) return `Dziś weekend – sesja ${esc(m.name)} ruszy w poniedziałek o ${hm(openT)}.`;
-    if (n < openT) return `⏳ Połączono. Sesja zaczyna się o <b>${hm(openT)}</b>. Zostaw tę stronę otwartą (najlepiej z włączonym dźwiękiem).`;
-    if (n >= closeT) return `Sesja zakończona o ${hm(closeT)}. Asystent ruszy przy następnej sesji.`;
+    const n = Date.now(), s = A.sess;
+    if (!s) return 'Szukam najbliższej sesji…';
+    if (n < s.openT) return `⏳ <b>Asystent w gotowości.</b> Najbliższa sesja ${esc(m.name)}: <b>${asWhen(s.openT)}</b>. Zostaw tę stronę otwartą z włączonym dźwiękiem – o otwarciu sam zacznie liczyć sygnały.${actx && actx.state !== 'running' ? ' <span class="down">Dotknij strony raz, żeby przeglądarka pozwoliła na dźwięk.</span>' : ''}`;
+    if (!A.ready) return 'Sesja się zaczyna – pobieram parametry…';
     const last = A.bars.at(-1);
     const gap = last ? Math.round((n - last[0]) / 60e3) : null;
-    return `🟢 Na żywo: ${esc(sym)} → ${esc(m.xtb)}, ostatnia cena <b>${last ? num(last[4], 1) : '–'}</b>${A.lastTick ? ` (${Math.round((n - A.lastTick) / 1000)} s temu)` : ''}`
-      + (gap != null && gap > 2 * a.bar_min ? ` · <span class="down">brak danych od ${gap} min</span>` : '')
-      + (A.hole ? ` · <span class="muted">luka w danych przed połączeniem – sygnały do ${hm(A.hole)} mogą się różnić od bota</span>` : '');
+    return `🟢 Na żywo: ${esc(sym)} → ${esc(m.xtb)}, ostatnia cena <b>${last ? num(last[4], 1) : '–'}</b>${A.lastTick ? ` (${Math.round((n - A.lastTick) / 1000)} s temu)` : ' · czekam na pierwsze notowania'}`
+      + (gap != null && gap > 2 * A.a.bar_min ? ` · <span class="down">brak danych od ${gap} min</span>` : '')
+      + (A.hole ? ` · <span class="muted">luka w danych przed włączeniem – sygnały do ${hm(A.hole)} mogą się różnić od bota</span>` : '');
+  };
+  const tick = async () => {
+    if (AS !== A) return;
+    const n = Date.now();
+    if (!A.sess || n >= A.sess.closeT + 60e3) {            // pierwsze uruchomienie albo koniec sesji → następna
+      if (A.sess && A.ready) { asEval(false); }
+      A.sess = asNextSession(n, m.assist); A.ready = false; A.pending = [];
+    }
+    if (A.sess && !A.ready && !A.preparing && n >= A.sess.openT - 60e3) await prepare();
+    asStatus(msg());
+    if (A.ready) asEval(false);
   };
   let ws;
   const connect = () => {
     ws = A.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
     ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: sym }));
-    ws.onmessage = async ev => {
+    ws.onmessage = ev => {
       let d; try { d = JSON.parse(ev.data); } catch { return; }
       if (d.type === 'error') { asStatus(`<span class="down">Finnhub: ${esc(d.msg)}</span>`); return; }
-      if (d.type !== 'trade' || !d.data) return;
-      let changed = false;
-      for (const x of d.data) {
-        if (x.t < openT || x.t >= closeT) continue;
-        const px = Math.round(x.p * k * 100) / 100, n0 = A.bars.length, last = A.bars.at(-1);
-        if (last && x.t < last[0]) continue;
-        if (!n0 && x.t - openT > 60e3) A.hole = x.t;               // połączono po otwarciu bez świec z eksportu
-        if (last && x.t >= last[0] + 2 * a.bar_min * 60e3) A.hole = A.hole || x.t;
-        Assist.addTick(A.bars, x.t, px, openT, a.bar_min);
-        A.lastTick = Date.now(); changed = true;
-      }
-      if (!changed) return;
-      if (!chart) await asChart(m, A.bars, prev);
-      else asPush(A.bars.at(-1));
-      asEval(false);
+      if (d.type === 'trade' && d.data && A.sess) onTrades(d.data);
     };
     ws.onclose = () => { if (!A.stopped && AS === A) setTimeout(() => { if (!A.stopped && AS === A) connect(); }, 5000); };
   };
   connect();
-  A.timer = setInterval(() => { if (AS !== A) return; asStatus(msg()); asEval(false); }, 2000);
-  // co 5 min świece z eksportu (indeks) uzupełniają dziury sprzed połączenia
+  A.timer = setInterval(tick, 2000);
+  // co 5 min świece z eksportu (indeks) uzupełniają dziury sprzed włączenia
   A.refresh = setInterval(async () => {
-    if (AS !== A) return;
+    if (AS !== A || !A.ready) return;
     delete cache['cfd.json'];
     const c2 = await load('cfd.json').catch(() => null);
     const m2 = c2 && c2.markets.find(x => x.id === m.id);
-    if (!m2 || !m2.today || m2.today.date !== today) return;
+    if (!m2 || !m2.today || m2.today.date !== A.sess.date) return;
     const have = new Set(A.bars.map(b => b[0])), first = A.bars.find(b => b[0] >= (A.hole || 0))?.[0] ?? Infinity;
-    const add = m2.today.bars.filter(b => !have.has(b[0]) && b[0] < first).map(b => b.slice(0, 5));
+    const add = m2.today.bars.filter(b => !have.has(b[0]) && b[0] < first && b[0] >= A.openT).map(b => b.slice(0, 5));
     if (!add.length) return;
     A.bars = [...A.bars, ...add].sort((x, y) => x[0] - y[0]);
-    await asChart(m, A.bars, prev);
+    await asChart(A.m, A.bars, A.prev);
     asEval(true);
   }, 5 * 60e3);
-  asStatus(msg());
-  asEval(false);
+  await tick();
+}
+
+function asToggleUi(on) {
+  const b = document.getElementById('asGo');
+  if (!b) return;
+  b.textContent = on ? '⏹ Wyłącz asystenta' : '▶ Włącz asystenta';
+  b.classList.toggle('on', on);
+  b.dataset.on = on ? '1' : '';
 }
 
 function asLogAdd(m, t) {
