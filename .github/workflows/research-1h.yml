@@ -16,6 +16,7 @@ jobs:
       - run: pip install yfinance pandas
       - name: Pobierz świece 1h (730 dni)
         run: |
+          mkdir -p research
           python - <<'P'
           import yfinance as yf, pandas as pd
           for s in ["^NDX", "^DJI", "^VIX", "^GSPC", "WIG20.WA", "ETFBW20TR.WA"]:
@@ -28,4 +29,4 @@ jobs:
           P
       - run: |
           git config user.name "github-actions[bot]"; git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
-          git add research && git commit -m "Dane do badań: świece 1h" && git push
+          git add research && git commit -m "Dane do badań: świece 1h" && git pull --rebase -q && git push
