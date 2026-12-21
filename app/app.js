@@ -1445,7 +1445,10 @@ async function viewAssist(mid) {
       ${live ? `<div class="row"><b>Notowania na żywo</b><span class="small muted">z ETF-u ${LIVE_SRC[m.id]} przez Finnhub, przeliczone na punkty indeksu</span></div>
         <div class="row" style="margin-top:6px"><input id="asKey" type="password" placeholder="klucz API Finnhub" value="${esc(cfg.key || '')}" style="flex:1;min-width:180px" autocomplete="off">
           <button id="asGo" class="btn primary">▶ Włącz asystenta</button></div>
-        <p class="small muted" style="margin:6px 0 0">Darmowy klucz: załóż konto na <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a> i skopiuj „API key” z panelu. Klucz zostaje tylko w tej przeglądarce.</p>`
+        <p class="small muted" style="margin:6px 0 0">Darmowy klucz: załóż konto na <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io</a> i skopiuj „API key” z panelu. Klucz zostaje tylko w tej przeglądarce.</p>
+        <div class="row small" style="margin-top:8px"><b>Ceny jak w XTB</b>
+          <input id="asXtb" type="number" step="0.1" placeholder="cena ${esc(m.xtb)} z XTB teraz" style="width:170px">
+          <button id="asXtbGo" class="btn">Dopasuj</button> <span id="asXtbInfo" class="muted"></span></div>`
     : `<p class="small" style="margin:0">Dla WIG20 nie ma darmowych notowań na żywo (GPW za darmo tylko z opóźnieniem ok. 15 min), więc tu działa tylko tryb próbny.</p>`}
       <div class="row" style="margin-top:8px"><button id="asDemo">🎬 Tryb próbny</button>
         ${rep && rep.sessions.length ? `<select id="asDay" class="trsel">${rep.sessions.slice().reverse().map(s => `<option value="${s.date}">${dmyy(s.date)}</option>`).join('')}</select>` : ''}
@@ -1487,8 +1490,39 @@ async function viewAssist(mid) {
   };
   asRenderLog();
   asResolveLog().then(asRenderLog);
+  const xi = () => {
+    const el = document.getElementById('asXtbInfo');
+    if (!el) return;
+    const o = asCfg()['xtb-' + m.id];
+    el.innerHTML = o && asOff(m.id) ? `różnica ${o.d > 0 ? '+' : ''}${num(o.d, 1)} pkt względem indeksu (ustawione ${hm(o.at)}) · <a href="#" id="asXtbOff">wyłącz</a>`
+      : 'wpisz cenę z XTB w trakcie sesji – wykres i poziomy pokażą się w cenach XTB';
+    const off = document.getElementById('asXtbOff');
+    if (off) off.onclick = e => { e.preventDefault(); asSet({ ['xtb-' + m.id]: null }); xi(); asRedraw(); };
+  };
+  const xb = document.getElementById('asXtbGo');
+  if (xb) xb.onclick = () => {
+    const v = +document.getElementById('asXtb').value, last = AS && !AS.demo && AS.ready && AS.bars.at(-1);
+    if (!v || !last || !AS.lastTick || Date.now() - AS.lastTick > 120e3) {
+      document.getElementById('asXtbInfo').innerHTML = '<span class="down">Najpierw włącz asystenta w trakcie sesji – potrzebna jest bieżąca cena indeksu.</span>'; return;
+    }
+    asSet({ ['xtb-' + m.id]: { d: Math.round((v - last[4]) * 10) / 10, at: Date.now() } });
+    document.getElementById('asXtb').value = '';
+    xi(); asRedraw();
+  };
+  xi();
 }
 
+function asRedraw() {
+  if (!AS) return;
+  if (chart && AS.bars.length) asChart(AS.m, AS.bars, AS.prev).then(() => asEval(true));
+  else asEval(true);
+}
+
+// Ceny jak w XTB: CFD US100/US30 w XTB idzie za kontraktem terminowym, więc różni się od indeksu o prawie stałą kwotę.
+// Po wpisaniu jednej ceny z XTB wszystko na ekranie jest przesunięte o tę różnicę (zasady strategii liczą się dalej na indeksie).
+const asOff = mid => { if (AS && AS.demo) return 0; const o = asCfg()['xtb-' + mid]; return o && Date.now() - o.at < 20 * 36e5 ? o.d : 0; };
+const D = (mid, x) => x == null ? x : x + asOff(mid);
+const PX = mid => asOff(mid) ? 'XTB' : 'indeks';
 function asStatus(html) { const el = document.getElementById('asStat'); if (el) el.innerHTML = html; }
 
 async function asChart(m, bars, prevClose) {
@@ -1501,14 +1535,15 @@ async function asChart(m, bars, prevClose) {
   chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
   if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'none' } } });
-  const kb = bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 }));
+  const f = x => D(m.id, x);
+  const kb = bars.map(b => ({ timestamp: b[0], open: f(b[1]), high: f(b[2]), low: f(b[3]), close: f(b[4]), volume: 0 }));
   chart.setSymbol({ ticker: m.xtb, pricePrecision: 1 });
   chart.setPeriod({ type: 'minute', span: 5 });
   await new Promise(res => chart.setDataLoader({
     getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); res(); },
     subscribeBar: ({ callback }) => { if (AS) AS.feed = callback; },
   }));
-  if (prevClose && kb.length) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: prevClose }] });
+  if (prevClose && kb.length) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: f(prevClose) }] });
   const a = m.assist, total = ((a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1])) / a.bar_min + 2;
   const w = el.clientWidth - 70, sp = Math.max(2, Math.min(18, w / total));
   chart.setBarSpace(sp);
@@ -1571,11 +1606,11 @@ function asOrders(trades, sname, now) {
     return `<div class="card asorder ${buy ? 'buy' : 'sell'}" data-key="${t.strategy}|${t.entryT}" style="border-left:5px solid ${CFD_COLOR[t.strategy]}">
       <div class="row spread"><span class="asdir">${t.fresh ? `${buy ? '⬆ KUP' : '⬇ SPRZEDAJ'} ${esc(m.xtb)} po rynku` : `${buy ? '⬆ long' : '⬇ short'} ${esc(m.xtb)} – pozycja trwa`}</span><span class="small muted">${esc(sname[t.strategy])} · ${hm(t.entryT)}</span></div>
       <div class="asgrid">
-        <span>Stop loss</span><b>${num(t.sd, 1)} pkt</b><span class="muted">indeks: ${num(t.stop, 1)}</span>
-        <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `indeks: ${num(t.target, 1)}` : t.strategy === 'noise' ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
+        <span>Stop loss</span><b>${num(t.sd, 1)} pkt</b><span class="muted">${PX(m.id)}: ${num(D(m.id, t.stop), 1)}</span>
+        <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `${PX(m.id)}: ${num(D(m.id, t.target), 1)}` : t.strategy === 'noise' ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
         <span>Wielkość</span>${size}<span></span>
       </div>
-      ${t.closeNow ? '<div class="why down">⏰ Czas strategii mija – zamknij pozycję po rynku.</div>' : !t.fresh ? `<div class="small muted">Sygnał z ${hm(t.entryT)} (wejście po ${num(t.entry, 1)}). Wg zasad pozycja wciąż trwa, teraz ${rr(t.unrealR)} – wejście teraz byłoby po innej cenie.</div>` : '<div class="small up">Nowy sygnał – wpisz zlecenie teraz.</div>'}
+      ${t.closeNow ? '<div class="why down">⏰ Czas strategii mija – zamknij pozycję po rynku.</div>' : !t.fresh ? `<div class="small muted">Sygnał z ${hm(t.entryT)} (wejście po ${num(D(m.id, t.entry), 1)}). Wg zasad pozycja wciąż trwa, teraz ${rr(t.unrealR)} – wejście teraz byłoby po innej cenie.</div>` : '<div class="small up">Nowy sygnał – wpisz zlecenie teraz.</div>'}
     </div>`;
   };
   el.innerHTML = (open.length ? open.map(card).join('') : `<div class="card small muted" style="margin-top:10px">Brak otwartych sygnałów. Asystent czeka – zagra dźwięk, gdy coś się pojawi.</div>`)
@@ -1591,19 +1626,20 @@ function asDraw(trades, redraw) {
     const k1 = `e|${t.strategy}|${t.entryT}`, k2 = `x|${t.strategy}|${t.entryT}`;
     if (!AS.drawn.has(k1)) {
       AS.drawn.add(k1);
-      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'as', lock: true, extendData: `${t.dir > 0 ? '⬆' : '⬇'}`, styles: st, points: [{ timestamp: t.entryT, value: t.entry }] });
+      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'as', lock: true, extendData: `${t.dir > 0 ? '⬆' : '⬇'}`, styles: st, points: [{ timestamp: t.entryT, value: D(AS.m.id, t.entry) }] });
     }
     if (t.final && !AS.drawn.has(k2)) {
       AS.drawn.add(k2);
-      chart.createOverlay({ name: 'segment', groupId: 'as', lock: true, styles: { line: { color: col, size: 2 } }, points: [{ timestamp: t.entryT, value: t.entry }, { timestamp: t.exitT, value: t.exit }] });
-      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'as', lock: true, extendData: `${t.r >= 0 ? '+' : ''}${num(t.r, 1)} R`, styles: st, points: [{ timestamp: t.exitT, value: t.exit }] });
+      chart.createOverlay({ name: 'segment', groupId: 'as', lock: true, styles: { line: { color: col, size: 2 } }, points: [{ timestamp: t.entryT, value: D(AS.m.id, t.entry) }, { timestamp: t.exitT, value: D(AS.m.id, t.exit) }] });
+      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'as', lock: true, extendData: `${t.r >= 0 ? '+' : ''}${num(t.r, 1)} R`, styles: st, points: [{ timestamp: t.exitT, value: D(AS.m.id, t.exit) }] });
     }
   }
 }
 
 function asPush(bar) {
   if (!AS) return;
-  AS.feed && AS.feed({ timestamp: bar[0], open: bar[1], high: bar[2], low: bar[3], close: bar[4], volume: 0 });
+  const f = x => D(AS.m.id, x);
+  AS.feed && AS.feed({ timestamp: bar[0], open: f(bar[1]), high: f(bar[2]), low: f(bar[3]), close: f(bar[4]), volume: 0 });
   if (chart && AS.sp && AS.bars.length !== AS.shown) {          // cała sesja na ekranie: przesuwamy „teraz” w prawo
     AS.shown = AS.bars.length;
     chart.setOffsetRightDistance(Math.max(10, (AS.total - AS.shown) * AS.sp));
@@ -1724,7 +1760,7 @@ async function asLive(m, key) {
     if (!A.ready) return 'Sesja się zaczyna – pobieram parametry…';
     const last = A.bars.at(-1);
     const gap = last ? Math.round((n - last[0]) / 60e3) : null;
-    return `🟢 Na żywo: ${esc(sym)} → ${esc(m.xtb)}, ostatnia cena <b>${last ? num(last[4], 1) : '–'}</b>${A.lastTick ? ` (${Math.round((n - A.lastTick) / 1000)} s temu)` : ' · czekam na pierwsze notowania'}`
+    return `🟢 Na żywo: ${esc(sym)} → ${esc(m.xtb)}, ostatnia cena${asOff(m.id) ? ' (jak w XTB)' : ''} <b>${last ? num(D(m.id, last[4]), 1) : '–'}</b>${A.lastTick ? ` (${Math.round((n - A.lastTick) / 1000)} s temu)` : ' · czekam na pierwsze notowania'}`
       + (gap != null && gap > 2 * A.a.bar_min ? ` · <span class="down">brak danych od ${gap} min</span>` : '')
       + (A.hole ? ` · <span class="muted">luka w danych przed włączeniem – sygnały do ${hm(A.hole)} mogą się różnić od bota</span>` : '');
   };
