@@ -1,0 +1,12 @@
+Nasdaq 100 5 min, zakres 30 min | oczekujące: dni   61 z zagraniem   59 · średnio +0.145 R/dzień · razem   +8.9 R · t=+1.10
+                           | bot:         dni   61 z zagraniem   55 · średnio +0.074 R/dzień · razem   +4.5 R · t=+0.59
+Nasdaq 100 1h, zakres 60 min   | oczekujące: dni  720 z zagraniem  620 · średnio +0.018 R/dzień · razem  +12.8 R · t=+0.54
+                           | bot:         dni  720 z zagraniem  436 · średnio +0.009 R/dzień · razem   +6.6 R · t=+0.41
+Dow Jones 5 min, zakres 30 min | oczekujące: dni   61 z zagraniem   56 · średnio +0.168 R/dzień · razem  +10.3 R · t=+1.19
+                           | bot:         dni   61 z zagraniem   53 · średnio +0.102 R/dzień · razem   +6.2 R · t=+0.79
+Dow Jones 1h, zakres 60 min   | oczekujące: dni  720 z zagraniem  571 · średnio -0.004 R/dzień · razem   -2.9 R · t=-0.13
+                           | bot:         dni  720 z zagraniem  377 · średnio -0.002 R/dzień · razem   -1.4 R · t=-0.10
+WIG20 5 min, zakres 30 min | oczekujące: dni   62 z zagraniem   54 · średnio +0.212 R/dzień · razem  +13.2 R · t=+1.50
+                           | bot:         dni   62 z zagraniem   51 · średnio +0.153 R/dzień · razem   +9.5 R · t=+1.23
+WIG20 1h, zakres 60 min   | oczekujące: dni  725 z zagraniem  602 · średnio +0.007 R/dzień · razem   +5.0 R · t=+0.18
+                           | bot:         dni  725 z zagraniem  415 · średnio -0.006 R/dzień · razem   -4.5 R · t=-0.23
