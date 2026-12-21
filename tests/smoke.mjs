@@ -149,6 +149,21 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   await go("#/cfd/US100", "Na żywo po asystencie", ".cfdcard");
   ok(!!(await page.$('a[href="#/asystent/US100"]')), "Na żywo: brak przycisku asystenta");
 }
+{
+  // filtr strategii na wykresie Na żywo: tylko „szum”, potem wszystkie
+  await go("#/cfd/US100", "Na żywo: filtr strategii", "#cfdF");
+  await page.waitForTimeout(800);
+  const nAll = await page.evaluate(() => window.appChart.getOverlays().length);
+  for (const v of ["orb5", "orb30", "gap", "mom"]) { await page.click(`#cfdF input[value="${v}"]`); await page.waitForTimeout(150); }
+  await page.waitForTimeout(600);
+  const nOne = await page.evaluate(() => window.appChart.getOverlays().length);
+  ok(nOne <= nAll && (await page.$$(".cfdcard.dim")).length === 4, "Na żywo: filtr strategii nie działa");
+  await page.reload(); await page.waitForSelector("#cfdF");
+  ok((await page.$$("#cfdF input:checked")).length === 1, "Na żywo: wybór strategii nie jest zapamiętany");
+  await page.click("#cfdAll"); await page.waitForTimeout(600);
+  ok((await page.$$("#cfdF input:checked")).length === 5, "Na żywo: przycisk „wszystkie” nie działa");
+  check("Na żywo: filtr strategii");
+}
 await go("#/variants/cfd", "Strategie CFD", "#view table tr.click");
 for (const h of await page.$$eval('a[href^="#/cfdstrat/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href")))].slice(0, 15)))
   await go(h, `Strategia CFD ${h}`, ".how");

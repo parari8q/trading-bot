@@ -913,6 +913,9 @@ function cfdStats(st, label) {
 }
 
 const MKT_KEY = 'cfd-m';
+// które strategie widać na wykresie Na żywo (wybór zapamiętany w przeglądarce)
+const CFD_SHOW = 'cfd-show';
+const cfdShown = () => { try { const v = JSON.parse(localStorage.getItem(CFD_SHOW)); if (Array.isArray(v)) return new Set(v); } catch { /* domyślnie wszystkie */ } return new Set(Object.keys(CFD_COLOR)); };
 function pickMarket(c, mid) {
   const ms = c.markets || [];
   const m = ms.find(x => x.id === mid) || ms.find(x => x.id === localStorage.getItem(MKT_KEY)) || ms[0];
@@ -944,7 +947,7 @@ async function viewCfd(mid, day) {
   const isArch = t && t !== m.today;
   const STATE = { 'trwa': '🟢 sesja trwa', 'przed otwarciem': `⏳ przed otwarciem (${m.hours[0]})`, 'zamknięta': '⚪ sesja zamknięta' };
   const lastBar = t ? new Date(t.last_bar) : null;
-  const cards = m.strategies.map(s => `<div class="card cfdcard" style="border-left:4px solid ${CFD_COLOR[s.id]}">
+  const cards = m.strategies.map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
       <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
       <div style="margin:6px 0">${cfdToday(s, t)}</div>
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
@@ -959,7 +962,9 @@ async function viewCfd(mid, day) {
     <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · ${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}
       <span class="muted">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min' : ''}`}</span></p>
     ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
-    <div class="legend small">${m.strategies.map(s => `<span><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</span>`).join('')}<span class="muted">· przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
+    <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${m.strategies.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</label>`).join('')}
+      <button class="btn small" id="cfdAll">wszystkie</button></div>
+    <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
     <div class="cfdgrid">${cards}</div>
     ${rhythmCard(m)}
     <details class="card small" style="margin-top:12px"><summary><b>Jak liczymy i co znaczy R</b></summary>
@@ -971,6 +976,14 @@ async function viewCfd(mid, day) {
     </details>`;
   const sel = document.getElementById('cfdDay');
   if (sel) sel.onchange = () => { location.hash = sel.value === m.today?.date ? `#/cfd/${m.id}` : `#/cfd/${m.id}/${sel.value}`; };
+  const apply = async () => {
+    const on = new Set([...$view.querySelectorAll('#cfdF input:checked')].map(i => i.value));
+    localStorage.setItem(CFD_SHOW, JSON.stringify([...on]));
+    $view.querySelectorAll('.cfdcard').forEach(c => c.classList.toggle('dim', !on.has(c.dataset.s)));
+    if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
+  };
+  $view.querySelectorAll('#cfdF input').forEach(i => i.onchange = apply);
+  document.getElementById('cfdAll').onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = true; }); apply(); };
   if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
 }
 
@@ -1012,7 +1025,8 @@ async function mountCfdChart(c) {
   rng(1); rng(6);
   if (t.prev_close) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: t.prev_close }] });
   const short = Object.fromEntries(c.strategies.map(s => [s.id, s.short]));
-  for (const tr of t.trades) {
+  const shown = cfdShown();
+  for (const tr of t.trades.filter(x => shown.has(x.strategy))) {
     const col = CFD_COLOR[tr.strategy];
     const st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
     chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `${short[tr.strategy]} ${tr.dir > 0 ? '⬆' : '⬇'}`, styles: st,
