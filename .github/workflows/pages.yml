@@ -84,12 +84,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          dow=$(date -u +%u); hm=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
-          if [ "$dow" -le 5 ] && [ "$hm" -lt 420 ]; then
-            # rano (po nocnym przebiegu bota) – czekaj do 7:00 UTC i zacznij łańcuch dnia (harmonogram GitHuba bywa pomijany).
-            # Najwyżej 5 h 45 min (limit zadania to 6 h); jeśli to za mało, kolejne uruchomienie znów poczeka do 7:00.
-            wait=$(( (420 - hm) * 60 )); [ "$wait" -gt 20700 ] && wait=20700
-          elif [ "$dow" -gt 5 ] || [ "$hm" -lt 420 ] || [ "$hm" -gt 1270 ]; then echo "poza sesją – koniec łańcucha"; exit 0
-          else wait=$(( 900 - $(date -u +%s) % 900 )); fi
+          now=$(date -u +%s); dow=$(date -u +%u); hm=$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))
+          if [ "$dow" -le 5 ] && [ "$hm" -ge 420 ] && [ "$hm" -le 1270 ]; then
+            wait=$(( 900 - now % 900 ))                       # sesja: co ~15 min
+          else
+            # poza sesją (noc, weekend): czekaj do najbliższego dnia roboczego 7:00 UTC. Zadanie trwa najwyżej 6 h,
+            # więc dłuższe czekanie idzie skokami po 5 h 45 min (każdy skok to jedno zwykłe odświeżenie strony).
+            # 21.12.2026: łańcuch kończył się w niedzielę wieczorem, a harmonogram GitHuba w poniedziałek nie ruszył wcale.
+            day=0; while :; do
+              t=$(date -u -d "$(date -u -d "@$now" +%F) +${day} day 07:00" +%s)
+              d=$(date -u -d "@$t" +%u)
+              if [ "$t" -gt "$now" ] && [ "$d" -le 5 ]; then break; fi
+              day=$((day + 1))
+            done
+            wait=$(( t - now )); [ "$wait" -gt 20700 ] && wait=20700
+          fi
           echo "czekam ${wait}s"; sleep "$wait"
           gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
