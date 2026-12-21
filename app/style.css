@@ -217,3 +217,7 @@ button.danger { border-color: var(--down); color: var(--down); }
 .asgrid { display: grid; grid-template-columns: auto auto 1fr; gap: 4px 12px; margin: 8px 0; align-items: baseline; font-size: 14px; }
 .asgrid b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .asin input { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.chips.cfdf { margin-top: 6px; align-items: center; }
+.chips.cfdf .chip:has(input:checked) { border-color: var(--accent); color: inherit; }
+.chips.cfdf .chip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.cfdcard.dim { opacity: .45; }
