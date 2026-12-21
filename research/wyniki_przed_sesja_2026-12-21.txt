@@ -1,0 +1,12 @@
+Nasdaq 100  SL 0.25×zakres TP 1R | dni 719 z zagraniem 641 · średnio -0.420 R/dzień · razem -302.0 R · t=-11.67
+Nasdaq 100  SL 0.25×zakres TP 2R | dni 719 z zagraniem 641 · średnio -0.326 R/dzień · razem -234.2 R · t=-7.02
+Nasdaq 100  SL 0.50×zakres TP 1R | dni 719 z zagraniem 641 · średnio -0.160 R/dzień · razem -114.7 R · t=-4.64
+Nasdaq 100  SL 0.50×zakres TP 2R | dni 719 z zagraniem 641 · średnio -0.121 R/dzień · razem  -87.2 R · t=-2.98
+Dow Jones   SL 0.25×zakres TP 1R | dni 719 z zagraniem 637 · średnio -0.435 R/dzień · razem -312.6 R · t=-11.94
+Dow Jones   SL 0.25×zakres TP 2R | dni 719 z zagraniem 637 · średnio -0.323 R/dzień · razem -232.4 R · t=-6.90
+Dow Jones   SL 0.50×zakres TP 1R | dni 719 z zagraniem 637 · średnio -0.094 R/dzień · razem  -67.8 R · t=-2.75
+Dow Jones   SL 0.50×zakres TP 2R | dni 719 z zagraniem 637 · średnio -0.052 R/dzień · razem  -37.5 R · t=-1.26
+WIG20       SL 0.25×zakres TP 1R | dni 724 z zagraniem 637 · średnio -0.598 R/dzień · razem -433.0 R · t=-14.98
+WIG20       SL 0.25×zakres TP 2R | dni 724 z zagraniem 637 · średnio -0.501 R/dzień · razem -362.5 R · t=-9.95
+WIG20       SL 0.50×zakres TP 1R | dni 724 z zagraniem 637 · średnio -0.186 R/dzień · razem -134.7 R · t=-5.33
+WIG20       SL 0.50×zakres TP 2R | dni 724 z zagraniem 637 · średnio -0.146 R/dzień · razem -105.8 R · t=-3.46
