@@ -38,6 +38,8 @@ await ctx.route(/^https:\/\/(?!localhost)/, async (route) => {
   return route.fulfill({ status: 204, body: "" });
 });
 
+// Finnhub na żywo: podstawiony WebSocket (bez sieci), żeby test nie zależał od zewnętrznej usługi
+if (ctx.routeWebSocket) await ctx.routeWebSocket(/finnhub\.io/, () => {});
 const page = await ctx.newPage();
 const errs = [];
 page.on("pageerror", (e) => errs.push(e.message));

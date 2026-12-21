@@ -1683,6 +1683,12 @@ async function asLive(m, key) {
       A.k = A.prev / pc;
       A.openT = A.sess.openT;
       A.bars = t ? t.bars.map(b => b.slice(0, 5)).filter(b => b[0] >= A.openT) : [];
+      // świece zapisane wcześniej w tej przeglądarce (np. przed odświeżeniem strony) uzupełniają te z eksportu
+      const saved = asSaved(m.id, A.sess.date);
+      if (saved.length) {
+        const have = new Set(A.bars.map(b => b[0]));
+        A.bars = [...A.bars, ...saved.filter(b => !have.has(b[0]) && b[0] >= A.openT)].sort((x, y) => x[0] - y[0]);
+      }
       A.known.clear(); A.drawn.clear(); A.hole = null; A.lastTick = null;
       if (A.bars.length) await asChart(A.m, A.bars, A.prev);
       else { disposeChart(); document.getElementById('kchart').style.display = 'none'; }
@@ -1706,6 +1712,7 @@ async function asLive(m, key) {
       A.lastTick = Date.now(); changed = true;
     }
     if (!changed) return;
+    if (!A.savedAt || Date.now() - A.savedAt > 10e3) { A.savedAt = Date.now(); asSaveBars(m.id, A.sess.date, A.bars); }
     if (!chart) await asChart(A.m, A.bars, A.prev);
     else asPush(A.bars.at(-1));
     asEval(false);
@@ -1760,6 +1767,14 @@ async function asLive(m, key) {
     asEval(true);
   }, 5 * 60e3);
   await tick();
+}
+
+// Świece bieżącej sesji w przeglądarce: po odświeżeniu strony wykres i sygnały wracają, zamiast liczyć się od zera.
+function asSaveBars(mid, date, bars) {
+  try { localStorage.setItem('as-bars-' + mid, JSON.stringify({ date, bars })); } catch { /* brak miejsca */ }
+}
+function asSaved(mid, date) {
+  try { const s = JSON.parse(localStorage.getItem('as-bars-' + mid) || 'null'); return s && s.date === date ? s.bars : []; } catch { return []; }
 }
 
 function asToggleUi(on) {
@@ -1849,10 +1864,20 @@ window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); })
 renderFresh();
 route();
 // Odświeżanie co 5 minut (dane z sesji pojawiają się co ~15 min); wykres nie jest przeładowywany.
-setInterval(() => {
+setInterval(async () => {
   if (document.hidden) return;
   for (const k of Object.keys(cache)) delete cache[k];
   renderFresh();
-  if (!location.hash.startsWith('#/chart/') && !location.hash.startsWith('#/asystent')) route();
+  if (location.hash.startsWith('#/chart/') || location.hash.startsWith('#/asystent')) return;
+  // po odświeżeniu danych widok zostaje: przewinięcie strony, otwarte sekcje i – jeśli ktoś cofnął wykres – jego położenie
+  const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open) };
+  if (chart) {
+    const list = chart.getDataList(), vr = chart.getVisibleRange();
+    if (list.length && vr.realTo < list.length - 1) keep.chart = { space: chart.getBarSpace().bar, ts: list[Math.max(0, vr.realTo - 1)].timestamp };
+  }
+  await route();
+  $view.querySelectorAll('details').forEach((d, i) => { if (keep.open[i] != null) d.open = keep.open[i]; });
+  if (keep.chart && chart) { chart.setBarSpace(keep.chart.space); chart.scrollToTimestamp(keep.chart.ts, 0); }
+  window.scrollTo(0, keep.y);
 }, 5 * 60e3);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
