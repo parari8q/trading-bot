@@ -99,5 +99,9 @@ jobs:
             done
             wait=$(( t - now )); [ "$wait" -gt 20700 ] && wait=20700
           fi
+          # powiadomienia CFD na żywo: od ok. 15 min przed otwarciem USA do zamknięcia (działa jeden przebieg naraz)
+          if [ "$dow" -le 5 ] && [ "$hm" -ge 795 ] && [ "$hm" -lt 1260 ]; then
+            gh workflow run cfd-live.yml --repo "$GITHUB_REPOSITORY" --ref main || true
+          fi
           echo "czekam ${wait}s"; sleep "$wait"
           gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
