@@ -95,3 +95,15 @@ def test_other_markets_use_own_files_and_hours(tmp_path, monkeypatch):
         assert all(r["entry_time"] == "16:20" for r in mom)       # 30 min przed końcem notowań ciągłych
         C.archive_and_ledger(fresh=df)
     assert (tmp_path / "W20_ledger.csv").exists() and not (tmp_path / "ledger.csv").exists()
+
+
+def test_futures_basis_from_common_bars():
+    idx_t = pd.date_range("2026-12-21 14:30", periods=20, freq="5min", tz="UTC")
+    idx = pd.DataFrame({"Open": 100.0, "High": 101.0, "Low": 99.0, "Close": np.linspace(27000, 27100, 20)}, index=idx_t)
+    fut = idx.copy()
+    fut["Close"] = fut["Close"] + 85.0
+    with C.use("US100"):
+        b = C.futures_basis(fut, idx)
+    assert b and b["value"] == 85.0 and b["from"] == "NQ=F"
+    with C.use("W20"):
+        assert C.futures_basis(fut, idx) is None

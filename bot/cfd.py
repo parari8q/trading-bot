@@ -222,6 +222,34 @@ def fetch(period: str = "60d") -> pd.DataFrame:
     return _clean(None)
 
 
+FUTURES = {"US100": "NQ=F", "US30": "YM=F"}     # XTB wycenia US100/US30 według kontraktów terminowych
+
+
+def futures_basis(fut: pd.DataFrame | None = None, idx: pd.DataFrame | None = None) -> dict | None:
+    """Różnica „kontrakt terminowy − indeks” (punkty) z ostatnich wspólnych świec 5-min.
+    CFD w XTB chodzi jak kontrakt terminowy, a apka liczy na indeksie – tę różnicę apka dodaje do cen,
+    żeby wyglądały jak w XTB. Zmienia się powoli (odsetki, dywidendy) i skacze przy zmianie kontraktu."""
+    sym = FUTURES.get(M.id)
+    if not sym:
+        return None
+    try:
+        if fut is None or idx is None:
+            import yfinance as yf
+            fut = _clean(yf.download(sym, period="5d", interval="5m", auto_adjust=False, progress=False, prepost=False))
+            idx = _clean(yf.download(M.symbols[0], period="5d", interval="5m", auto_adjust=False, progress=False, prepost=False))
+        a, b = session_only(fut)["Close"], session_only(idx)["Close"]
+        both = pd.concat([a, b], axis=1, keys=["f", "i"]).dropna().tail(12)
+        if len(both) < 3:
+            return None
+        diff = (both["f"] - both["i"]).median()
+        if not np.isfinite(diff) or abs(diff) > 0.03 * both["i"].iloc[-1]:     # coś nie tak z danymi
+            return None
+        return {"value": round(float(diff), 1), "at": both.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"), "from": sym}
+    except Exception as e:  # noqa: BLE001
+        log.warning("Różnica kontraktu %s: %s", sym, e)
+        return None
+
+
 def load_archive() -> pd.DataFrame:
     if not _archive_path().exists():
         return _clean(None)
@@ -648,6 +676,7 @@ def replay(df: pd.DataFrame, rows: list[dict]) -> dict:
 
 def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
     """Jeden rynek (bieżący M) do cfd.json."""
+    basis = futures_basis() if fresh is None else None
     fresh = fetch() if fresh is None else fresh
     df = merge(load_archive(), fresh)
     rows, today = run_history(df)
@@ -680,7 +709,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            # asystent: parametry sesji (wczorajsze zamknięcie, szum) i reguły kosztów – sygnały liczy przeglądarka
            "assist": {**session_params(df)[1], "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
                       "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id),
-                      "noise_days": NOISE_DAYS},
+                      "noise_days": NOISE_DAYS, "basis": basis},
            "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows)}
     if today:
         day = today["day"]
