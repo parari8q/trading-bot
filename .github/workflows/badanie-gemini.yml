@@ -1,0 +1,36 @@
+name: Badanie z Gemini
+
+# Jednorazowe badanie (nie cykliczne): zbiera prawdziwe prace naukowe z otwartych baz, a Gemini je streszcza,
+# szuka podobnych aplikacji i ocenia kod. Uruchamia się tylko po zmianie research/gemini/etap.txt na tej gałęzi.
+on:
+  push:
+    branches: ["claude/project-thread-5wrsz9"]
+    paths: ["research/gemini/etap.txt"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: badanie-gemini
+  cancel-in-progress: false
+
+jobs:
+  badanie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Badanie
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 research/gemini/badanie.py $(cat research/gemini/etap.txt)
+      - name: Zapis wyników na gałęzi
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add research/gemini/wyniki
+          git diff --cached --quiet || { git commit -qm "Wyniki badania z Gemini"; git pull -q --rebase origin "$GITHUB_REF_NAME"; git push -q; }
