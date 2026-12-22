@@ -2060,10 +2060,98 @@ async function cfdLive(m, t0) {
   update();
 }
 
+// --- 🔬 Analiza zagrań: dziennik każdego zagrania strategii CFD (jak daleko cena poszła na plus i minus,
+// powód wyjścia, czas trwania) i porównanie starych wersji z nowymi. Wnioski dopiero od 50 zagrań –
+// mniej to głównie przypadek. Poprawek nie wprowadzamy automatycznie: sprawdzamy je na danych z kilku lat.
+const JR_MIN = 50;
+const VERSIONS = [['orb15d', 'orb15d2'], ['orb30', 'orb30s'], ['noise', 'noise1r']];
+const REASON_PL = { stop: 'stop', cel: 'cel', czas: 'koniec czasu', 'powrót do szumu': 'powrót do szumu' };
+function jrStats(rows) {
+  const n = rows.length, rs = rows.map(x => x.r);
+  const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+  const avg = mean(rs);
+  const sd = n > 1 ? Math.sqrt(rs.reduce((s, x) => s + (x - avg) ** 2, 0) / (n - 1)) : null;
+  const stops = rows.filter(x => x.reason === 'stop');
+  const wins = rows.filter(x => x.r > 0);
+  return {
+    n, avg, t: sd ? avg / (sd / Math.sqrt(n)) : null, hit: n ? wins.length / n * 100 : null,
+    mfe: mean(rows.filter(x => x.mfe != null).map(x => x.mfe)), mae: mean(rows.filter(x => x.mae != null).map(x => x.mae)),
+    stopsAfterProfit: stops.length ? stops.filter(x => (x.mfe || 0) >= 1).length / stops.length * 100 : null,
+    nStops: stops.length,
+    givenBack: wins.length ? mean(wins.filter(x => x.mfe != null).map(x => x.mfe - x.r)) : null,
+    deepWins: wins.length ? wins.filter(x => (x.mae || 0) >= 0.7).length / wins.length * 100 : null,
+  };
+}
+function jrHints(s) {
+  if (s.n < JR_MIN) return [`Za mało zagrań na wnioski (${s.n} z ${JR_MIN}). Do tego czasu różnice to głównie przypadek.`];
+  const h = [];
+  if (s.stopsAfterProfit != null && s.nStops >= 15 && s.stopsAfterProfit >= 35)
+    h.push(`${num(s.stopsAfterProfit, 0)}% stopów było wcześniej co najmniej +1 R na plusie – do sprawdzenia: stop na zero albo kroczący po +1 R.`);
+  if (s.givenBack != null && s.givenBack >= 1)
+    h.push(`Wygrane oddają średnio ${num(s.givenBack, 1)} R z najlepszego momentu – do sprawdzenia: wcześniejsze zabieranie zysku albo kroczący stop.`);
+  if (s.deepWins != null && s.deepWins >= 30)
+    h.push(`${num(s.deepWins, 0)}% wygranych było blisko stopu (−0,7 R) – ciaśniejszy stop zabrałby wiele z nich.`);
+  if (!h.length) h.push('Nic nie odstaje: rozkład ruchów na plus i minus nie podpowiada prostej poprawki.');
+  return h;
+}
+async function viewTradeAnalysis(mid) {
+  const c = await load('cfd.json');
+  const m = pickMarket(c, mid);
+  if (!m) { $view.innerHTML = '<p class="muted">Brak danych CFD.</p>'; return; }
+  const j = await load(`journal/${m.id}.json`).catch(() => null);
+  const rows = j ? j.rows.filter(x => x.r != null) : [];
+  const live = j && j.live_start ? rows.filter(x => x.date >= j.live_start) : [];
+  const ids = m.strategies.map(s => s.id), name = Object.fromEntries(m.strategies.map(s => [s.id, s.short]));
+  const by = sid => rows.filter(x => x.strategy === sid);
+  const st = Object.fromEntries(ids.map(id => [id, jrStats(by(id))]));
+  const cell = (v, f) => (v == null ? '–' : f(v));
+  const table = `<div class="tablewrap"><table class="sortable"><thead><tr><th>Strategia</th><th class="num">Zagrań</th><th class="num">Średnio</th><th class="num hide-sm">Trafione</th>
+      <th class="num" title="Najdalej na plus, średnio">Max +</th><th class="num" title="Najdalej na minus, średnio">Max −</th><th class="num hide-sm" title="Stopy, które były wcześniej +1 R">Stop po +1 R</th></tr></thead><tbody>
+    ${ids.map(id => { const s = st[id]; return `<tr class="click" data-s="${id}"><td><span class="dot" style="background:${CFD_COLOR[id]}"></span>${esc(name[id])}</td>
+      <td class="num">${s.n}</td><td class="num">${cell(s.avg, rr)}</td><td class="num hide-sm">${cell(s.hit, x => num(x, 0) + '%')}</td>
+      <td class="num">${cell(s.mfe, x => '+' + num(x, 1) + ' R')}</td><td class="num">${cell(s.mae, x => '−' + num(x, 1) + ' R')}</td>
+      <td class="num hide-sm">${cell(s.stopsAfterProfit, x => num(x, 0) + '%')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  const pairs = VERSIONS.filter(([a, b]) => ids.includes(a) && ids.includes(b)).map(([a, b]) => {
+    const A = st[a], B = st[b];
+    const LA = jrStats(live.filter(x => x.strategy === a)), LB = jrStats(live.filter(x => x.strategy === b));
+    const lead = LA.n && LB.n ? (LB.avg > LA.avg ? `na niby prowadzi nowa wersja` : `na niby prowadzi stara wersja`) : 'na niby jeszcze bez zagrań';
+    return `<div class="card"><b><span class="dot" style="background:${CFD_COLOR[a]}"></span>${esc(name[a])} → <span class="dot" style="background:${CFD_COLOR[b]}"></span>${esc(name[b])}</b>
+      <div class="small">Historia (${A.n} / ${B.n} zagrań): ${cell(A.avg, rr)} → ${cell(B.avg, rr)} na zagranie</div>
+      <div class="small">Na niby od ${j.live_start ? dmyy(j.live_start) : '–'} (${LA.n} / ${LB.n}): ${cell(LA.avg, rr)} → ${cell(LB.avg, rr)} · ${lead}${Math.min(LA.n, LB.n) < JR_MIN ? ` <span class="muted">(rozstrzygnięcie od ${JR_MIN} zagrań)</span>` : ''}</div></div>`;
+  }).join('');
+  $view.innerHTML = `<h1>🔬 Analiza zagrań</h1>
+    <div class="chips">${c.markets.map(x => `<a class="chip ${x.id === m.id ? 'on' : ''}" href="#/zagrania/${x.id}">${esc(x.xtb)}</a>`).join('')}</div>
+    <p class="small muted">Każde zakończone zagranie strategii CFD na ${esc(m.name)}: jak daleko cena poszła na plus i na minus (w R, czyli w wielkościach stopu), dlaczego się zamknęło i ile trwało.
+      Wnioski pokazujemy dopiero od ${JR_MIN} zagrań, a poprawki najpierw sprawdzamy na danych z kilku lat i dodajemy jako nową wersję obok starej – żeby nie uczyć strategii przypadku.</p>
+    ${rows.length ? table : '<div class="card muted">Brak zakończonych zagrań.</div>'}
+    ${pairs ? `<h2>Stare i nowe wersje</h2><p class="small muted">Nowe wersje powstały z testu na 1967 sesjach z lat 2019–2026. Tu widać, jak radzą sobie dalej.</p><div class="grid">${pairs}</div>` : ''}
+    <h2>Szczegóły strategii</h2>
+    <select id="jrSel" class="trsel">${ids.map(id => `<option value="${id}">${esc(m.strategies.find(s => s.id === id).name)}</option>`).join('')}</select>
+    <div id="jrOne"></div>`;
+  const one = sid => {
+    const rs = by(sid), s = st[sid];
+    const reasons = [...new Set(rs.map(x => x.reason))].map(r => { const q = jrStats(rs.filter(x => x.reason === r)); return `<tr><td>${esc(REASON_PL[r] || r)}</td><td class="num">${q.n}</td><td class="num">${rr(q.avg)}</td><td class="num">${cell(q.mfe, x => '+' + num(x, 1) + ' R')}</td></tr>`; }).join('');
+    const buckets = [[0, 15, 'do 15 min'], [15, 60, '15–60 min'], [60, 180, '1–3 h'], [180, 1e9, 'ponad 3 h']].map(([a, b, l]) => { const q = jrStats(rs.filter(x => x.dur != null && x.dur > a && x.dur <= b)); return q.n ? `<tr><td>${l}</td><td class="num">${q.n}</td><td class="num">${rr(q.avg)}</td></tr>` : ''; }).join('');
+    document.getElementById('jrOne').innerHTML = `
+      <div class="card"><b>Wnioski</b><ul class="small">${jrHints(s).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div class="grid">
+        <div class="card"><b>Według powodu wyjścia</b><table class="small"><tr><th></th><th class="num">Zagrań</th><th class="num">Średnio</th><th class="num">Max +</th></tr>${reasons || ''}</table></div>
+        <div class="card"><b>Według czasu trwania</b><table class="small"><tr><th></th><th class="num">Zagrań</th><th class="num">Średnio</th></tr>${buckets}</table></div>
+      </div>
+      <div class="tablewrap"><table class="small"><thead><tr><th>Dzień</th><th>Wejście</th><th>Kier.</th><th class="num">Wynik</th><th class="num">Max +</th><th class="num">Max −</th><th class="hide-sm">Wyjście</th><th class="num hide-sm">Czas</th></tr></thead><tbody>
+      ${rs.slice(-60).reverse().map(x => `<tr><td>${dmyy(x.date)}</td><td>${esc(x.entry_time || '')}</td><td>${x.dir > 0 ? '⬆' : '⬇'}</td><td class="num">${rr(x.r)}</td>
+        <td class="num">${cell(x.mfe, v => '+' + num(v, 1))}</td><td class="num">${cell(x.mae, v => '−' + num(v, 1))}</td><td class="hide-sm">${esc(REASON_PL[x.reason] || x.reason)}</td><td class="num hide-sm">${x.dur != null ? x.dur + ' min' : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+  };
+  const sel = document.getElementById('jrSel');
+  sel.onchange = () => one(sel.value);
+  $view.querySelectorAll('tr[data-s]').forEach(tr => tr.onclick = () => { sel.value = tr.dataset.s; one(sel.value); sel.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  one(ids[0]);
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', trening: 'nauka', cfd: 'cfd', asystent: 'cfd' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', trening: 'nauka', cfd: 'cfd', asystent: 'cfd', zagrania: 'zagrania' }[page])));
   stopAssist(); stopLive(); NZOFF = 0;
   if (!(page === 'chart' && a)) disposeChart();
   try {
@@ -2078,6 +2166,7 @@ async function route() {
     else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
     else if (page === 'cfd') await viewCfd(a, b);
     else if (page === 'cfdstrat') await viewCfdStrat(a, b);
+    else if (page === 'zagrania') await viewTradeAnalysis(a);
     else if (page === 'asystent') await viewAssist(a);
     else await viewHome();
   } catch (e) {
