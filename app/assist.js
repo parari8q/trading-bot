@@ -72,16 +72,17 @@
       const sd = Math.abs(O(1) - (d > 0 ? L(0) : H(0)));
       add('orb5', d, 1, Math.max(sd, 0.0005 * O(1)), 10, eod);
     }
-    // 2) ORB 30
-    if (n > 6) {
+    // 2) ORB 15 i ORB 30
+    for (const [key, nb] of [['orb15', 3], ['orb30', 6]]) {
+      if (n <= nb) continue;
       let hi = -Infinity, lo = Infinity;
-      for (let k = 0; k < 6; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+      for (let k = 0; k < nb; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
       const lim = barAt(150) || last;
-      for (let j = 6; j <= Math.min(lim, last); j++) {
+      for (let j = nb; j <= Math.min(lim, last); j++) {
         if (j >= nClosed) break;
         if (C(j) > hi || C(j) < lo) {
           const d = C(j) > hi ? 1 : -1;
-          if (j + 1 <= last) add('orb30', d, j + 1, Math.max(Math.abs(O(j + 1) - (d > 0 ? lo : hi)), 0.0005 * O(j + 1)), 2, eod);
+          if (j + 1 <= last) add(key, d, j + 1, Math.max(Math.abs(O(j + 1) - (d > 0 ? lo : hi)), 0.0005 * O(j + 1)), 2, eod);
           break;
         }
       }

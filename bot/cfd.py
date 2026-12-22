@@ -107,7 +107,7 @@ def _clock(offset_min: int) -> str:
 
 def rule_text(key: str) -> str:
     sm = SESSION_MIN()
-    return STRATEGIES[key]["rule"].format(o=_clock(0), o5=_clock(5), o30=_clock(30), o60=_clock(60), lim=_clock(150),
+    return STRATEGIES[key]["rule"].format(o=_clock(0), o5=_clock(5), o15=_clock(15), o30=_clock(30), o60=_clock(60), lim=_clock(150),
                                           m30=_clock(sm - 30), c=_clock(sm))
 
 STRATEGIES = {
@@ -116,6 +116,14 @@ STRATEGIES = {
         "rule": "Kierunek pierwszej świecy 5-min ({o}–{o5}). Wejście o {o5}, stop na drugim końcu tej świecy, "
                 "cel 10× ryzyko, zamknięcie najpóźniej na koniec sesji ({c}).",
         "source": "Zarattini i Aziz (2023), „Can Day Trading Really Be Profitable?”",
+        "url": "https://papers.ssrn.com/abstract=4416622",
+    },
+    "orb15": {
+        "name": "Wybicie z 15 minut", "short": "ORB 15",
+        "rule": "Zakres pierwszych 15 minut ({o}–{o15}), zaznaczony na wykresie liniami. Zamknięcie świecy nad zakresem "
+                "= kupno, pod zakresem = sprzedaż (do {lim}). Stop po drugiej stronie zakresu, cel 2× ryzyko, "
+                "najpóźniej koniec sesji ({c}).",
+        "source": "Odmiana ORB T. Crabela (1990); 15-min zakres testowali m.in. Zarattini i Aziz (2023)",
         "url": "https://papers.ssrn.com/abstract=4416622",
     },
     "orb30": {
@@ -340,16 +348,18 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
         d = 1 if c[0] > o[0] else -1
         stop_dist = abs(o[1] - (lo[0] if d > 0 else h[0]))
         add("orb5", d, 1, max(stop_dist, 0.0005 * o[1]), 10, eod)
-    # 2) ORB 30: zakres 6 świec, wybicie zamknięciem do 12:00 NY
-    if len(day) > 6:
-        hi, low = h[:6].max(), lo[:6].min()
+    # 2) ORB 15 i ORB 30: zakres 3 / 6 świec, wybicie zamknięciem do 12:00 NY
+    for key, nb in (("orb15", 3), ("orb30", 6)):
+        if len(day) <= nb:
+            continue
+        hi, low = h[:nb].max(), lo[:nb].min()
         lim = _bar_at(day, 150) or last
-        for j in range(6, min(lim, last) + 1):
+        for j in range(nb, min(lim, last) + 1):
             if c[j] > hi or c[j] < low:
                 d = 1 if c[j] > hi else -1
                 if j + 1 <= last:
                     stop_dist = abs(o[j + 1] - (low if d > 0 else hi))
-                    add("orb30", d, j + 1, max(stop_dist, 0.0005 * o[j + 1]), 2, eod)
+                    add(key, d, j + 1, max(stop_dist, 0.0005 * o[j + 1]), 2, eod)
                 break
     # 3) luka: od 9:35 NY w stronę wczorajszego zamknięcia, do 10:30 NY
     if prev_close:
