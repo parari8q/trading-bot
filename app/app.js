@@ -980,8 +980,9 @@ async function viewCfd(mid, day) {
     const on = new Set([...$view.querySelectorAll('#cfdF input:checked')].map(i => i.value));
     localStorage.setItem(CFD_SHOW, JSON.stringify([...on]));
     $view.querySelectorAll('.cfdcard').forEach(c => c.classList.toggle('dim', !on.has(c.dataset.s)));
-    if (LV) cfdDrawTrades(m, LV.trades);
-    else if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
+    // w trybie na żywo rysujemy zagrania liczone w przeglądarce; poza sesją (sama cena CFD) – zagrania z danych sesji
+    if (LV && !LV.ticker) cfdDrawTrades(m, LV.trades);
+    else if (t && t.bars.length) cfdDrawTrades({ ...m, today: t }, t.trades);
   };
   $view.querySelectorAll('#cfdF input').forEach(i => i.onchange = apply);
   document.getElementById('cfdAll').onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = true; }); apply(); };

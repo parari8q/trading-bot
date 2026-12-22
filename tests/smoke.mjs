@@ -151,6 +151,8 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
 }
 {
   // filtr strategii na wykresie Na żywo: tylko „szum”, potem wszystkie
+  // z kluczem Finnhub poza sesją (sama cena CFD) – tu był błąd: po zmianie filtra znikały wszystkie zagrania
+  await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("asystent") || "{}"); c.key = c.key || "test"; localStorage.setItem("asystent", JSON.stringify(c)); });
   await go("#/cfd/US100", "Na żywo: filtr strategii", "#cfdF");
   await page.waitForTimeout(800);
   const nAll = await page.evaluate(() => window.appChart.getOverlays().length);
@@ -162,6 +164,8 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   ok((await page.$$("#cfdF input:checked")).length === 1, "Na żywo: wybór strategii nie jest zapamiętany");
   await page.click("#cfdAll"); await page.waitForTimeout(600);
   ok((await page.$$("#cfdF input:checked")).length === 6, "Na żywo: przycisk „wszystkie” nie działa");
+  const nBack = await page.evaluate(() => window.appChart.getOverlays().length);
+  ok(nBack === nAll, `Na żywo: po ponownym zaznaczeniu strategii zagrania nie wracają (${nBack} z ${nAll})`);
   const orb = await page.evaluate(() => window.appChart.getOverlays().filter(o => o.name === 'orbLabel' && /ORB 15/.test(o.extendData)).length);
   ok(orb === 2, `Na żywo: brak linii zakresu ORB 15 (${orb})`);
   check("Na żywo: filtr strategii");
