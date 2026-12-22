@@ -37,6 +37,15 @@ Te zasady obowiązują w każdej sesji.
 - Wprowadzać więcej niż jednej zmiany strategicznej na tydzień (żeby dało się ocenić jej wpływ).
 - Dodawać prawdziwego handlu, kluczy brokera ani czegokolwiek, co składa zlecenia.
 
+## Gemini w aplikacji (decyzja właściciela z 23.12.2026)
+- `bot/ai.py` + workflow `ai.yml`: poranny skrót, komentarz tygodnia, recenzje strategii → `state/ai/*.json` → aplikacja.
+  Gemini tylko opisuje: nie zmienia zasad, nie daje sygnałów, nie wpływa na portfele. Liczby liczy kod, a zdania
+  z liczbą spoza faktów są odrzucane. Nie poluzowuj tego sprawdzania.
+- `recenzent.yml`: przy zmianie strategii Gemini komentuje pull request. **Przed scaleniem przeczytaj ten komentarz**,
+  każdą poważną uwagę sprawdź na danych i napisz w changelogu, co z niej wynikło. To opinia, nie wyrok: bywa błędna.
+- `app/ai.js`: pytania o zagranie z przeglądarki, klucz tylko w localStorage. Klucza nigdy nie dawaj do kodu, danych ani logów.
+  Test: `node tests/ai.mjs _site`.
+
 ## Podstawy (z researchu, listopad 2026)
 - A: krótkoterminowe odbicie mierzone względem rynku (Blitz i in. 2013, JFM; de Groot, Huij, Zhou),
   najsilniejsze przy wysokiej zmienności (Nagel 2012, RFS); szeroki stop + limit czasu (Kaminski i Lo 2014).

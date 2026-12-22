@@ -1,0 +1,44 @@
+name: Drugi recenzent (Gemini)
+
+# Zmiana w strategiach → Gemini szuka dziur, zanim trafi do aplikacji. Wynik to jeden komentarz w pull requeście.
+# Nie blokuje scalenia; do uwag odnosi się autor zmiany (patrz CLAUDE.md).
+on:
+  pull_request:
+    paths: ["bot/cfd.py", "bot/strategies.py", "bot/variants.py", "app/assist.js", "state/variants.json", "bot/ai.py"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: recenzent-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Recenzja
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python -m bot.ai pr-review --base "origin/${{ github.base_ref }}" --out review.md
+      - name: Komentarz w pull requeście
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+        run: |
+          [ -f review.md ] || exit 0
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '[.[] | select(.body | startswith("<!-- gemini-review -->"))][0].id // empty')
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@review.md >/dev/null
+          else gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@review.md >/dev/null; fi
