@@ -11,16 +11,13 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: badanie-gemini
-  cancel-in-progress: false
-
 jobs:
   badanie:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }   # także wyniki poprzedniego etapu, zapisane już po tym commicie
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - name: Badanie
