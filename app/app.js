@@ -1616,7 +1616,7 @@ async function asChart(m, bars, prevClose) {
     subscribeBar: ({ callback }) => { if (AS) AS.feed = callback; },
   }));
   if (prevClose && kb.length) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: f(prevClose) }] });
-  const a = m.assist, total = ((a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1])) / a.bar_min + 2;
+  const a = m.assist, total = Assist.sessMinFor(a, Date.now()) / a.bar_min + 2;
   const w = el.clientWidth - 70, sp = Math.max(2, Math.min(18, w / total));
   chart.setBarSpace(sp);
   chart.setOffsetRightDistance(Math.max(10, (total - kb.length) * sp));
@@ -1638,7 +1638,7 @@ function asEval(redraw) {
   const { m, a, bars } = AS, n = bars.length;
   const now = AS.demo ? bars[n - 1][0] + 60e3 : Date.now();
   const nClosed = bars.filter(b => b[0] + a.bar_min * 60e3 <= now).length;
-  const sessMin = (a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1]);
+  const sessMin = Assist.sessMinFor(a, AS.openT);
   const on = new Set(asCfg()['s-' + m.id] || m.strategies.filter(s => (s.test?.avg_r ?? 0) >= 0.05).map(s => s.id));
   const lastOff = Math.round((bars[n - 1][0] - AS.openT) / 60e3);
   const complete = now >= AS.openT + sessMin * 60e3;
@@ -1678,8 +1678,9 @@ function asOrders(trades, sname, now) {
     return `<div class="card asorder ${buy ? 'buy' : 'sell'}" data-key="${t.strategy}|${t.entryT}" style="border-left:5px solid ${CFD_COLOR[t.strategy]}">
       <div class="row spread"><span class="asdir">${t.fresh ? `${buy ? '⬆ KUP' : '⬇ SPRZEDAJ'} ${esc(m.xtb)} po rynku` : `${buy ? '⬆ long' : '⬇ short'} ${esc(m.xtb)} – pozycja trwa`}</span><span class="small muted">${esc(sname[t.strategy])} · ${hm(t.entryT)}</span></div>
       <div class="asgrid">
-        <span>Stop loss</span><b>${num(t.sd, 1)} pkt</b><span class="muted">${PX(m.id)}: ${num(D(m.id, t.stop), 1)}</span>
-        <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `${PX(m.id)}: ${num(D(m.id, t.target), 1)}` : t.strategy === 'noise' ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
+        ${t.strategy === 'noise' ? `<span>Stop loss</span><b>brak</b><span class="muted">ta wersja wychodzi tylko przy sprawdzeniu co 30 min (1 R = ${num(t.sd, 1)} pkt) – ze stopem gra „Szum + stop”</span>`
+          : `<span>Stop loss</span><b>${num(t.sd, 1)} pkt</b><span class="muted">${PX(m.id)}: ${num(D(m.id, t.stop), 1)}</span>`}
+        <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `${PX(m.id)}: ${num(D(m.id, t.target), 1)}` : t.strategy.startsWith('noise') ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
         <span>Wielkość</span>${size}<span></span>
       </div>
       ${t.closeNow ? '<div class="why down">⏰ Czas strategii mija – zamknij pozycję po rynku.</div>' : !t.fresh ? `<div class="small muted">Sygnał z ${hm(t.entryT)} (wejście po ${num(D(m.id, t.entry), 1)}). Wg zasad pozycja wciąż trwa, teraz ${rr(t.unrealR)} – wejście teraz byłoby po innej cenie.</div>` : '<div class="small up">Nowy sygnał – wpisz zlecenie teraz.</div>'}
@@ -1746,12 +1747,11 @@ async function asDemo(m, s, ms) {
 // Najbliższa sesja (otwarcie i zamknięcie w UTC ms) od chwili `now`: dziś, jeśli jeszcze trwa, inaczej następny dzień roboczy.
 // Święta giełdowe nie są znane – wtedy asystent po prostu czeka bez notowań.
 function asNextSession(now, a) {
-  const sessMin = (a.close[0] * 60 + a.close[1]) - (a.open[0] * 60 + a.open[1]);
   const wd = ms => new Intl.DateTimeFormat('en-US', { timeZone: a.tz, weekday: 'short' }).format(new Date(ms));
   for (let d = 0; d < 8; d++) {
     const ref = now + d * 864e5;
     if (['Sat', 'Sun'].includes(wd(ref))) continue;
-    const openT = Assist.sessionOpen(ref, a.tz, a.open), closeT = openT + sessMin * 60e3;
+    const openT = Assist.sessionOpen(ref, a.tz, a.open), closeT = openT + Assist.sessMinFor(a, openT) * 60e3;
     if (now < closeT) return { openT, closeT, date: tzDate(openT, a.tz) };
   }
   return null;

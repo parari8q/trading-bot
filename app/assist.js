@@ -15,6 +15,13 @@
     return guess - (shown - guess);
   }
 
+  // Długość sesji w minutach dla dnia, w którym wypada openT (skrócone sesje z cfg.early_close).
+  function sessMinFor(cfg, openT) {
+    const d = new Intl.DateTimeFormat('en-CA', { timeZone: cfg.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(openT));
+    const c = (cfg.early_close && cfg.early_close[d]) || cfg.close;
+    return (c[0] * 60 + c[1]) - (cfg.open[0] * 60 + cfg.open[1]);
+  }
+
   // bars: [[t, o, h, l, c], ...] (5-min, od otwarcia); nClosed: ile pierwszych świec jest zamkniętych
   // (ostatnia może się jeszcze tworzyć – decyzje tylko na zamkniętych). cfg: parametry rynku z cfd.json (assist).
   function simulate(bars, prevClose, sigma, cfg, opt = {}) {
@@ -25,7 +32,7 @@
     const complete = !!opt.complete;
     const openT = opt.openT || bars[0][0];
     const BM = cfg.bar_min || 5;
-    const sessMin = (cfg.close[0] * 60 + cfg.close[1]) - (cfg.open[0] * 60 + cfg.open[1]);
+    const sessMin = sessMinFor(cfg, openT);
     const off = i => Math.round((bars[i][0] - openT) / 60000);
     const O = i => bars[i][1], H = i => bars[i][2], L = i => bars[i][3], C = i => bars[i][4];
     const last = n - 1;
@@ -182,7 +189,7 @@
     return bars;
   }
 
-  const api = { simulate, addTick, sessionOpen };
+  const api = { simulate, addTick, sessionOpen, sessMinFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Assist = api;
 })(typeof window !== 'undefined' ? window : globalThis);

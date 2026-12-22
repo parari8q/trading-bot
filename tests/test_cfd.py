@@ -107,3 +107,16 @@ def test_futures_basis_from_common_bars():
     assert b and b["value"] == 85.0 and b["from"] == "NQ=F"
     with C.use("W20"):
         assert C.futures_basis(fut, idx) is None
+
+
+def test_early_close_session_is_full_and_closes_on_time():
+    # 27.11.2026: Nasdaq zamyka się o 13:00 NY (42 świece 5-min)
+    t = pd.date_range("2026-11-27 14:30", periods=42, freq="5min", tz="UTC")
+    px = np.linspace(20000, 20200, 42)
+    day = pd.DataFrame({"Open": px, "High": px + 5, "Low": px - 5, "Close": px + 2}, index=t)
+    with C.use("US100"):
+        assert C._full_session(day)
+        assert C._bar_at(day, -5) == 41
+        trades = C.simulate_day(day, 19900.0, [], {}, True)
+        assert trades and all(tr.exit_i is not None for tr in trades)
+        assert C.close_for("2026-12-24") == (13, 0) and C.close_for("2026-12-23") == (16, 0)
