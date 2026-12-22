@@ -132,7 +132,10 @@ def run(minutes: int = 350, poll: int = 20, once: bool = False) -> None:
                 first = mid not in state
                 st = state.setdefault(mid, {})
                 for msg in step(mk, strats, day, prev_close, prev_days, now >= ss[1], st, first):
-                    telegram.send(msg)
+                    ok = telegram.send(msg)
+                    log.info("Powiadomienie %s: %s", "wysłane" if ok else "NIE wysłane", msg.splitlines()[0])
+        if active and int(time.time() - start) % 1800 < poll:
+            log.info("Działa: %s", ", ".join(f"{m} {len(v)} zagrań" for m, v in state.items()) or "czekam na świece")
         if once or time.time() - start > minutes * 60:
             break
         if not active:
