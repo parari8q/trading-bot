@@ -170,6 +170,24 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   ok(orb === 4, `Na żywo: brak linii zakresu ORB 15 (${orb})`);
   check("Na żywo: filtr strategii");
 }
+{
+  // ceny jak w XTB: bot podaje różnicę kontrakt − indeks, apka dodaje ją sama (Na żywo i asystent)
+  const raw = await page.evaluate(() => window.appChart.getDataList().at(-1).close);
+  await page.route(/data\/cfd\.json/, async (route) => {
+    const r = await route.fetch(); const j = await r.json();
+    for (const m of j.markets) if (m.id === "US100") m.assist.basis = { value: 100, at: new Date().toISOString(), from: "NQ=F" };
+    await route.fulfill({ response: r, json: j });
+  });
+  await page.reload(); await page.waitForSelector("#cfdF"); await page.waitForTimeout(800);
+  const shifted = await page.evaluate(() => window.appChart.getDataList().at(-1).close);
+  ok(Math.abs(shifted - raw - 100) < 0.01, `Na żywo: ceny nie przesunięte o różnicę kontraktu (${raw} → ${shifted})`);
+  ok(/ceny jak w XTB/.test(await page.textContent("#view")), "Na żywo: brak opisu „ceny jak w XTB”");
+  await go("#/asystent/US100", "Asystent: ceny jak w XTB", "#asXtbInfo");
+  ok(/automatycznie: \+100/.test(await page.textContent("#asXtbInfo")), "Asystent: brak automatycznej różnicy kontraktu");
+  await page.unroute(/data\/cfd\.json/);
+  await page.reload(); await page.waitForTimeout(500);
+  check("Ceny jak w XTB");
+}
 await go("#/variants/cfd", "Strategie CFD", "#view table tr.click");
 for (const h of await page.$$eval('a[href^="#/cfdstrat/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href")))].slice(0, 15)))
   await go(h, `Strategia CFD ${h}`, ".how");
