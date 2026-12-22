@@ -2,4 +2,4 @@
 # Rynek → strategie, o których wysyłać sygnały. Domyślnie te z dodatnim wynikiem na historii.
 # Na niby: nic nie składa zleceń, zlecenie wpisuje się ręcznie w XTB.
 markets:
-  US100: [noise, orb30]
+  US100: [noise, orb15, orb30]
