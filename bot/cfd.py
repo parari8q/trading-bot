@@ -362,6 +362,20 @@ def _run(day: pd.DataFrame, d: int, i: int, stop_dist: float, target_r: float | 
     return None, None, ""
 
 
+def _excursion(tr: Trade, day: pd.DataFrame) -> dict:
+    """Do dziennika zagrań: jak daleko cena poszła na plus (mfe) i na minus (mae) w R między wejściem a wyjściem
+    oraz czas trwania w minutach. Na świecach 5-min – szacunkowo (świeca wejścia liczona w całości)."""
+    sd = tr.notes.get("stop_dist") or abs(tr.entry - tr.stop) or None
+    if not sd or tr.exit_i is None:
+        return {"mfe": None, "mae": None, "dur": None}
+    hh = day["High"].to_numpy()[tr.entry_i:tr.exit_i + 1]
+    ll = day["Low"].to_numpy()[tr.entry_i:tr.exit_i + 1]
+    up, dn = float(hh.max() - tr.entry), float(tr.entry - ll.min())
+    mfe, mae = (up, dn) if tr.dir > 0 else (dn, up)
+    dur = int((day.index[tr.exit_i] - day.index[tr.entry_i]).total_seconds() // 60) + BAR_MIN
+    return {"mfe": round(max(mfe, 0) / sd, 2), "mae": round(max(mae, 0) / sd, 2), "dur": dur}
+
+
 def _finish(tr: Trade, day: pd.DataFrame, equity: float, stop_dist: float) -> Trade:
     price = tr.entry
     per_pt = equity * RISK / stop_dist
@@ -555,7 +569,8 @@ def run_history(df: pd.DataFrame) -> tuple[list[dict], dict | None]:
                          "entry": round(tr.entry, 2), "exit": round(tr.exit, 2), "reason": tr.reason,
                          "stop": round(tr.stop, 2), "target": round(tr.target, 2) if tr.target else None,
                          "r": tr.r, "pnl": tr.pnl, "equity": equity[tr.strategy], "complete": complete,
-                         "base_r": round(float(np.mean(base[tr.strategy])), 3) if tr.strategy in base else None})
+                         "base_r": round(float(np.mean(base[tr.strategy])), 3) if tr.strategy in base else None,
+                         **_excursion(tr, day)})
         if is_last:
             today = {"date": f"{d:%Y-%m-%d}", "complete": complete, "day": day, "trades": trades,
                      "prev_close": prev_close}
@@ -748,7 +763,10 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "assist": {**session_params(df)[1], "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
                       "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id), "orb15d2": ORB15D2.get(M.id),
                       "noise_days": NOISE_DAYS, "basis": basis},
-           "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows)}
+           "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows),
+           "_journal": {"live_start": live_start, "rows": [
+               {k: x.get(k) for k in ("date", "strategy", "dir", "entry_time", "r", "reason", "mfe", "mae", "dur")}
+               for x in rows if x.get("complete")]}}
     if today:
         day = today["day"]
         out["today"] = {

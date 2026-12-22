@@ -108,6 +108,12 @@ for (const [i, s] of syms.entries()) {
 }
 
 await go("#/variants", "Strategie", "details.how");
+await go("#/zagrania/US100", "Analiza zagrań", "#jrSel");
+ok((await page.$$("#view table tr[data-s]")).length >= 5, "Analiza zagrań: brak tabeli strategii");
+await page.selectOption("#jrSel", "noise"); await page.waitForTimeout(300);
+ok(/Według powodu wyjścia/.test(await page.textContent("#jrOne")), "Analiza zagrań: brak szczegółów strategii");
+ok((await page.$$("#view .grid .card")).length >= 3, "Analiza zagrań: brak porównania wersji");
+check("Analiza zagrań");
 const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
@@ -264,7 +270,7 @@ for (const id of pzIds) {
     ok(navOk, "Telefon: dolny pasek zakładek nie mieści się albo przyciski są mniejsze niż 44 px");
     const bugOver = await mp.evaluate(() => { const b = document.querySelector(".poebug"), n = document.querySelector("nav"); if (!b) return false; return b.getBoundingClientRect().bottom > n.getBoundingClientRect().top; });
     ok(!bugOver, "Telefon: przycisk zgłoszeń zasłania pasek zakładek");
-    for (const h of ["#/cfd", "#/asystent/US100", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/analiza", "#/zadania", "#/history"]) {
+    for (const h of ["#/cfd", "#/asystent/US100", "#/zagrania", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/analiza", "#/zadania", "#/history"]) {
       await mp.goto(URL0 + h); await mp.waitForTimeout(500);
       const w = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);

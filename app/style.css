@@ -155,7 +155,7 @@ a.step:hover { border-color: var(--muted); }
   .fresh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fresh.open { white-space: normal; }
   body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
     background: var(--panel); border-top: 1px solid var(--line); padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); overflow: visible; }
   nav a { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; padding: 4px 0; border-radius: 8px; min-height: 48px; justify-content: center; }
   nav a i { margin: 0; font-size: 19px; line-height: 1.1; }
@@ -221,3 +221,5 @@ button.danger { border-color: var(--down); color: var(--down); }
 .chips.cfdf .chip:has(input:checked) { border-color: var(--accent); color: inherit; }
 .chips.cfdf .chip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .cfdcard.dim { opacity: .45; }
+.chips a.chip { color: inherit; text-decoration: none; }
+.chips a.chip.on { border-color: var(--accent); color: var(--accent); }

@@ -500,6 +500,9 @@ def export(out_dir: Path, live: bool = False) -> dict:
             m["archive"] = [a["date"] for a in arch]
             if arch:
                 _write(out_dir / "sessions" / f"{m['id']}.json", arch)
+            jr = m.pop("_journal", None)
+            if jr:
+                _write(out_dir / "journal" / f"{m['id']}.json", jr)
             rep = m.pop("_replay", None)
             if rep and rep["sessions"]:
                 _write(out_dir / "replay" / f"{m['id']}.json", rep)
