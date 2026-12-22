@@ -123,7 +123,7 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   // Asystent zleceń: tryb próbny na zapisanej sesji (wszystkie strategie) i połączenie z (podstawionym) Finnhub
   for (const m of ["US30", "W20"]) await go(`#/asystent/${m}`, `Asystent ${m}`, "#asDemo");
   await go("#/asystent/US100", "Asystent US100", "#asDemo");
-  for (const c of await page.$$("#asStrat input:not(:checked)")) await c.click();
+  for (const v of ["orb5", "orb30", "gap", "noise", "mom"]) await page.check(`#asStrat input[value="${v}"]`);
   await page.selectOption("#asSpeed", "80");
   await page.click("#asDemo");
   await page.waitForSelector("#kchart canvas");
@@ -154,7 +154,7 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   await go("#/cfd/US100", "Na żywo: filtr strategii", "#cfdF");
   await page.waitForTimeout(800);
   const nAll = await page.evaluate(() => window.appChart.getOverlays().length);
-  for (const v of ["orb5", "orb30", "gap", "mom"]) { await page.click(`#cfdF input[value="${v}"]`); await page.waitForTimeout(150); }
+  for (const v of ["orb5", "orb30", "gap", "mom"]) { await page.uncheck(`#cfdF input[value="${v}"]`); await page.waitForTimeout(150); }
   await page.waitForTimeout(600);
   const nOne = await page.evaluate(() => window.appChart.getOverlays().length);
   ok(nOne <= nAll && (await page.$$(".cfdcard.dim")).length === 4, "Na żywo: filtr strategii nie działa");

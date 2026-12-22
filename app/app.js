@@ -902,8 +902,8 @@ function cfdToday(s, today) {
   return trs.map(t => {
     const d = t.dir > 0 ? '⬆ long' : '⬇ short';
     const head = `${d} od ${hm(t.entry_t)} po ${num(t.entry)}, stop ${num(t.stop)}${t.target ? `, cel ${num(t.target)}` : ''}`;
-    if (t.open) return `${head} · <b>w grze</b>: teraz ${num(t.notes.now)} (${rr(t.notes.unreal_r)}, ${zl(t.notes.unreal_pnl)})`;
-    return `${head} → ${esc(t.reason)} o ${hm(t.exit_t)} po ${num(t.exit)}: <b>${rr(t.r)}</b> (${zl(t.pnl)})`;
+    if (t.open) return `${head} · <b>w grze</b>: teraz ${num(t.notes.now)} (${rr(t.notes.unreal_r)}${t.notes.unreal_pnl != null ? `, ${zl(t.notes.unreal_pnl)}` : ''})`;
+    return `${head} → ${esc(t.reason)} o ${hm(t.exit_t)} po ${num(t.exit)}: <b>${rr(t.r)}</b>${t.pnl != null ? ` (${zl(t.pnl)})` : ''}`;
   }).join('<br>');
 }
 function cfdStats(st, label) {
@@ -949,7 +949,7 @@ async function viewCfd(mid, day) {
   const lastBar = t ? new Date(t.last_bar) : null;
   const cards = m.strategies.map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
       <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
-      <div style="margin:6px 0">${cfdToday(s, t)}</div>
+      <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t)}</div>
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
       <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a></div>
     </div>`).join('');
@@ -959,9 +959,9 @@ async function viewCfd(mid, day) {
     ${days.length > 1 ? `<div class="row" style="margin:-4px 0 8px"><span class="small muted">Sesja:</span>
       <select id="cfdDay" class="trsel">${days.map(d => `<option value="${d}" ${d === t?.date ? 'selected' : ''}>${dmyy(d)}${d === m.today?.date ? (m.today.complete ? ' (ostatnia)' : ' (dziś)') : ''}</option>`).join('')}</select>
       <span class="small muted">archiwum od 16.12.2026</span></div>` : ''}
-    <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · ${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}
-      <span class="muted">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min' : ''}`}</span></p>
-    ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
+    <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · <span id="cfdState">${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}</span>
+      <span class="muted" id="cfdLiveInfo">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min (darmowych notowań GPW na żywo nie ma)' : ''}`}</span></p>
+    ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted" id="cfdNoChart">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
     <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${m.strategies.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</label>`).join('')}
       <button class="btn small" id="cfdAll">wszystkie</button></div>
     <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
@@ -980,11 +980,13 @@ async function viewCfd(mid, day) {
     const on = new Set([...$view.querySelectorAll('#cfdF input:checked')].map(i => i.value));
     localStorage.setItem(CFD_SHOW, JSON.stringify([...on]));
     $view.querySelectorAll('.cfdcard').forEach(c => c.classList.toggle('dim', !on.has(c.dataset.s)));
-    if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
+    if (LV) cfdDrawTrades(m, LV.trades);
+    else if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
   };
   $view.querySelectorAll('#cfdF input').forEach(i => i.onchange = apply);
   document.getElementById('cfdAll').onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = true; }); apply(); };
   if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
+  if (!isArch) cfdLive(m, t);
 }
 
 // VWAP sesji: obrót z ETF-u QQQ (indeks nie ma wolumenu); bez obrotu – średnia cena typowa
@@ -1001,6 +1003,23 @@ if (window.klinecharts && !window.__vwapReg) {
   });
 }
 
+function cfdDrawTrades(c, trades) {
+  if (!chart) return;
+  chart.removeOverlay({ groupId: 'tr' });
+  const short = Object.fromEntries(c.strategies.map(s => [s.id, s.short]));
+  const shown = cfdShown();
+  for (const tr of trades.filter(x => shown.has(x.strategy))) {
+    const col = CFD_COLOR[tr.strategy];
+    const st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
+    chart.createOverlay({ name: 'simpleAnnotation', groupId: 'tr', lock: true, extendData: `${short[tr.strategy]} ${tr.dir > 0 ? '⬆' : '⬇'}`, styles: st,
+      points: [{ timestamp: tr.entry_t, value: tr.entry }] });
+    if (tr.exit_t && !tr.open) {
+      chart.createOverlay({ name: 'segment', groupId: 'tr', lock: true, styles: { line: { color: col, size: 2 } }, points: [{ timestamp: tr.entry_t, value: tr.entry }, { timestamp: tr.exit_t, value: tr.exit }] });
+      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'tr', lock: true, extendData: `${tr.r >= 0 ? '+' : ''}${num(tr.r, 1)} R`, styles: st, points: [{ timestamp: tr.exit_t, value: tr.exit }] });
+    }
+  }
+}
+
 async function mountCfdChart(c) {
   const t = c.today;
   disposeChart();
@@ -1013,7 +1032,8 @@ async function mountCfdChart(c) {
   const kb = t.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] || 0 }));
   chart.setSymbol({ ticker: c.xtb, pricePrecision: 1 });
   chart.setPeriod({ type: 'minute', span: 5 });
-  await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); } }));
+  await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); },
+    subscribeBar: ({ callback }) => { if (LV) LV.feed = callback; } }));
   chart.createIndicator({ name: 'VWAP', paneId: 'candle_pane' }, true);
   // zakresy otwarcia
   const rng = (n, label) => {
@@ -1024,24 +1044,14 @@ async function mountCfdChart(c) {
   };
   rng(1); rng(6);
   if (t.prev_close) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: t.prev_close }] });
-  const short = Object.fromEntries(c.strategies.map(s => [s.id, s.short]));
-  const shown = cfdShown();
-  for (const tr of t.trades.filter(x => shown.has(x.strategy))) {
-    const col = CFD_COLOR[tr.strategy];
-    const st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
-    chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `${short[tr.strategy]} ${tr.dir > 0 ? '⬆' : '⬇'}`, styles: st,
-      points: [{ timestamp: tr.entry_t, value: tr.entry }] });
-    if (tr.exit_t) {
-      chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: col, size: 2 } }, points: [{ timestamp: tr.entry_t, value: tr.entry }, { timestamp: tr.exit_t, value: tr.exit }] });
-      chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `${tr.r >= 0 ? '+' : ''}${num(tr.r, 1)} R`, styles: st, points: [{ timestamp: tr.exit_t, value: tr.exit }] });
-    }
-  }
+  cfdDrawTrades(c, t.trades);
   // cała sesja na ekranie: od otwarcia do zamknięcia, z pustym miejscem na resztę dnia
   const w = document.getElementById('kchart').clientWidth - 70;
   const total = Math.max(c.session_bars || kb.length, kb.length) + 2;
   const space = Math.max(2, Math.min(18, w / total));
   chart.setBarSpace(space);
   chart.setOffsetRightDistance(Math.max(10, (total - kb.length) * space));
+  if (LV) Object.assign(LV, { total, space });
   chart.scrollToRealTime();
   window.addEventListener('resize', onResize);
 }
@@ -1402,7 +1412,9 @@ const asCfg = () => { try { return JSON.parse(localStorage.getItem(AS_KEY) || '{
 const asSet = x => localStorage.setItem(AS_KEY, JSON.stringify({ ...asCfg(), ...x }));
 const asLog = () => { try { return JSON.parse(localStorage.getItem(AS_LOG) || '[]'); } catch { return []; } };
 const asLogSave = l => localStorage.setItem(AS_LOG, JSON.stringify(l.slice(-500)));
-const LIVE_SRC = { US100: 'QQQ', US30: 'DIA' };          // ETF-y z notowaniami na żywo (Finnhub, za darmo)
+const LIVE_SRC = { US100: 'QQQ', US30: 'DIA' };
+// CFD notowane prawie całą dobę (OANDA przez Finnhub – forex/CFD) – cena bliska XTB także poza sesją USA, jeśli darmowy klucz je obejmuje
+const CFD_SRC = { US100: 'OANDA:NAS100_USD', US30: 'OANDA:US30_USD' };          // ETF-y z notowaniami na żywo (Finnhub, za darmo)
 const PT_VALUE = { US100: 72, US30: 18, W20: 20 };       // zł za 1 pkt przy 1 locie (orientacyjnie: 20 $ / 5 $ / 20 zł)
 let AS = null, actx = null;
 
@@ -1770,11 +1782,12 @@ async function asLive(m, key) {
   const msg = () => {
     const n = Date.now(), s = A.sess;
     if (!s) return 'Szukam najbliższej sesji…';
-    if (n < s.openT) return `⏳ <b>Asystent w gotowości.</b> Najbliższa sesja ${esc(m.name)}: <b>${asWhen(s.openT)}</b>. Zostaw tę stronę otwartą z włączonym dźwiękiem – o otwarciu sam zacznie liczyć sygnały.${actx && actx.state !== 'running' ? ' <span class="down">Dotknij strony raz, żeby przeglądarka pozwoliła na dźwięk.</span>' : ''}`;
+    if (n < s.openT) return `${A.cfd ? `CFD teraz (OANDA, prawie jak w XTB): <b>${num(A.cfd, 1)}</b> · ` : ''}⏳ <b>Asystent w gotowości.</b> Najbliższa sesja ${esc(m.name)}: <b>${asWhen(s.openT)}</b>. Zostaw tę stronę otwartą z włączonym dźwiękiem – o otwarciu sam zacznie liczyć sygnały.${actx && actx.state !== 'running' ? ' <span class="down">Dotknij strony raz, żeby przeglądarka pozwoliła na dźwięk.</span>' : ''}`;
     if (!A.ready) return 'Sesja się zaczyna – pobieram parametry…';
     const last = A.bars.at(-1);
     const gap = last ? Math.round((n - last[0]) / 60e3) : null;
     return `🟢 Na żywo: ${esc(sym)} → ${esc(m.xtb)}, ostatnia cena${asOff(m.id) ? ' (jak w XTB)' : ''} <b>${last ? num(D(m.id, last[4]), 1) : '–'}</b>${A.lastTick ? ` (${Math.round((n - A.lastTick) / 1000)} s temu)` : ' · czekam na pierwsze notowania'}`
+      + (A.cfd ? ` · CFD (OANDA, jak w XTB): <b>${num(A.cfd, 1)}</b>` : '')
       + (gap != null && gap > 2 * A.a.bar_min ? ` · <span class="down">brak danych od ${gap} min</span>` : '')
       + (A.hole ? ` · <span class="muted">luka w danych przed włączeniem – sygnały do ${hm(A.hole)} mogą się różnić od bota</span>` : '');
   };
@@ -1792,11 +1805,15 @@ async function asLive(m, key) {
   let ws;
   const connect = () => {
     ws = A.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: sym }));
+    ws.onopen = () => { ws.send(JSON.stringify({ type: 'subscribe', symbol: sym })); if (CFD_SRC[m.id]) ws.send(JSON.stringify({ type: 'subscribe', symbol: CFD_SRC[m.id] })); };
     ws.onmessage = ev => {
       let d; try { d = JSON.parse(ev.data); } catch { return; }
       if (d.type === 'error') { asStatus(`<span class="down">Finnhub: ${esc(d.msg)}</span>`); return; }
-      if (d.type === 'trade' && d.data && A.sess) onTrades(d.data);
+      if (d.type !== 'trade' || !d.data) return;
+      const cf = d.data.filter(x => x.s === CFD_SRC[m.id]);
+      if (cf.length) A.cfd = cf.at(-1).p;
+      const st = d.data.filter(x => x.s === sym);
+      if (st.length && A.sess) onTrades(st);
     };
     ws.onclose = () => { if (!A.stopped && AS === A) setTimeout(() => { if (!A.stopped && AS === A) connect(); }, 5000); };
   };
@@ -1883,11 +1900,123 @@ function asRenderLog() {
   });
 }
 
+// --- Na żywo co do sekundy: notowania z Finnhub (ten sam klucz co w Asystencie), sygnały liczone w przeglądarce ---------
+let LV = null;
+function stopLive() {
+  if (!LV) return;
+  LV.stopped = true;
+  try { LV.ws && LV.ws.close(); } catch { /* zamknięte */ }
+  clearInterval(LV.timer);
+  LV = null;
+}
+
+// Poza sesją: tylko bieżąca cena CFD (jeśli Finnhub ją daje), bez sygnałów – strategie grają w godzinach sesji.
+function cfdTicker(m, key, info) {
+  const sym = CFD_SRC[m.id];
+  if (!sym || LV) return;
+  const L = LV = { m, ticker: true, bars: [], trades: [] };
+  const base = info.innerHTML;
+  const connect = () => {
+    const ws = L.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: sym }));
+    ws.onmessage = ev => {
+      let d; try { d = JSON.parse(ev.data); } catch { return; }
+      if (d.type !== 'trade' || !d.data || LV !== L) return;
+      const x = d.data.filter(y => y.s === sym).at(-1);
+      if (x) info.innerHTML = `${base} · <span class="up">● CFD na żywo</span> (OANDA, prawie jak w XTB): <b>${num(x.p, 1)}</b> · ${new Date(x.t).toLocaleTimeString('pl-PL', { timeZone: 'Europe/Warsaw' })}`;
+    };
+    ws.onclose = () => { if (!L.stopped && LV === L) setTimeout(() => { if (!L.stopped && LV === L) connect(); }, 5000); };
+  };
+  connect();
+  // o otwarciu sesji przechodzimy na pełny tryb na żywo (wykres i sygnały)
+  const next = m.assist && asNextSession(Date.now(), m.assist);
+  L.timer = setInterval(() => { if (LV === L && next && Date.now() >= next.openT + 30e3) { stopLive(); route(); } }, 30e3);
+}
+
+async function cfdLive(m, t0) {
+  const info = document.getElementById('cfdLiveInfo');
+  const sym = LIVE_SRC[m.id], a = m.assist, key = asCfg().key;
+  if (!sym || !a || !info) return;
+  if (!key) { info.innerHTML = `· odświeżane co ~15 min · <a href="#/asystent/${m.id}">co do sekundy: dodaj darmowy klucz Finnhub</a>`; return; }
+  const now = Date.now(), s = asNextSession(now, a);
+  if (!s || now < s.openT || (t0 && t0.date === s.date && t0.complete)) { cfdTicker(m, key, info); return; }   // poza sesją: sama cena CFD
+  let q = null;
+  try { q = await fetch(`https://finnhub.io/api/v1/quote?symbol=${sym}&token=${encodeURIComponent(key)}`).then(r => r.ok ? r.json() : null); } catch { /* bez sieci */ }
+  if (!q || !q.pc) { info.textContent = '· Finnhub nie odpowiada – dane co ~15 min'; return; }
+  if (!location.hash.startsWith('#/cfd') || LV) return;               // użytkownik zdążył przejść gdzie indziej
+  const today = t0 && t0.date === s.date ? t0 : null;
+  const prev = today ? today.prev_close : a.prev_close;
+  let bars = today ? today.bars.map(b => b.slice(0, 5)) : [];
+  const saved = asSaved(m.id, s.date), have = new Set(bars.map(b => b[0]));
+  bars = [...bars, ...saved.filter(b => !have.has(b[0]) && b[0] >= s.openT)].sort((x, y) => x[0] - y[0]);
+  const L = LV = { m, bars, openT: s.openT, closeT: s.closeT, date: s.date, prev, k: prev / q.pc, feed: null, trades: [] };
+  const mount = async () => {
+    const ph = document.getElementById('cfdNoChart');
+    if (ph) ph.outerHTML = '<div id="kchart" class="chartbox pzchart"></div>';
+    await mountCfdChart({ ...m, today: { date: L.date, prev_close: prev, bars: L.bars, trades: [] } });
+    L.mounted = true;
+  };
+  if (bars.length) await mount();
+  const sname = Object.fromEntries(m.strategies.map(x => [x.id, x]));
+  const update = () => {
+    if (LV !== L || !L.bars.length) return;
+    const n = Date.now(), nb = L.bars.length;
+    const complete = n >= L.closeT;
+    const nClosed = L.bars.filter(b => b[0] + a.bar_min * 60e3 <= n).length;
+    const raw = Assist.simulate(L.bars, prev, a.sigma, a, { nClosed: complete ? nb : nClosed, complete, openT: L.openT });
+    const cur = L.bars[nb - 1][4];
+    L.trades = raw.map(x => {
+      const final = x.exitI != null && (x.reason !== 'czas' || complete || x.exitI < nClosed);
+      return { strategy: x.strategy, dir: x.dir, entry_t: x.entryT, entry: x.entry, stop: x.stop, target: x.target,
+        exit_t: final ? x.exitT : null, exit: final ? x.exit : null, reason: x.reason, r: final ? x.r : null, pnl: null, open: !final,
+        notes: { now: cur, unreal_r: Math.round(((x.dir * (cur - x.entry)) / x.sd) * 100) / 100, unreal_pnl: null } };
+    });
+    const tt = { complete, trades: L.trades };
+    document.querySelectorAll('.cfdtoday[data-s]').forEach(el => { const st = sname[el.dataset.s]; if (st) el.innerHTML = cfdToday(st, tt); });
+    if (chart) cfdDrawTrades(m, L.trades);
+    const stEl = document.getElementById('cfdState');
+    if (stEl) stEl.textContent = `${complete ? '⚪ sesja zamknięta' : '🟢 sesja trwa'} · dzisiaj ${dmyy(L.date)}, dane do ${hm(n)}`;
+    info.innerHTML = complete ? '· sesja zakończona' : `· <span class="up">● na żywo co do sekundy</span> (${esc(sym)} → ${esc(m.xtb)}), ostatnia cena <b>${num(cur, 1)}</b>${L.lastTick ? `, ${Math.round((n - L.lastTick) / 1000)} s temu` : ''}${L.cfd ? ` · CFD (OANDA, jak w XTB): <b>${num(L.cfd, 1)}</b>` : ''}`;
+  };
+  const connect = () => {
+    const ws = L.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
+    ws.onopen = () => { ws.send(JSON.stringify({ type: 'subscribe', symbol: sym })); if (CFD_SRC[m.id]) ws.send(JSON.stringify({ type: 'subscribe', symbol: CFD_SRC[m.id] })); };
+    ws.onmessage = async ev => {
+      let d; try { d = JSON.parse(ev.data); } catch { return; }
+      if (d.type !== 'trade' || !d.data || LV !== L) return;
+      const cf = d.data.filter(x => x.s === CFD_SRC[m.id]);
+      if (cf.length) L.cfd = cf.at(-1).p;
+      let added = false, changed = false;
+      for (const x of d.data.filter(y => y.s === sym)) {
+        if (x.t < L.openT || x.t >= L.closeT) continue;
+        const last = L.bars.at(-1);
+        if (last && x.t < last[0]) continue;
+        const n0 = L.bars.length;
+        Assist.addTick(L.bars, x.t, Math.round(x.p * L.k * 100) / 100, L.openT, a.bar_min);
+        added = added || L.bars.length > n0; changed = true; L.lastTick = Date.now();
+      }
+      if (!changed) return;
+      if (!L.savedAt || Date.now() - L.savedAt > 10e3) { L.savedAt = Date.now(); asSaveBars(m.id, L.date, L.bars); }
+      if (!L.mounted) await mount();
+      else {
+        const b = L.bars.at(-1);
+        L.feed && L.feed({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: 0 });
+        if (added && chart && L.space) chart.setOffsetRightDistance(Math.max(10, (L.total - L.bars.length) * L.space));
+      }
+      if (!L.lastUi || Date.now() - L.lastUi > 500) { L.lastUi = Date.now(); update(); }
+    };
+    ws.onclose = () => { if (!L.stopped && LV === L) setTimeout(() => { if (!L.stopped && LV === L) connect(); }, 5000); };
+  };
+  connect();
+  L.timer = setInterval(update, 2000);
+  update();
+}
+
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
     n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', trening: 'nauka', cfd: 'cfd', asystent: 'cfd' }[page])));
-  stopAssist();
+  stopAssist(); stopLive();
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
@@ -1918,7 +2047,7 @@ setInterval(async () => {
   if (document.hidden) return;
   for (const k of Object.keys(cache)) delete cache[k];
   renderFresh();
-  if (location.hash.startsWith('#/chart/') || location.hash.startsWith('#/asystent')) return;
+  if (location.hash.startsWith('#/chart/') || location.hash.startsWith('#/asystent') || LV) return;
   // po odświeżeniu danych widok zostaje: przewinięcie strony, otwarte sekcje i – jeśli ktoś cofnął wykres – jego położenie
   const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open) };
   if (chart) {
