@@ -24,7 +24,8 @@ MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-3.6-flash", "gemini
 SEARCH_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", *MODELS]   # darmowe wyszukiwanie Google mają tylko modele 2.5
 LITE = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", *MODELS]   # duży limit dzienny – do oceny streszczeń
 BATCH = 40
-MAX_PRAC = 1600
+MAX_PRAC = 4000
+MAX_CZAS = 65 * 60     # ocena przerywa się wcześniej, żeby zdążyć z zapisem i syntezą
 _dead, _last = set(), [0.0]
 
 QUERIES = {
@@ -208,7 +209,11 @@ def ocen():
     papers.sort(key=lambda w: (-min(w["hits"], 4), w["rank"] // 10, -w["cited"]))
     papers = papers[:MAX_PRAC]
     todo = [w for w in papers if w["id"] not in done]
+    t0 = time.time()
     for i in range(0, len(todo), BATCH):
+        if time.time() - t0 > MAX_CZAS:
+            print("Koniec czasu, reszta w następnym uruchomieniu")
+            break
         part = todo[i:i + BATCH]
         docs = "\n\n".join(f"[{w['id']}] {w['title']} ({w['year']}, {w['venue']})\n{w['abstract'][:1500]}" for w in part)
         try:
