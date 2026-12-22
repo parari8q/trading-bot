@@ -37,6 +37,9 @@ MAX_LEVERAGE = 20.0
 OPEN_COST_MULT = 2.0      # pierwsze 15 minut: szerszy spread
 OPEN_COST_MIN = 15
 NOISE_DAYS = 14
+# ORB 15 dynamiczne: (wejście tyle pkt za zakresem, cel w pkt, stop w pkt) – w punktach US100,
+# na US30 przeliczone proporcjonalnie do poziomu indeksu (~1,8×). Na WIG20 nie gramy (spread zjadłby cel).
+ORB15D = {"US100": (5.0, 15.0, 15.0), "US30": (9.0, 27.0, 27.0)}
 
 
 @dataclass
@@ -124,6 +127,15 @@ STRATEGIES = {
                 "= kupno, pod zakresem = sprzedaż (do {lim}). Stop po drugiej stronie zakresu, cel 2× ryzyko, "
                 "najpóźniej koniec sesji ({c}).",
         "source": "Odmiana ORB T. Crabela (1990); 15-min zakres testowali m.in. Zarattini i Aziz (2023)",
+        "url": "https://papers.ssrn.com/abstract=4416622",
+    },
+    "orb15d": {
+        "name": "ORB 15 dynamiczne", "short": "ORB 15 dyn.",
+        "rule": "Zakres pierwszych 15 minut ({o}–{o15}). Zlecenie oczekujące 5 pkt nad górną granicą (kupno) "
+                "i 5 pkt pod dolną (sprzedaż) – wejście od razu, gdy cena tam dotrze, bez czekania na zamknięcie świecy "
+                "(do {lim}). Cel 15 pkt, stop 15 pkt, najpóźniej koniec sesji ({c}). Na US30 te same odległości "
+                "przeliczone do poziomu indeksu (9 / 27 / 27 pkt); na WIG20 nie gra.",
+        "source": "Pomysł właściciela (22.12.2026) – szybsza odmiana ORB 15",
         "url": "https://papers.ssrn.com/abstract=4416622",
     },
     "orb30": {
@@ -273,14 +285,21 @@ def _bar_at(day: pd.DataFrame, off: int) -> int | None:
 
 
 def _run(day: pd.DataFrame, d: int, i: int, stop_dist: float, target_r: float | None, last_i: int,
-         complete: bool) -> tuple[int | None, float | None, str]:
-    """Pozycja od otwarcia świecy i (kierunek d). Zwraca (świeca wyjścia, cena wyjścia, powód)."""
+         complete: bool, entry_px: float | None = None) -> tuple[int | None, float | None, str]:
+    """Pozycja od otwarcia świecy i (kierunek d) albo – przy `entry_px` – od tej ceny w trakcie świecy i
+    (zlecenie oczekujące; w świecy wejścia stop liczy się przed celem). Zwraca (świeca wyjścia, cena, powód)."""
     o = day["Open"].to_numpy(); h = day["High"].to_numpy(); lo = day["Low"].to_numpy(); c = day["Close"].to_numpy()
-    entry = o[i]
+    entry = o[i] if entry_px is None else entry_px
     stop = entry - d * stop_dist
     target = entry + d * stop_dist * target_r if target_r else None
     end = min(last_i, len(day) - 1)
     for j in range(i, end + 1):
+        if j == i and entry_px is not None:      # świeca wejścia: nie wiemy, co było przed wejściem – liczy się zamknięcie
+            if d * (c[j] - stop) <= 0:
+                return j, stop, "stop"
+            if target is not None and d * (c[j] - target) >= 0:
+                return j, target, "cel"
+            continue
         if (d > 0 and lo[j] <= stop) or (d < 0 and h[j] >= stop):
             px = stop if (d > 0 and o[j] >= stop) or (d < 0 and o[j] <= stop) else o[j]  # luka przez stop
             return j, px, "stop"
@@ -334,13 +353,14 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
     eod = _bar_at(day, -BAR_MIN)
     eod = eod if eod is not None else (last if complete else len(day) + 99)
 
-    def add(key, d, i, stop_dist, target_r, last_i):
+    def add(key, d, i, stop_dist, target_r, last_i, entry_px=None):
         if i is None or i > last or stop_dist <= 0:
             return
         d = force_dir or d
-        j, px, why = _run(day, d, i, stop_dist, target_r, last_i, complete)
-        tr = Trade(key, d, i, float(o[i]), float(o[i] - d * stop_dist),
-                   float(o[i] + d * stop_dist * target_r) if target_r else None, j, px, why)
+        e = float(o[i]) if entry_px is None else float(entry_px)
+        j, px, why = _run(day, d, i, stop_dist, target_r, last_i, complete, entry_px)
+        tr = Trade(key, d, i, e, float(e - d * stop_dist),
+                   float(e + d * stop_dist * target_r) if target_r else None, j, px, why)
         out.append(_finish(tr, day, equity.get(key, CAPITAL), stop_dist))
 
     # 1) ORB 5: kierunek pierwszej świecy
@@ -360,6 +380,21 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
                 if j + 1 <= last:
                     stop_dist = abs(o[j + 1] - (low if d > 0 else hi))
                     add(key, d, j + 1, max(stop_dist, 0.0005 * o[j + 1]), 2, eod)
+                break
+    # 2b) ORB 15 dynamiczne: zlecenie oczekujące kilka pkt za zakresem 15 min, krótki cel w pkt
+    if M.id in ORB15D and len(day) > 3:
+        off, tgt, sl = ORB15D[M.id]
+        hi, low = h[:3].max(), lo[:3].min()
+        lim = _bar_at(day, 150) or last
+        for j in range(3, min(lim, last) + 1):
+            up, dn = h[j] >= hi + off, lo[j] <= low - off
+            if up and dn:                                   # oba poziomy w jednej świecy – nie wiadomo, który pierwszy
+                break
+            if up or dn:
+                d = 1 if up else -1
+                trig = hi + off if up else low - off
+                e = max(o[j], trig) if up else min(o[j], trig)   # luka przez poziom = gorsza cena
+                add("orb15d", d, j, sl, tgt / sl, eod, e)
                 break
     # 3) luka: od 9:35 NY w stronę wczorajszego zamknięcia, do 10:30 NY
     if prev_close:
@@ -620,6 +655,8 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
     live_start = led["date"].min() if len(led) else None
     strategies = []
     for k, s in STRATEGIES.items():
+        if k == "orb15d" and M.id not in ORB15D:
+            continue
         mine = [x for x in rows if x["strategy"] == k]
         test = [x for x in mine if live_start is None or x["date"] < live_start]
         live = led[led["strategy"] == k].to_dict("records") if len(led) else []
@@ -642,7 +679,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df),
            # asystent: parametry sesji (wczorajsze zamknięcie, szum) i reguły kosztów – sygnały liczy przeglądarka
            "assist": {**session_params(df)[1], "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
-                      "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN,
+                      "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id),
                       "noise_days": NOISE_DAYS},
            "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows)}
     if today:
