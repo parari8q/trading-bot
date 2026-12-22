@@ -34,10 +34,15 @@
     let eod = barAt(-BM);
     eod = eod != null ? eod : (complete ? last : n + 99);
 
-    function run(d, i, sd, tr, lastI) {
-      const entry = O(i), stop = entry - d * sd, target = tr ? entry + d * sd * tr : null;
+    function run(d, i, sd, tr, lastI, entryPx) {
+      const entry = entryPx == null ? O(i) : entryPx, stop = entry - d * sd, target = tr ? entry + d * sd * tr : null;
       const end = Math.min(lastI, n - 1);
       for (let j = i; j <= end; j++) {
+        if (j === i && entryPx != null) {         // świeca wejścia zlecenia oczekującego: liczy się zamknięcie
+          if (d * (C(j) - stop) <= 0) return { exitI: j, exit: stop, reason: 'stop' };
+          if (target != null && d * (C(j) - target) >= 0) return { exitI: j, exit: target, reason: 'cel' };
+          continue;
+        }
         if ((d > 0 && L(j) <= stop) || (d < 0 && H(j) >= stop)) {
           const px = (d > 0 && O(j) >= stop) || (d < 0 && O(j) <= stop) ? stop : O(j);
           return { exitI: j, exit: px, reason: 'stop' };
@@ -58,11 +63,12 @@
       t.r = Math.round(((t.dir * (t.exit - t.entry) - cin - cost(t.exitI)) / t.sd) * 1000) / 1000;
       return t;
     }
-    function add(key, d, i, sd, tr, lastI) {
+    function add(key, d, i, sd, tr, lastI, entryPx) {
       if (i == null || i > last || !(sd > 0)) return;
-      const x = run(d, i, sd, tr, lastI);
-      out.push(finish({ strategy: key, dir: d, entryI: i, entryT: bars[i][0], entry: O(i), stop: O(i) - d * sd,
-        target: tr ? O(i) + d * sd * tr : null, sd, exitI: x.exitI, exitT: x.exitI != null ? bars[x.exitI][0] : null,
+      const x = run(d, i, sd, tr, lastI, entryPx);
+      const e = entryPx == null ? O(i) : entryPx;
+      out.push(finish({ strategy: key, dir: d, entryI: i, entryT: bars[i][0], entry: e, stop: e - d * sd,
+        target: tr ? e + d * sd * tr : null, sd, exitI: x.exitI, exitT: x.exitI != null ? bars[x.exitI][0] : null,
         exit: x.exit, reason: x.reason, r: null, open: false }));
     }
 
@@ -83,6 +89,22 @@
         if (C(j) > hi || C(j) < lo) {
           const d = C(j) > hi ? 1 : -1;
           if (j + 1 <= last) add(key, d, j + 1, Math.max(Math.abs(O(j + 1) - (d > 0 ? lo : hi)), 0.0005 * O(j + 1)), 2, eod);
+          break;
+        }
+      }
+    }
+    // 2b) ORB 15 dynamiczne: zlecenie oczekujące za zakresem 15 min (wejście także w tworzącej się świecy)
+    if (cfg.orb15d && n > 3) {
+      const [ofs, tgt, sl] = cfg.orb15d;
+      let hi = -Infinity, lo = Infinity;
+      for (let k = 0; k < 3; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+      const lim = barAt(150) || last;
+      for (let j = 3; j <= Math.min(lim, last); j++) {
+        const up = H(j) >= hi + ofs, dn = L(j) <= lo - ofs;
+        if (up && dn) break;
+        if (up || dn) {
+          const d = up ? 1 : -1, trig = up ? hi + ofs : lo - ofs;
+          add('orb15d', d, j, sl, tgt / sl, eod, up ? Math.max(O(j), trig) : Math.min(O(j), trig));
           break;
         }
       }
