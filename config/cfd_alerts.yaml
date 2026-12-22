@@ -1,0 +1,5 @@
+# Powiadomienia CFD na Telegram w trakcie sesji (bot/cfd_live.py, workflow cfd-live.yml).
+# Rynek → strategie, o których wysyłać sygnały. Domyślnie te z dodatnim wynikiem na historii.
+# Na niby: nic nie składa zleceń, zlecenie wpisuje się ręcznie w XTB.
+markets:
+  US100: [noise, orb30]

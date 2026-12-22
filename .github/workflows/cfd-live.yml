@@ -1,0 +1,31 @@
+name: Powiadomienia CFD na żywo
+
+# W trakcie sesji USA co ~20 s liczy sygnały strategii CFD (te same zasady co bot) i wysyła je na Telegram –
+# także gdy aplikacja jest zamknięta. Na niby: nic nie składa zleceń. Uruchamia go łańcuch odświeżania (pages.yml)
+# przed otwarciem i w trakcie sesji; jednocześnie działa tylko jeden przebieg, kolejny czeka i przejmuje po nim.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cfd-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Sygnały CFD na żywo → Telegram
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m bot.cfd_live --minutes 350
