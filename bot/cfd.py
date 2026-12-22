@@ -40,6 +40,8 @@ NOISE_DAYS = 14
 # ORB 15 dynamiczne: (wejście tyle pkt za zakresem, cel w pkt, stop w pkt) – w punktach US100,
 # na US30 przeliczone proporcjonalnie do poziomu indeksu (~1,8×). Na WIG20 nie gramy (spread zjadłby cel).
 ORB15D = {"US100": (5.0, 15.0, 15.0), "US30": (9.0, 27.0, 27.0)}
+ORB15D2 = {"US100": (5.0, 40.0, 10.0), "US30": (9.0, 72.0, 18.0)}      # wersja po szlifowaniu (stop 10, cel 40)
+DYN = {"orb15d": ORB15D, "orb15d2": ORB15D2}
 
 
 @dataclass
@@ -137,6 +139,28 @@ STRATEGIES = {
                 "przeliczone do poziomu indeksu (9 / 27 / 27 pkt); na WIG20 nie gra.",
         "source": "Pomysł właściciela (22.12.2026) – szybsza odmiana ORB 15",
         "url": "https://papers.ssrn.com/abstract=4416622",
+    },
+    "orb15d2": {
+        "name": "ORB 15 dynamiczne – ciasny stop", "short": "ORB 15 dyn. 10/40",
+        "rule": "Jak ORB 15 dynamiczne (wejście 5 pkt za zakresem pierwszych 15 minut, bez czekania na zamknięcie świecy, "
+                "do {lim}), ale stop 10 pkt i cel 40 pkt, najpóźniej koniec sesji ({c}). Na US30 9 / 18 / 72 pkt; na WIG20 nie gra.",
+        "source": "Szlifowanie 22.12.2026: 1952 sesje 2019–2026 na świecach 1-min, każdy rok na plusie (research/cfd_polish.py)",
+        "url": "https://papers.ssrn.com/abstract=4416622",
+    },
+    "orb30s": {
+        "name": "Wybicie z 30 minut – zlecenie na granicy", "short": "ORB 30 zlec.",
+        "rule": "Zakres pierwszych 30 minut ({o}–{o30}). Zlecenia oczekujące dokładnie na górnej (kupno) i dolnej (sprzedaż) "
+                "granicy – wejście od razu przy dotknięciu, bez czekania na zamknięcie świecy (do {lim}). Stop po drugiej "
+                "stronie zakresu, cel 2× ryzyko, najpóźniej koniec sesji ({c}).",
+        "source": "Szlifowanie 22.12.2026: 1904 sesje 2019–2026, odporne na 3× wyższe koszty (research/cfd_polish.py)",
+        "url": "https://www.quantinsti.com/articles/opening-range-breakout-strategy/",
+    },
+    "noise1r": {
+        "name": "Wyjście z szumu – ze stopem", "short": "Szum + stop",
+        "rule": "Jak „Wyjście z szumu”, ale z twardym stopem: gdy cena cofnie się o odległość od wejścia do linii "
+                "szumu/VWAP (1 R), pozycja zamyka się od razu, a nie dopiero przy sprawdzeniu co 30 minut.",
+        "source": "Szlifowanie 22.12.2026: 1134 zagrania 2019–2026, lepiej niż bez stopu w obu okresach (research/cfd_polish.py)",
+        "url": "https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy",
     },
     "orb30": {
         "name": "Wybicie z 30 minut", "short": "ORB 30",
@@ -409,21 +433,28 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
                     stop_dist = abs(o[j + 1] - (low if d > 0 else hi))
                     add(key, d, j + 1, max(stop_dist, 0.0005 * o[j + 1]), 2, eod)
                 break
-    # 2b) ORB 15 dynamiczne: zlecenie oczekujące kilka pkt za zakresem 15 min, krótki cel w pkt
-    if M.id in ORB15D and len(day) > 3:
-        off, tgt, sl = ORB15D[M.id]
-        hi, low = h[:3].max(), lo[:3].min()
+    # 2b) zlecenia oczekujące za zakresem: ORB 15 dynamiczne (stały stop/cel w pkt) i ORB 30 na granicy
+    def pending(key, nb, off, sl, tgt_r):
+        if len(day) <= nb:
+            return
+        hi, low = h[:nb].max(), lo[:nb].min()
         lim = _bar_at(day, 150) or last
-        for j in range(3, min(lim, last) + 1):
+        for j in range(nb, min(lim, last) + 1):
             up, dn = h[j] >= hi + off, lo[j] <= low - off
             if up and dn:                                   # oba poziomy w jednej świecy – nie wiadomo, który pierwszy
-                break
+                return
             if up or dn:
                 d = 1 if up else -1
                 trig = hi + off if up else low - off
                 e = max(o[j], trig) if up else min(o[j], trig)   # luka przez poziom = gorsza cena
-                add("orb15d", d, j, sl, tgt / sl, eod, e)
-                break
+                sd = sl if sl is not None else max(abs(e - (low if d > 0 else hi)), 0.0005 * e)
+                add(key, d, j, sd, tgt_r, eod, e)
+                return
+    for key, tab in DYN.items():
+        if M.id in tab:
+            off, tgt, sl = tab[M.id]
+            pending(key, 3, off, sl, tgt / sl)
+    pending("orb30s", 6, 0.0, None, 2)
     # 3) luka: od 9:35 NY w stronę wczorajszego zamknięcia, do 10:30 NY
     if prev_close:
         gap = o[0] / prev_close - 1
@@ -444,12 +475,13 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
     # 5) wyjście z szumu (bez wersji z narzuconym kierunkiem)
     if force_dir is None and prev_close and len(prev_days) >= NOISE_DAYS // 2:
         out.extend(_noise(day, prev_close, prev_days, equity.get("noise", CAPITAL), complete, eod))
+        out.extend(_noise(day, prev_close, prev_days, equity.get("noise1r", CAPITAL), complete, eod, key="noise1r", hard=True))
     return out
 
 
-def _noise(day, prev_close, prev_days, eq, complete, eod) -> list[Trade]:
+def _noise(day, prev_close, prev_days, eq, complete, eod, key="noise", hard=False) -> list[Trade]:
     sig = _sigma(prev_days)
-    o = day["Open"].to_numpy(); c = day["Close"].to_numpy()
+    o = day["Open"].to_numpy(); c = day["Close"].to_numpy(); hh = day["High"].to_numpy(); ll = day["Low"].to_numpy()
     op = o[0]
     up_base, lo_base = max(op, prev_close), min(op, prev_close)
     offs = [_mins(x) for x in day.index]
@@ -458,6 +490,12 @@ def _noise(day, prev_close, prev_days, eq, complete, eod) -> list[Trade]:
     trades: list[Trade] = []
     pos: Trade | None = None
     for j in range(len(day)):
+        if hard and pos is not None and j >= pos.entry_i and j <= eod and (
+                (pos.dir > 0 and ll[j] <= pos.stop) or (pos.dir < 0 and hh[j] >= pos.stop)):
+            gap = (pos.dir > 0 and o[j] < pos.stop) or (pos.dir < 0 and o[j] > pos.stop)
+            pos.exit_i, pos.exit, pos.reason = j, float(o[j] if gap else pos.stop), "stop"
+            trades.append(_finish(pos, day, eq, pos.notes.pop("_sd")))
+            pos = None
         if offs[j] < 25 or (offs[j] + BAR_MIN) % 30:
             continue                                  # decyzje co 30 min od otwarcia, na zamknięciu świecy
         k = offs[j]
@@ -474,7 +512,7 @@ def _noise(day, prev_close, prev_days, eq, complete, eod) -> list[Trade]:
             d = 1 if c[j] > upper else -1
             line = max(upper, vwap[j]) if d > 0 else min(lower, vwap[j])
             sd = max(abs(o[j + 1] - line), 0.002 * o[j + 1])
-            pos = Trade("noise", d, j + 1, float(o[j + 1]), float(o[j + 1] - d * sd), None)
+            pos = Trade(key, d, j + 1, float(o[j + 1]), float(o[j + 1] - d * sd), None)
             pos.notes["_sd"] = sd
             pos.notes["upper"] = round(upper, 2)
             pos.notes["lower"] = round(lower, 2)
@@ -684,7 +722,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
     live_start = led["date"].min() if len(led) else None
     strategies = []
     for k, s in STRATEGIES.items():
-        if k == "orb15d" and M.id not in ORB15D:
+        if k in DYN and M.id not in DYN[k]:
             continue
         mine = [x for x in rows if x["strategy"] == k]
         test = [x for x in mine if live_start is None or x["date"] < live_start]
@@ -708,7 +746,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df),
            # asystent: parametry sesji (wczorajsze zamknięcie, szum) i reguły kosztów – sygnały liczy przeglądarka
            "assist": {**session_params(df)[1], "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
-                      "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id),
+                      "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id), "orb15d2": ORB15D2.get(M.id),
                       "noise_days": NOISE_DAYS, "basis": basis},
            "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows)}
     if today:

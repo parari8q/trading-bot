@@ -123,7 +123,7 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   // Asystent zleceń: tryb próbny na zapisanej sesji (wszystkie strategie) i połączenie z (podstawionym) Finnhub
   for (const m of ["US30", "W20"]) await go(`#/asystent/${m}`, `Asystent ${m}`, "#asDemo");
   await go("#/asystent/US100", "Asystent US100", "#asDemo");
-  for (const v of ["orb5", "orb15", "orb15d", "orb30", "gap", "noise", "mom"]) await page.check(`#asStrat input[value="${v}"]`);
+  for (const v of await page.$$eval("#asStrat input", xs => xs.map(x => x.value))) await page.check(`#asStrat input[value="${v}"]`);
   await page.selectOption("#asSpeed", "80");
   await page.click("#asDemo");
   await page.waitForSelector("#kchart canvas");
@@ -156,14 +156,15 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   await go("#/cfd/US100", "Na żywo: filtr strategii", "#cfdF");
   await page.waitForTimeout(800);
   const nAll = await page.evaluate(() => window.appChart.getOverlays().length);
-  for (const v of ["orb5", "orb15", "orb15d", "orb30", "gap", "mom"]) { await page.uncheck(`#cfdF input[value="${v}"]`); await page.waitForTimeout(150); }
+  const allF = await page.$$eval("#cfdF input", xs => xs.map(x => x.value));
+  for (const v of allF.filter(x => x !== "noise")) { await page.uncheck(`#cfdF input[value="${v}"]`); await page.waitForTimeout(150); }
   await page.waitForTimeout(600);
   const nOne = await page.evaluate(() => window.appChart.getOverlays().length);
-  ok(nOne <= nAll && (await page.$$(".cfdcard.dim")).length === 6, "Na żywo: filtr strategii nie działa");
+  ok(nOne <= nAll && (await page.$$(".cfdcard.dim")).length === allF.length - 1, "Na żywo: filtr strategii nie działa");
   await page.reload(); await page.waitForSelector("#cfdF");
   ok((await page.$$("#cfdF input:checked")).length === 1, "Na żywo: wybór strategii nie jest zapamiętany");
   await page.click("#cfdAll"); await page.waitForTimeout(600);
-  ok((await page.$$("#cfdF input:checked")).length === 7, "Na żywo: przycisk „wszystkie” nie działa");
+  ok((await page.$$("#cfdF input:checked")).length === allF.length, "Na żywo: przycisk „wszystkie” nie działa");
   const nBack = await page.evaluate(() => window.appChart.getOverlays().length);
   ok(nBack === nAll, `Na żywo: po ponownym zaznaczeniu strategii zagrania nie wracają (${nBack} z ${nAll})`);
   const orb = await page.evaluate(() => window.appChart.getOverlays().filter(o => o.name === 'orbLabel').length);

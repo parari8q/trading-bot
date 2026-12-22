@@ -93,22 +93,26 @@
         }
       }
     }
-    // 2b) ORB 15 dynamiczne: zlecenie oczekujące za zakresem 15 min (wejście także w tworzącej się świecy)
-    if (cfg.orb15d && n > 3) {
-      const [ofs, tgt, sl] = cfg.orb15d;
+    // 2b) zlecenia oczekujące za zakresem (wejście także w tworzącej się świecy)
+    function pending(key, nb, ofs, sl, tgtR) {
+      if (n <= nb) return;
       let hi = -Infinity, lo = Infinity;
-      for (let k = 0; k < 3; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
+      for (let k = 0; k < nb; k++) { hi = Math.max(hi, H(k)); lo = Math.min(lo, L(k)); }
       const lim = barAt(150) || last;
-      for (let j = 3; j <= Math.min(lim, last); j++) {
+      for (let j = nb; j <= Math.min(lim, last); j++) {
         const up = H(j) >= hi + ofs, dn = L(j) <= lo - ofs;
-        if (up && dn) break;
+        if (up && dn) return;
         if (up || dn) {
           const d = up ? 1 : -1, trig = up ? hi + ofs : lo - ofs;
-          add('orb15d', d, j, sl, tgt / sl, eod, up ? Math.max(O(j), trig) : Math.min(O(j), trig));
-          break;
+          const e = up ? Math.max(O(j), trig) : Math.min(O(j), trig);
+          const sd = sl != null ? sl : Math.max(Math.abs(e - (d > 0 ? lo : hi)), 0.0005 * e);
+          add(key, d, j, sd, tgtR, eod, e);
+          return;
         }
       }
     }
+    for (const key of ['orb15d', 'orb15d2']) if (cfg[key]) { const [ofs, tgt, sl] = cfg[key]; pending(key, 3, ofs, sl, tgt / sl); }
+    pending('orb30s', 6, 0, null, 2);
     // 3) luka
     if (prevClose) {
       const gap = O(0) / prevClose - 1;
@@ -127,12 +131,17 @@
         if (r1 !== 0) add('mom', r1 > 0 ? 1 : -1, i1530, 0.004 * O(i1530), null, eod);
       }
     }
-    // 5) wyjście z szumu
+    // 5) wyjście z szumu (i wersja z twardym stopem)
     const nd = cfg.noise_days || 14;
-    if (prevClose && sigma && Object.keys(sigma).length) {
+    for (const [nkey, hard] of [['noise', false], ['noise1r', true]]) if (prevClose && sigma && Object.keys(sigma).length) {
       const op = O(0), up = Math.max(op, prevClose), dn = Math.min(op, prevClose);
       let acc = 0, pos = null;
       for (let j = 0; j < n; j++) {
+        if (hard && pos && j >= pos.entryI && j <= eod && ((pos.dir > 0 && L(j) <= pos.stop) || (pos.dir < 0 && H(j) >= pos.stop))) {
+          const gap = (pos.dir > 0 && O(j) < pos.stop) || (pos.dir < 0 && O(j) > pos.stop);
+          pos.exitI = j; pos.exitT = bars[j][0]; pos.exit = gap ? O(j) : pos.stop; pos.reason = 'stop';
+          out.push(finish(pos)); pos = null;
+        }
         acc += (H(j) + L(j) + C(j)) / 3;
         const vwap = acc / (j + 1), k = off(j);
         if (k < 25 || (k + BM) % 30) continue;
@@ -150,7 +159,7 @@
           const d = C(j) > upper ? 1 : -1;
           const line = d > 0 ? Math.max(upper, vwap) : Math.min(lower, vwap);
           const sd = Math.max(Math.abs(O(j + 1) - line), 0.002 * O(j + 1));
-          pos = { strategy: 'noise', dir: d, entryI: j + 1, entryT: bars[j + 1][0], entry: O(j + 1), stop: O(j + 1) - d * sd,
+          pos = { strategy: nkey, dir: d, entryI: j + 1, entryT: bars[j + 1][0], entry: O(j + 1), stop: O(j + 1) - d * sd,
             target: null, sd, exitI: null, exitT: null, exit: null, reason: '', r: null, open: false, upper, lower };
         }
       }
