@@ -887,7 +887,7 @@ async function viewConcept(id) {
 }
 
 // --- laboratorium CFD na otwarcie Nasdaqa (na niby) --------------------------------------------
-const CFD_COLOR = { orb5: '#4c9aff', orb30: '#f2c14e', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
+const CFD_COLOR = { orb5: '#4c9aff', orb15: '#9ccc65', orb30: '#f2c14e', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
 const hm = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
 const rr = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} R</span>`;
 const zl = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} zł</span>`;
@@ -897,7 +897,7 @@ function cfdToday(s, today) {
   if (!today) return '<span class="muted">brak danych z sesji</span>';
   if (!trs.length) {
     if (today.complete) return '<span class="muted">bez zagrania w tej sesji</span>';
-    return `<span class="muted">${s.id === 'mom' ? 'czeka – wejście o 21:30' : s.id === 'noise' ? 'czeka na wyjście ceny z szumu (sprawdzane co 30 min)' : s.id === 'orb30' ? 'czeka na wybicie z zakresu 15:30–16:00' : 'bez zagrania'}</span>`;
+    return `<span class="muted">${s.id === 'mom' ? 'czeka – wejście o 21:30' : s.id === 'noise' ? 'czeka na wyjście ceny z szumu (sprawdzane co 30 min)' : s.id === 'orb30' ? 'czeka na wybicie z zakresu 15:30–16:00' : s.id === 'orb15' ? 'czeka na wybicie z zakresu pierwszych 15 minut (linie na wykresie)' : 'bez zagrania'}</span>`;
   }
   return trs.map(t => {
     const d = t.dir > 0 ? '⬆ long' : '⬇ short';
@@ -1003,11 +1003,40 @@ if (window.klinecharts && !window.__vwapReg) {
   });
 }
 
+// Linie zakresu ORB 15: górna i dolna granica pierwszych 15 minut ostatniej sesji na wykresie,
+// od otwarcia do końca okna na wybicie (150 min). Rysowane, gdy trzy pierwsze świece są już zamknięte.
+let orbLabelReady = false;
+function orbLines(groupId, complete) {
+  if (!orbLabelReady && window.klinecharts) {
+    orbLabelReady = true;
+    klinecharts.registerOverlay({ name: 'orbLabel', totalStep: 2, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
+      createPointFigures: ({ overlay, coordinates }) => ({ type: 'text', ignoreEvent: true,
+        attrs: { x: coordinates[0].x - 4, y: coordinates[0].y - 3, text: overlay.extendData, align: 'right', baseline: 'bottom' } }) });
+  }
+  if (!chart) return null;
+  const k = chart.getDataList();
+  if (!k.length) return null;
+  let s = k.length - 1;
+  while (s > 0 && k[s].timestamp - k[s - 1].timestamp < 3 * 36e5) s--;
+  if (k.length - s < (complete ? 3 : 4)) return null;
+  const r = k.slice(s, s + 3);
+  const hi = Math.max(...r.map(x => x.high)), lo = Math.min(...r.map(x => x.low));
+  const t0 = k[s].timestamp, t1 = t0 + 150 * 6e4, col = CFD_COLOR.orb15;
+  for (const [v, txt] of [[hi, 'ORB 15 góra'], [lo, 'ORB 15 dół']]) {
+    chart.createOverlay({ name: 'segment', groupId, lock: true, styles: { line: { color: col, size: 2, style: 'dashed', dashedValue: [8, 4] } },
+      points: [{ timestamp: t0, value: v }, { timestamp: t1, value: v }] });
+    chart.createOverlay({ name: 'orbLabel', groupId, lock: true, extendData: `${txt} ${num(v, 1)}`,
+      styles: { text: { color: col, backgroundColor: 'transparent', borderSize: 0, size: 12, weight: 'bold' } }, points: [{ timestamp: t1, value: v }] });
+  }
+  return `${t0}`;
+}
+
 function cfdDrawTrades(c, trades) {
   if (!chart) return;
   chart.removeOverlay({ groupId: 'tr' });
   const short = Object.fromEntries(c.strategies.map(s => [s.id, s.short]));
   const shown = cfdShown();
+  if (shown.has('orb15') && c.strategies.some(s => s.id === 'orb15')) orbLines('tr', !!(c.today && c.today.complete) || !LV);
   for (const tr of trades.filter(x => shown.has(x.strategy))) {
     const col = CFD_COLOR[tr.strategy];
     const st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
@@ -1230,7 +1259,7 @@ function trFinish() {
   if (TR.timer) { clearInterval(TR.timer); TR.timer = null; }
   const sumR = TR.trades.reduce((s, x) => s + x.r, 0);
   const st = trLoad(); st.played++; st.sumR = +(st.sumR + sumR).toFixed(3); trSave(st);
-  const CN = { orb5: 'Wybicie z 5 min', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
+  const CN = { orb5: 'Wybicie z 5 min', orb15: 'Wybicie z 15 min', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
   const bots = {};
   for (const x of TR.s.bots) (bots[x.strategy] ||= []).push(x);
   for (const x of TR.s.bots) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: CFD_COLOR[x.strategy], style: 'dashed' } },
@@ -1647,6 +1676,7 @@ function asOrders(trades, sname, now) {
 function asDraw(trades, redraw) {
   if (!chart || !AS) return;
   if (redraw) { chart.removeOverlay({ groupId: 'as' }); AS.drawn.clear(); }
+  if (!AS.drawn.has('orb15') && new Set(asCfg()['s-' + AS.m.id] || AS.m.strategies.filter(x => (x.test?.avg_r ?? 0) >= 0.05).map(x => x.id)).has('orb15') && orbLines('as', false)) AS.drawn.add('orb15');
   for (const t of trades) {
     const col = CFD_COLOR[t.strategy], st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
     const k1 = `e|${t.strategy}|${t.entryT}`, k2 = `x|${t.strategy}|${t.entryT}`;
