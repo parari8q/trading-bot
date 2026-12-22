@@ -1,8 +1,8 @@
 {
   "variant": "A1",
-  "last_date": "2026-12-18",
+  "last_date": "2026-12-21",
   "cash": 790.348126,
-  "equity": 985.048132,
+  "equity": 989.308126,
   "positions": [
     {
       "symbol": "PZU.WA",
@@ -14,29 +14,10 @@
       "initial_stop": 63.0449003225399,
       "cost_pln": 205.20735901350002,
       "risk_pln": 16.072658045880303,
-      "days_held": 3,
-      "pending_exit": null,
-      "last_close": 64.900002
+      "days_held": 4,
+      "pending_exit": "signal",
+      "last_close": 66.32
     }
   ],
-  "pending": [
-    {
-      "symbol": "MBK.WA",
-      "market": "GPW",
-      "date": "2026-12-18",
-      "close": 1394.5,
-      "stop": 1222.9809432514207,
-      "score": 1.1425822138619375,
-      "atr": 57.17301891619307
-    },
-    {
-      "symbol": "ZAB.WA",
-      "market": "GPW",
-      "date": "2026-12-18",
-      "close": 31.5,
-      "stop": 30.794412467521052,
-      "score": 1.1273759837650483,
-      "atr": 0.23519584415964886
-    }
-  ]
+  "pending": []
 }
