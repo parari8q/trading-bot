@@ -71,6 +71,25 @@ MARKETS = {
 }
 M = MARKETS["US100"]          # rynek bieżącej symulacji (ustawiany przez use())
 
+# Skrócone sesje (zamknięcie wcześniej niż zwykle), czas lokalny giełdy. NYSE/Nasdaq: dzień po Święcie
+# Dziękczynienia, Wigilia (gdy wypada w dzień roboczy), 3 lipca (gdy wypada w dzień roboczy przed świętem).
+_US_EARLY = {"2025-07-03": (13, 0), "2025-11-28": (13, 0), "2025-12-24": (13, 0),
+             "2026-11-27": (13, 0), "2026-12-24": (13, 0), "2027-11-26": (13, 0)}
+EARLY_CLOSE = {"US100": _US_EARLY, "US30": _US_EARLY}
+
+
+def close_for(date: str) -> tuple[int, int]:
+    """Godzina zamknięcia bieżącego rynku danego dnia (RRRR-MM-DD, czas lokalny giełdy)."""
+    return EARLY_CLOSE.get(M.id, {}).get(date, M.close)
+
+
+def _smin(day: pd.DataFrame) -> int:
+    """Długość sesji danego dnia w minutach (skrócone sesje mają mniej)."""
+    if day is None or not len(day):
+        return SESSION_MIN()
+    c = close_for(f"{day.index[0].tz_convert(M.tz):%Y-%m-%d}")
+    return (c[0] * 60 + c[1]) - (M.open[0] * 60 + M.open[1])
+
 
 class use:
     """Kontekst: wszystkie funkcje liczą dla wskazanego rynku."""
@@ -299,7 +318,8 @@ def split_days(df: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.DataFrame]]:
 
 
 def _full_session(day: pd.DataFrame) -> bool:
-    return _mins(day.index[-1]) >= SESSION_MIN() - BAR_MIN and len(day) >= 0.9 * SESSION_MIN() / BAR_MIN
+    sm = _smin(day)
+    return _mins(day.index[-1]) >= sm - BAR_MIN and len(day) >= 0.9 * sm / BAR_MIN
 
 
 # --- symulacja ------------------------------------------------------------------------------
@@ -330,7 +350,7 @@ def _cost(day: pd.DataFrame, i: int) -> float:
 def _bar_at(day: pd.DataFrame, off: int) -> int | None:
     """Świeca zaczynająca się `off` minut po otwarciu (ujemne: liczone od zamknięcia)."""
     if off < 0:
-        off += SESSION_MIN()
+        off += _smin(day)
     mins = np.array([_mins(t) for t in day.index])
     hit = np.flatnonzero(mins == off)
     return int(hit[0]) if len(hit) else None
@@ -627,7 +647,7 @@ def rhythm(df: pd.DataFrame) -> dict | None:
     """Rytm sesji bieżącego rynku z pełnych sesji w archiwum: średni ruch w każdym półgodzinnym
     odcinku (w % i jako część ruchu całego dnia) oraz jak często kierunek po pierwszej godzinie
     utrzymał się do zamknięcia."""
-    days = [d for _, d in split_days(df) if _full_session(d)]
+    days = [d for _, d in split_days(df) if _full_session(d) and _smin(d) == SESSION_MIN()]
     if len(days) < 10:
         return None
     sm = SESSION_MIN()
@@ -761,6 +781,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df),
            # asystent: parametry sesji (wczorajsze zamknięcie, szum) i reguły kosztów – sygnały liczy przeglądarka
            "assist": {**session_params(df)[1], "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
+                      "early_close": {k: list(v) for k, v in EARLY_CLOSE.get(M.id, {}).items()},
                       "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id), "orb15d2": ORB15D2.get(M.id),
                       "noise_days": NOISE_DAYS, "basis": basis},
            "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows),
