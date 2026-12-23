@@ -264,5 +264,77 @@
     "weight": "średnia"
    }
   ]
+ },
+ "A_reversal": {
+  "hash": "3fcbee4d1eac",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia szuka odbić na silnych spółkach po relatywnym spadku względem rynku. Kod realizuje założenia wejścia na zamknięciu i wyjścia na podstawie krótkiej średniej, jednak w dostarczonych danych nie widać kompletnych wyników testów ani liczby zagrań, co uniemożliwia potwierdzenie jej skuteczności.",
+  "holes": [
+   {
+    "title": "Brak danych o wynikach i liczbie zagrań",
+    "text": "W sekcji wyników dla wersji A_reversal nie ma przeprowadzonych backtestów ani podanej liczby zagrań, przez co nie wiadomo, czy strategia generuje wystarczającą próbę statystyczną.",
+    "test": "Uruchomić backtest strategii na historycznych danych GPW dla pełnego zakresu lat i sprawdzić łączną liczbę zagrań oraz współczynnik zysków do strat.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Sztywne wyjście oparte o krótką średnią",
+    "text": "Wyjście ze pozycji następuje, gdy cena zamknie się powyżej 5-sesyjnej średniej ruchomej (exit_sma), co przy silnych trendach spadkowych może prowadzić do zbyt wczesnego zamykania zysków lub przetrzymywania strat, gdy cena porusza się w bok.",
+    "test": "Przetestować alternatywne warianty parametru exit_sma w zakresie od 3 do 10 oraz sprawdzić wpływ dodania sztywnego stop lossa opartego o ATR na końcowy wynik.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "B_breakout": {
+  "hash": "e54995732876",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategija opiera sie na klasycznym wybiciu do 52-tygodniowego szczytu z filtrem wolumenu i trendu. Brak jest jednak w bazie danych wynikow konkretnego testu dla B_breakout, a kod zawiera luki w logice wyjsc i zarzadzania pozycja, ktore moga powaznie zawyzyc zyski w testach historycznych.",
+  "holes": [
+   {
+    "title": "Brak zdefiniowanego wyjscia z pozycji w kodzie",
+    "text": "W klasie Breakout52w pole wyjscia jest ustawione na stale `out[\"exit\"] = False`. Nie widać, jak strategia zamyka pozycje na podstawie warunkow technicznych, przez co wynik zalezy wylacznie od zewnetrznych stop-lossow lub limitow czasu, ktorych poprawnej implementacji nie weryfikuje ten fragment kodu.",
+    "test": "Uruchomic pelny backtest dla B_breakout i sprawdzic w logach transakcji, na podstawie jakich reguł faktycznie dochodzi do zamkniecia pozycji zyskownej i stratnej.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Zbyt optymistyczna cena wejscia po wybiciu",
+    "text": "Kod zakłada wejscie na otwarciu nastepnego dnia po zamknieciu swieci wybiciowej. Przy silnych wybiciach na szczytach 52-tygodniowych otwarcie sesji czesto otwiera sie z duza luka cenową (gap up), co w rzeczywistosci drastycznie obniża zysk z transakcji i zwieksza poślizg cenowy.",
+    "test": "Przeprowadzic test z uwzglednieniem realnego poślizgu cenowego oraz kosztów transakcyjnych dla zleceń rynkowych na otwarciu sesji po dniu sygnału.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Brak danych o wynikach w sekcji testow",
+    "text": "W polu wyników dla wersji B_breakout (id: B1, B2, B4, B5) pola backtest maja wartosc null. Nie widać, czy strategia byla testowana na realnych danych historycznych, ani jaki generuje zwrot po uwzglednieniu kosztow i prowizji.",
+    "test": "Uruchomic pelny test historyczny dla calego zbioru danych rynkowych GPW i US z uwzglednieniem prowizji domow maklerskich i sprawdzic wygenerowany wskaznik Sharpe oraz zwrot calkowity.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "C_reclaim": {
+  "hash": "ab5c51bdbdf4",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategija opiera się na prostym sygnale powrotu ceny nad średnią 20-dniową w trendzie wzrostowym. Wyniki testu dla wersji C3 wyglądają obiecująco, ale brakuje twardych dowodów na odporność strategii w różnych warunkach rynkowych oraz pełnego uwzględnienia kosztów transakcyjnych.",
+  "holes": [
+   {
+    "title": "Brak uwzględnienia kosztów transakcyjnych i poślizgu cenowego",
+    "text": "Nie widać, czy w testach uwzględniono prowizje domlerskie, podatki oraz poślizg cenowy (slippage), co przy częstych transakcjach na średniej wielkości spółkach może mocno obniżyć zysk końcowy.",
+    "test": "Uruchom test historyczny z narzutem 0.3% na każdą stronę transakcji (prowizja + poślizg) i sprawdź, czy zysk netto drastycznie nie spadnie.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Zależność od doboru parametrów i brak testów poza GPW",
+    "text": "Notatki wskazują, że wersje tej strategii na rynku w USA przynosiły stratę, a sama strategia jest opisana jako eksperymentalna. Istnieje ryzyko, że parametry zostały nadmiernie dopasowane do specyfiki polskiej giełdy w badanym okresie.",
+    "test": "Przetestuj strategię na danych z innych rynków o podobnej płynności bez zmiany parametrów i zobacz, czy nadal generuje zysk.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Niejasne warunki wyjścia z pozycji",
+    "text": "W kodzie klasy ReclaimMA pole wyjścia (exit) jest ustawione na sztywno jako False, co oznacza, że pozycja zamykana jest prawdopodobnie tylko przez stop-loss lub limit czasu (max_days). Nie widać logicznego warunku wyjścia na bazie sygnałów rynkowych.",
+    "test": "Sprawdź w pełnym kodzie systemu symulacji, czy pozycje nie utykają w trendach bocznych przez pełne 20 dni aż do wygaśnięcia czasu.",
+    "weight": "średnia"
+   }
+  ]
  }
 }
