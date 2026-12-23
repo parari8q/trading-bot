@@ -97,3 +97,7 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   Recenzja Gemini (PR 54): „założenie o kolejności ruchów w świecy jest sztuczne, sprawdź na tickach”. Zgoda co do zasady –
   właśnie dlatego wynik ORB 10/40 opisany jest jako niepewny i strategia zostaje tylko do obserwacji. Darmowych danych tickowych
   dla NAS100 z wielu lat nie mamy; konwencja służy tylko temu, by apka i bot liczyły tak samo i ostrożniej niż dotąd.
+  Druga wersja recenzji Gemini (PR 54, 4 uwagi): (1) siatka stop 8–12 / cel 35–45 to nie wybór najlepszego punktu, tylko sprawdzenie
+  sąsiadów; wyniki liczone osobno dla 2019–2022 i 2023–2026 i każdego roku – plus wszędzie, więc nie zmieniam ustawień; (2) i (3)
+  odwrócona kolejność ruchów i wyższe koszty były już sprawdzone (−1,0R i +0,04R) – stąd decyzja „tylko obserwacja”; (4) asymetria
+  stop/cel w świecy wejścia jest celowa: przy niepewności liczymy na niekorzyść strategii. Nic więcej nie zmieniam.
