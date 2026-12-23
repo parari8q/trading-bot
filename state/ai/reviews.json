@@ -114,25 +114,5 @@
     "weight": "średnia"
    }
   ]
- },
- "orb30s": {
-  "hash": "3d212f50e1d5",
-  "date": "2026-12-23",
-  "verdict": "niepewna",
-  "summary": "Strategia próbuje zarabiać na wybiciach z pierwszych 30 minut sesji, ale ma bardzo małą liczbę zagrań w przetestowanym okresie oraz budzi wątpliwości co do rzeczywistych kosztów transakcyjnych przy wejściu na samej granicy zakresu.",
-  "holes": [
-   {
-    "title": "Zbyt mało zagrań do wiarygodnej oceny",
-    "text": "Liczba zagrań wynosi od 55 do 61 w zależności od instrumentu dla okresu obejmującego lata 2019-2026. To daje zaledwie około 7-8 transakcji rocznie, co uniemożliwia statystyczne potwierdzenie przewagi.",
-    "test": "Wydłuż okres testowy do co najmniej 15-20 lat lub przetestuj strategię na innych giełdach i instrumentach, aby uzyskać minimum kilkaset zagrań.",
-    "weight": "wysoka"
-   },
-   {
-    "title": "Nierealizowalna cena wejścia na granicy zakresu",
-    "text": "Zlecenia oczekiwane są ustawiane dokładnie na najwyższej i najniższej cenie pierwszych 30 minut. W rzeczywistości rynkowej przy silnym wybiciu cena często przeskakuje te poziomy (luka) albo płynność w punkcie zwrotnym jest niewystarczająca do natychmiastowego wypełnienia zlecenia po tej samej cenie.",
-    "test": "Uruchom test z dodatkowym, sztywnym poślizgiem na wejściu (np. o połowę lub cały spread większym) i sprawdź, czy zyskowność całkowicie znika.",
-    "weight": "wysoka"
-   }
-  ]
  }
 }
