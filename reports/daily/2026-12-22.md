@@ -1,4 +1,5 @@
 📊 Plan: GPW 23.12, USA 23.12 (zamknięcie 22.12)
+⏰ Sesja GPW 23.12 już trwa (raport z 12:51, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
 🌡 VIX 17.4 – spokojnie (-32% w tydzień)
 
 A – odbicie (👑 A1):
@@ -6,9 +7,9 @@ A – odbicie (👑 A1):
      Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 50.74 zł), najpóźniej ok. 12.01 (10 sesji).
      🧠 Model: 75% szans na zysk (lepsza połowa)
      📰 Sprawdź przed kupnem:
-       – 22.12 Akcje Modivo (+5,84%) i CD Projekt (+5,38%) mocno w górę! Kurs Pepco, mBank i KGHM zaliczają zjazd (FXMAG)
-       – 22.12 1+1 gratis w Pepco. Świąteczne produkty za 15 zł (Biznes o2)
-       – 21.12 Modivo zwyżkuje, Pepco idzie w dół. Dzień na GPW 21 grudnia 2026 r. (XYZ)
+       – 23.12 Akcje Pepco: wyniki, dywidenda i kurs po spadkach (Rankia Polska)
+       – 23.12 Pepco Group (PCO) - Rekomendacje - ceny docelowe (Parkiet.com)
+       – 22.12 Pepco Group [PCO] – profil spółki (Parkiet.com)
   🟢 KUP Żabka (ZAB): limit 31.42 zł, SL 30.75 zł (-2.1%), 15 szt. = ~471 zł, ryzyko ~10 zł
      Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 31.45 zł), najpóźniej ok. 12.01 (10 sesji).
      🧠 Model: 30% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
