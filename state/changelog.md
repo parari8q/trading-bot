@@ -81,3 +81,19 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
 - **2026-12-23** – Czat Gemini (zgłoszenie właściciela: „Darmowy limit Gemini jest na razie wyczerpany”). Przyczyna: aplikacja pytała tylko 4 najnowsze modele Flash, które na darmowym kluczu były naraz przeciążone (503) lub po limicie (429), a Flash-Lite, mający osobny limit, odpowiadał normalnie, ale nie był na liście. Teraz Flash-Lite jest zawsze na końcu listy, model po limicie jest omijany do odnowienia, a krótki limit na minutę aplikacja sama przeczekuje. `ai.yml` z opcją `limits` pokazuje stan wszystkich modeli. Bez zmian w strategiach.
 - **2026-12-23** – Ostrzeżenia o wynikach kwartalnych także dla **GPW i DAX**. Wcześniejszy wpis mówił, że brak dla nich źródła, ale próba w Actions pokazała, że Yahoo podaje te terminy. Porównanie z kalendarzami: Orlen (25.02.2027) i PKO (04.03.2027) zgodne, PGE różni się o dzień (14.04 zamiast 13.04), dla Pepco Yahoo podaje dopiero 20.05, a kalendarium raport roczny 01.03. Dlatego przy tych spółkach aplikacja dopisuje, że termin jest przybliżony. Bez zmian w strategiach.
 - **2026-12-23** – Na prośbę właściciela: (1) na stronie strategii CFD dotknięcie zagrania pokazuje pod nim wykres tamtej sesji (świece 5-min z ostatnich ~60 sesji i archiwum „Na żywo”) z wejściem, wyjściem, stopem i celem; pytanie do Gemini przeniesione na przycisk pod wykresem. (2) Z aplikacji znikają raporty dzienne, tygodniowe i „Ostatni raport” – zostaje sam dziennik zmian (raporty dalej są w repo i na Telegramie).
+- **2026-12-23** – Na prośbę właściciela sprawdzenie dwóch poprawek i uwag recenzenta Gemini (`research/cfd_polish.py etap3`,
+  NAS100 1-min, 1967 sesji 2019–2026, koszty XTB przeskalowane do poziomu indeksu; wyniki: `research/wyniki_szlif_etap3_2026-12-23.txt`).
+  **Szum ze stopem podążającym:** 7 wersji (na zero po +1R; podążający 0,5–2R włączany od razu, od +1R, +1,5R, +2R) – żadna nie
+  bije obecnego „Szum + stop” (+0,25R/zagranie, przy 3× kosztach +0,13R); najlepsza (1R od +2R) +0,24R. Nic nie zmieniam.
+  **ORB 15 dyn. 10/40:** sąsiednie ustawienia (stop 8–12, cel 35–45, odstęp 3–7) wszystkie na plusie w każdym roku i gładko zależą
+  od parametrów – to nie jeden szczęśliwy punkt. Ale: przy koszcie 1,5 pkt/stronę +0,14R, przy 2 pkt +0,04R (t=0,8), przy 3 pkt −0,16R;
+  im ciaśniejszy stop, tym lepiej – typowy objaw zależności od szczegółów pomiaru. Uwaga recenzenta o świecy wejścia jest
+  słuszna co do zasady: minuta wybicia ma medianę ~33 pkt zakresu, więc w 89% przypadków sięga 10-pkt stopu; czy przed, czy po
+  wejściu – nie wiadomo bez danych tickowych. Przy założeniu najgorszym −1,0R, przy zwykłej konwencji (świeca rosnąca O→L→H→C,
+  spadająca O→H→L→C) +0,26R. Wniosek: orb15d2 zostaje pretendentem tylko do obserwacji, bez powiadomień; opis w apce ostrzega.
+  W `bot/cfd.py` i `app/assist.js` świeca wejścia zlecenia oczekującego liczy się teraz tą konwencją (stop także wtedy, gdy świeca
+  zamknęła się przeciw pozycji, a dołek/szczyt sięgnął stopu; cel nadal tylko po zamknięciu) – na 64 sesjach archiwum wynik praktycznie
+  bez zmian. Ledger bez zmian. Momentum na dole rankingu strategii CFD (słabsze od losowego kierunku).
+  Recenzja Gemini (PR 54): „założenie o kolejności ruchów w świecy jest sztuczne, sprawdź na tickach”. Zgoda co do zasady –
+  właśnie dlatego wynik ORB 10/40 opisany jest jako niepewny i strategia zostaje tylko do obserwacji. Darmowych danych tickowych
+  dla NAS100 z wielu lat nie mamy; konwencja służy tylko temu, by apka i bot liczyły tak samo i ostrożniej niż dotąd.

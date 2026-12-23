@@ -618,7 +618,8 @@ const lastEq = s => (s.equity && s.equity.length ? s.equity[s.equity.length - 1]
 async function viewCfdStrategies() {
   const c = await load('cfd.json');
   const all = c.markets.flatMap(m => m.strategies.map(s => ({ m, s, eq: lastEq(s) })));
-  const rows = [...all].sort((a, b) => b.eq - a.eq).map(({ m, s, eq }) => `<tr class="click" onclick="location.hash='#/cfdstrat/${m.id}/${s.id}'">
+  const rows = [...all].sort((a, b) => (a.s.id === 'mom') - (b.s.id === 'mom') || b.eq - a.eq).map(   // Momentum na dole: słabsze od losowego kierunku (23.12.2026)
+    ({ m, s, eq }) => `<tr class="click" onclick="location.hash='#/cfdstrat/${m.id}/${s.id}'">
       <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span></td>
       <td class="num">${num(eq, 0)} zł</td><td class="num">${pct((eq / 1000 - 1) * 100)}</td><td class="num hide-sm">${(s.test.n || 0) + (s.live.n || 0)}</td>
       <td class="num hide-sm">${s.test.n ? rr(s.test.avg_r) : '–'}</td><td>${spark((s.equity || []).map((p, i) => [i, p[1]]), isSmall() ? 70 : 120)}</td></tr>`).join('');

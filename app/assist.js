@@ -45,9 +45,11 @@
       const entry = entryPx == null ? O(i) : entryPx, stop = entry - d * sd, target = tr ? entry + d * sd * tr : null;
       const end = Math.min(lastI, n - 1);
       for (let j = i; j <= end; j++) {
-        if (j === i && entryPx != null) {         // świeca wejścia zlecenia oczekującego: liczy się zamknięcie
-          if (d * (C(j) - stop) <= 0) return { exitI: j, exit: stop, reason: 'stop' };
-          if (target != null && d * (C(j) - target) >= 0) return { exitI: j, exit: target, reason: 'cel' };
+        if (j === i && entryPx != null) {         // świeca wejścia zlecenia oczekującego: rosnąca O→L→H→C, spadająca O→H→L→C
+          const against = (d > 0 && C(j) < O(j)) || (d < 0 && C(j) > O(j));
+          const adverse = (d > 0 && L(j) <= stop) || (d < 0 && H(j) >= stop);
+          if (d * (C(j) - stop) <= 0 || (adverse && against)) return { exitI: j, exit: stop, reason: 'stop' };
+          if (target != null && d * (C(j) - target) >= 0) return { exitI: j, exit: target, reason: 'cel' };   // cel tylko po zamknięciu (ostrożnie)
           continue;
         }
         if ((d > 0 && L(j) <= stop) || (d < 0 && H(j) >= stop)) {

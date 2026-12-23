@@ -1,0 +1,38 @@
+sesji: 1967
+
+=== Szum + stop 1R (obecny noise1r) z różnym stopem podążającym ===
+bez podążania (obecny)       n=1134 +0.248R t=+3.05 p1=0.001 | 19-22 +0.166 23-26 +0.336 | lat na minusie 0/8 | koszty×2: +0.189R | koszty×3: +0.131R
+stop na zero po +1R          n=1134 +0.204R t=+3.08 p1=0.001 | 19-22 +0.189 23-26 +0.220 | lat na minusie 1/8 | koszty×2: +0.138R | koszty×3: +0.073R
+podążający 1R od razu        n=1134 +0.165R t=+3.30 p1=0.000 | 19-22 +0.186 23-26 +0.142 | lat na minusie 0/8 | koszty×2: +0.073R | koszty×3: -0.018R
+podążający 1R od +1R         n=1134 +0.220R t=+4.01 p1=0.000 | 19-22 +0.235 23-26 +0.203 | lat na minusie 1/8 | koszty×2: +0.141R | koszty×3: +0.063R
+podążający 0,5R od +1R       n=1134 +0.151R t=+3.12 p1=0.001 | 19-22 +0.141 23-26 +0.162 | lat na minusie 1/8 | koszty×2: +0.068R | koszty×3: -0.016R
+podążający 1,5R od +1,5R     n=1134 +0.198R t=+3.35 p1=0.000 | 19-22 +0.178 23-26 +0.221 | lat na minusie 2/8 | koszty×2: +0.129R | koszty×3: +0.060R
+podążający 1R od +2R         n=1134 +0.239R t=+4.09 p1=0.000 | 19-22 +0.214 23-26 +0.266 | lat na minusie 0/8 | koszty×2: +0.171R | koszty×3: +0.102R
+podążający 2R od +2R         n=1134 +0.212R t=+3.41 p1=0.000 | 19-22 +0.192 23-26 +0.233 | lat na minusie 2/8 | koszty×2: +0.147R | koszty×3: +0.082R
+
+=== ORB 15 dyn.: sąsiednie ustawienia (odstęp 5 pkt) ===
+stop 8, cel 35               n=1952 +0.325R t=+5.87 p1=0.000 | 19-22 +0.371 23-26 +0.278 | lat na minusie 0/8
+stop 8, cel 40               n=1952 +0.336R t=+5.61 p1=0.000 | 19-22 +0.365 23-26 +0.306 | lat na minusie 0/8
+stop 8, cel 45               n=1952 +0.369R t=+5.72 p1=0.000 | 19-22 +0.400 23-26 +0.338 | lat na minusie 0/8
+stop 9, cel 35               n=1952 +0.263R t=+5.17 p1=0.000 | 19-22 +0.307 23-26 +0.218 | lat na minusie 0/8
+stop 9, cel 40               n=1952 +0.273R t=+4.96 p1=0.000 | 19-22 +0.304 23-26 +0.241 | lat na minusie 0/8
+stop 9, cel 45               n=1952 +0.305R t=+5.16 p1=0.000 | 19-22 +0.338 23-26 +0.272 | lat na minusie 0/8
+stop 10, cel 35              n=1952 +0.227R t=+4.79 p1=0.000 | 19-22 +0.271 23-26 +0.182 | lat na minusie 0/8
+stop 10, cel 40              n=1952 +0.240R t=+4.67 p1=0.000 | 19-22 +0.278 23-26 +0.200 | lat na minusie 0/8
+stop 10, cel 45              n=1952 +0.274R t=+4.96 p1=0.000 | 19-22 +0.309 23-26 +0.238 | lat na minusie 0/8
+stop 11, cel 35              n=1952 +0.187R t=+4.21 p1=0.000 | 19-22 +0.215 23-26 +0.159 | lat na minusie 0/8
+stop 11, cel 40              n=1952 +0.196R t=+4.08 p1=0.000 | 19-22 +0.221 23-26 +0.170 | lat na minusie 0/8
+stop 11, cel 45              n=1952 +0.219R t=+4.25 p1=0.000 | 19-22 +0.235 23-26 +0.202 | lat na minusie 0/8
+stop 12, cel 35              n=1952 +0.156R t=+3.71 p1=0.000 | 19-22 +0.197 23-26 +0.113 | lat na minusie 0/8
+stop 12, cel 40              n=1952 +0.161R t=+3.56 p1=0.000 | 19-22 +0.202 23-26 +0.119 | lat na minusie 0/8
+stop 12, cel 45              n=1952 +0.179R t=+3.69 p1=0.000 | 19-22 +0.208 23-26 +0.149 | lat na minusie 0/8
+odstęp 3, stop 10, cel 40    n=1953 +0.213R t=+4.18 p1=0.000 | 19-22 +0.283 23-26 +0.142 | lat na minusie 0/8
+odstęp 7, stop 10, cel 40    n=1951 +0.189R t=+3.73 p1=0.000 | 19-22 +0.244 23-26 +0.133 | lat na minusie 0/8
+
+=== ORB 15 dyn. 10/40: koszty i poślizg (koszt na stronę w pkt: 1 = spread 0,5 + poślizg 0,5) ===
+koszt 1.0 pkt/stronę         n=1952 +0.240R t=+4.67 p1=0.000 | 19-22 +0.278 23-26 +0.200 | lat na minusie 0/8
+koszt 1.5 pkt/stronę         n=1952 +0.140R t=+2.72 p1=0.003 | 19-22 +0.178 23-26 +0.100 | lat na minusie 0/8
+koszt 2.0 pkt/stronę         n=1952 +0.040R t=+0.77 p1=0.220 | 19-22 +0.078 23-26 +0.000 | lat na minusie 4/8
+koszt 3.0 pkt/stronę         n=1952 -0.161R t=-3.13 p1=0.999 | 19-22 -0.122 23-26 -0.200 | lat na minusie 7/8
+minuta wejścia: stop po high/low n=1952 -1.003R t=-45.51 p1=1.000 | 19-22 -1.053 23-26 -0.951 | lat na minusie 8/8
+  … i koszt 2 pkt/stronę     n=1952 -1.203R t=-54.59 p1=1.000 | 19-22 -1.253 23-26 -1.151 | lat na minusie 8/8
