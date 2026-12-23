@@ -1,0 +1,80 @@
+{
+ "orb5": {
+  "hash": "5e6102724abd",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia wykazuje zysk w małej próbie (63 dni), ale statystyka t=0.83 jednoznacznie wskazuje na brak przewagi nad losem. Dodatkowo w długoterminowych testach (2019–2026) wariant ten okazał się losowy.",
+  "holes": [
+   {
+    "title": "Brak istotności statystycznej i zbyt mała próba",
+    "text": "Wynik z 63 dni ze statystyką t=0.83 na US100 oznacza, że dodatnia średnia R (0.286) jest dziełem przypadku. Notatki z testów długoterminowych (2019–2026) potwerdzają, że wyniki ORB 5 mieściły się w granicach błędu statystycznego.",
+    "test": "Przeprowadź test na pełnym zbiorze danych 2019–2026 z użyciem testu t-Studenta i sprawdź, czy statystyka t przekroczy poziom 2.0 po uwzględnieniu koszów.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "W wrażliwość stop-lossa na podwojone koszty na otwarciu",
+    "text": "Stop-loss ustalany na podstawie wielkości pierwszej 5-minutowej świecy bywa bardzo ciasny. Kod nakłada minimalny stop 0.05%, jednak w pierwszych 15 minutach sesji spread i poślizg są podwajane, co przy małym stopie pożera znaczną część potencjalnego zysku.",
+    "test": "Przetestuj strategię dodając stałe 2 punkty dodatkowego poślizgu przy otwarciu i zmierz spadki średniego R na zyskowność.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Nierealny cel zysku (10x ryzyko) przy zamknięciu na koniec dnia",
+    "text": "Ustawienie celu na 10-krotność ryzyka (10R) powoduje, że większość wygranych pozycji nie dociera do celu i jest zamykana awaryjnie na koniec sesji z nieoptymalnym wynikiem.",
+    "test": "Przeanalizuj powody wyjścia z pozycji i sprawdź jaki procent zagrań faktycznie uderza w cel 10R, a ile zamyka się ze względu na upływ czasu.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "orb15": {
+  "hash": "e8dbdcb4b0af",
+  "date": "2026-12-23",
+  "verdict": "słaba",
+  "summary": "Strategia nie wykazuje statystycznej przewagi nad losowym kierunkiem (na US100 wynik jest gorszy niż losowy, a na US30 t-stat wynosi zaledwie 0,3). Testy przeprowadzono na bardzo małej próbie ok. 60 sesji, a próby ratowania wyników polegały na przeoptymalizowaniu parametrów pod historię, co przestaje działać po uwzględnieniu realnych kosztów.",
+  "holes": [
+   {
+    "title": "Zbyt mała próba testowa i brak przewagi nad losowością",
+    "text": "Wyniki opierają się na zaledwie 56–62 transakcjach na dany instrument. Na US100 strategia osiągnęła średni wynik -0,032 R przy losowym kierunku równym +0,038 R, a na US30 wynik (t=0,3) jest statystycznie nieodróżnialny od szumu.",
+    "test": "Przeprowadź test na danych z co najmniej 500 kolejnych sesji bez modyfikowania parametrów w trakcie próby.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Overfitting parametrów i załamująca się rentowność przy kosztach",
+    "text": "Szlifowanie strategii polegało na przetestowaniu ponad 90 wariantów i dobraniu sztywnych parametrów (np. stop 10 pkt, cel 40 pkt). Z notatek z testów wynika, że po podwojeniu spreadu i poślizgu przewaga wyparowuje do zera.",
+    "test": "Zwiększ w kodzie koszty transakcyjne (spread i poślizg) dwukrotnie i sprawdź, czy średni wynik R pozostaje dodatni.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Niedokładna symulacja egzekucji wewnątrz świecy 5-minutowej",
+    "text": "W wariantach dynamicznych (zlecenia oczekujące) kod sprawdza warunki wyjścia w świecy wejścia dopiero po jej zamknięciu. Na danych 5-minutowych nie widać kolejności zdarzeń – w rzeczywistości cena mogła najpierw uderzyć w stop loss.",
+    "test": "Przetestuj te same wejścia dynamiczne na danych tickowych lub 1-sekundowych, aby poznać dokładną kolejność minimów i maksimów.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "orb15d": {
+  "hash": "c3c4fbc91200",
+  "date": "2026-12-23",
+  "verdict": "słaba",
+  "summary": "Strategia generuje systematyczne straty na obu indeksach (US100 i US30) oraz traci w każdym rocznym okresie testowym. Symulacja zawiera istotne błędy wykonawcze na danych 5-minutowych, które zniekształcają rzeczywiste zachowanie zleceń w trakcie trwania świecy.",
+  "holes": [
+   {
+    "title": "Systematyczne straty i brak przewagi rynkowej",
+    "text": "Wyniki strategii są ujemne dla obu badanych aktywów (US100: -0,091 R, US30: -0,216 R). Z notatek z testów wynika, że ten konkretny wariant parametrów (5/15/15) przynosił straty w każdym badanym roku od 2019 do 2026 ze średnią -0,13 R i statystycznie istotnym współczynnikiem t = -5,7.",
+    "test": "Uruchom test na danych 1-minutowych i porównaj skumulowane R strategii z losowym wyborem kierunku pozycji (force_dir) przy tych samych poziomach stop i cel.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Nierealistyczna symulacja wyjść w świecy wejścia",
+    "text": "Kod w funkcji `_run` w świecy otwarcia pozycji (`j == i`) ocenia realizację stop-lossa i celu dopiero po cenie zamknięcia świecy (`c[j]`). Przy świecach 5-minutowych cena mogła najpierw uderzyć w stop-loss lub cel, a dopiero potem zamknąć się w zupełnie innym miejscu, co daje błędne wyniki w backteście.",
+    "test": "Przeprowadź symulację z użyciem danych tickowych lub 1-sekundowych wyłącznie dla świec, w których nastąpiło aktywowanie zlecenia oczekującego.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Ignorowanie świec z obustronnym wybiciem zakresu",
+    "text": "W funkcji `pending()` warunek `if up and dn: return` całkowicie odrzuca sesje, w których pojedyncza świeca wybiła zarówno górny, jak i dolny poziom zlecenia oczekującego. W realnym handlu doszłoby do aktywacji zlecenia (a często obu zleceń z zaliczeniem dwóch stop-lossów), co zaniża ujemne wyniki w testach.",
+    "test": "Zmień kod symulacji tak, aby w przypadku zakreślenia obu poziomów w jednej świecy dopisywał pełną stratę (1 R) i sprawdź wpływ na całkowity wynik.",
+    "weight": "średnia"
+   }
+  ]
+ }
+}

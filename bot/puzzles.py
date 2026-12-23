@@ -1,8 +1,11 @@
 """Zadania z wykresów („jak szachowe”): wykres do momentu decyzji, użytkownik wybiera long albo short.
 
 Zadania powstają z historycznych notowań (`data/prices`). Szukamy dni, w których wystąpił jeden
-z opisanych w literaturze układów (np. wybicie na roczny szczyt z dużym obrotem). Odpowiedzią jest
-kierunek kursu w ciągu kolejnych `HORIZON` sesji. Większość zadań to przypadki, w których układ
+z opisanych w literaturze układów (np. wybicie na roczny szczyt z dużym obrotem). Zasada odpowiedzi:
+od zamknięcia w dniu decyzji wyznaczamy dwie linie w tej samej odległości (`CLEAR_MOVE_ATR` × ATR) –
+górną i dolną. Long wygrywa, jeśli w ciągu `HORIZON` sesji cena najpierw dotknie górnej, short – jeśli
+najpierw dolnej (jak cel i stop loss). Dni, w których jedna świeca dotknęła obu linii, oraz przypadki
+bez dotknięcia pomijamy – wtedy nie da się uczciwie powiedzieć, kto miał rację. Większość zadań to przypadki, w których układ
 zadziałał wyraźnie, ale celowo dokładamy też „pułapki” (układ zawiódł) – żeby nie uczyć, że wykres
 daje pewność. Dla każdego układu liczymy też, jak często działał we wszystkich naszych danych.
 
@@ -20,7 +23,7 @@ from . import indicators as ind
 HORIZON = 10           # ile sesji po decyzji liczy się do odpowiedzi
 BEFORE = 330           # ile świec przed decyzją trafia do zadania (200 na średnią + ~130 widocznych)
 AFTER = 20             # ile świec pokazujemy po odpowiedzi
-CLEAR_MOVE_ATR = 2.0   # „wyraźny ruch”: zmiana po HORIZON sesjach ≥ 2× ATR
+CLEAR_MOVE_ATR = 2.0   # odległość linii celu/stopu od zamknięcia w dniu decyzji (× ATR)
 PER_SETUP = 22         # zadań na układ (w tym pułapki)
 TRAP_SHARE = 0.25
 
@@ -193,6 +196,33 @@ def _facts(setup: str, f: pd.Series) -> list[str]:
     return out
 
 
+def first_touch(df: pd.DataFrame, atr: pd.Series, mult: float = CLEAR_MOVE_ATR,
+                horizon: int = HORIZON) -> tuple[np.ndarray, np.ndarray]:
+    """Dla każdego dnia: która linia (zamknięcie ± mult×ATR) zostanie dotknięta pierwsza w ciągu `horizon` sesji.
+
+    Zwraca (wynik, dzień): wynik +1 = najpierw górna, −1 = najpierw dolna, 2 = obie tego samego dnia
+    (nie wiadomo, która pierwsza), 0 = żadna; dzień = numer sesji po decyzji (1…horizon) albo 0.
+    """
+    c = df["Close"].to_numpy(float)
+    lvl = (atr.to_numpy(float) * mult)
+    up, dn = c + lvl, c - lvl
+    hi, lo = df["High"].to_numpy(float), df["Low"].to_numpy(float)
+    n = len(c)
+    res = np.zeros(n, dtype=int)
+    day = np.zeros(n, dtype=int)
+    for k in range(1, horizon + 1):
+        hk = np.full(n, np.nan); lk = np.full(n, np.nan)
+        hk[: n - k] = hi[k:]; lk[: n - k] = lo[k:]
+        open_ = (res == 0) & np.isfinite(hk) & np.isfinite(lvl)
+        hu = open_ & (hk >= up)
+        hd = open_ & (lk <= dn)
+        res[hu & hd] = 2
+        res[hu & ~hd] = 1
+        res[hd & ~hu] = -1
+        day[(hu | hd)] = k
+    return res, day
+
+
 def build(prices: dict[str, pd.DataFrame], names: dict[str, str], markets: dict[str, str],
           seed: int = 7) -> tuple[list[dict], dict]:
     """Zwraca (zadania, statystyki układów). Deterministycznie dla danego `seed` i danych."""
@@ -206,27 +236,26 @@ def build(prices: dict[str, pd.DataFrame], names: dict[str, str], markets: dict[
         df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
         f = _features(df)
         fwd = (df["Close"].shift(-HORIZON) / df["Close"] - 1) * 100
-        atr_pct = f["atr"] / f["close"] * 100
+        touch, _ = first_touch(df, f["atr"])
+        decided = pd.Series(np.isin(touch, (1, -1)), index=df.index)
         valid = fwd.notna() & f["ma200"].notna()
-        base["n"] += int(valid.sum())
-        base["up"] += int((fwd[valid] > 0).sum())
+        vd = valid & decided
+        base["n"] += int(vd.sum())
+        base["up"] += int((touch[vd.to_numpy()] == 1).sum())
         base["ret_sum"] += float(fwd[valid].sum())
+        base["n_ret"] = base.get("n_ret", 0) + int(valid.sum())
         for k, mask in detect(df).items():
             m = mask.fillna(False) & valid
             sign = 1 if SETUPS[k]["dir"] == "long" else -1
-            r = fwd[m] * sign
+            md = (m & decided).to_numpy()
             stats[k]["n"] += int(m.sum())
-            stats[k]["hit"] += int((r > 0).sum())
-            stats[k]["ret_sum"] += float(r.sum())
-            pos = np.flatnonzero(m.to_numpy())
-            for i in pos:
+            stats[k]["n_dec"] = stats[k].get("n_dec", 0) + int(md.sum())
+            stats[k]["hit"] += int((touch[md] == sign).sum())
+            stats[k]["ret_sum"] += float((fwd[m] * sign).sum())
+            for i in np.flatnonzero(md):
                 if i < BEFORE or i + AFTER >= len(df):
                     continue
-                move = fwd.iloc[i] * sign
-                big = abs(fwd.iloc[i]) >= CLEAR_MOVE_ATR * atr_pct.iloc[i]
-                if not big:
-                    continue
-                cands[k]["clear" if move > 0 else "trap"].append((sym, i))
+                cands[k]["clear" if touch[i] == sign else "trap"].append((sym, i))
     puzzles = []
     for k in SETUPS:
         n_trap = round(PER_SETUP * TRAP_SHARE)
@@ -250,11 +279,13 @@ def build(prices: dict[str, pd.DataFrame], names: dict[str, str], markets: dict[
         p["id"] = n
     out_stats = {}
     for k, s in stats.items():
-        out_stats[k] = {"n": s["n"], "hit_pct": round(s["hit"] / s["n"] * 100, 1) if s["n"] else None,
+        nd = s.get("n_dec", 0)
+        out_stats[k] = {"n": s["n"], "n_decided": nd, "hit_pct": round(s["hit"] / nd * 100, 1) if nd else None,
                         "avg_ret_pct": round(s["ret_sum"] / s["n"], 2) if s["n"] else None}
     base_up = round(base["up"] / base["n"] * 100, 1) if base["n"] else None
-    base_ret = round(base["ret_sum"] / base["n"], 2) if base["n"] else None
-    return puzzles, {"setups": out_stats, "base_up_pct": base_up, "base_ret_pct": base_ret, "horizon": HORIZON}
+    base_ret = round(base["ret_sum"] / base["n_ret"], 2) if base.get("n_ret") else None
+    return puzzles, {"setups": out_stats, "base_up_pct": base_up, "base_ret_pct": base_ret, "horizon": HORIZON,
+                     "atr_mult": CLEAR_MOVE_ATR}
 
 
 def _puzzle(setup: str, sym: str, i: int, kind: str, df: pd.DataFrame, name: str, market: str) -> dict:
@@ -267,12 +298,28 @@ def _puzzle(setup: str, sym: str, i: int, kind: str, df: pd.DataFrame, name: str
     c1 = float(df["Close"].iloc[i + HORIZON])
     ret = (c1 / c0 - 1) * 100
     path = df["Close"].iloc[i + 1: i + HORIZON + 1] / c0 - 1
+    atr = float(f["atr"])
+    lvl = atr * CLEAR_MOVE_ATR
+    touch, day = first_touch(df.iloc[i: i + HORIZON + 1], pd.Series(atr, index=df.index[i: i + HORIZON + 1]))
+    res, k = int(touch[0]), int(day[0])
+    answer = "long" if res == 1 else "short"
+    # jak daleko cena poszła w drugą stronę, zanim padło rozstrzygnięcie (sesje 1…k)
+    win = df.iloc[i + 1: i + k + 1]
+    if answer == "long":
+        j = int(np.argmin(win["Low"].to_numpy())); against = float(win["Low"].iloc[j])
+    else:
+        j = int(np.argmax(win["High"].to_numpy())); against = float(win["High"].iloc[j])
     return {
         "setup": setup, "kind": kind, "symbol": sym, "name": name, "market": market,
         "date": f"{df.index[i]:%Y-%m-%d}", "end": f"{df.index[i + HORIZON]:%Y-%m-%d}",
         "dates": [f"{d:%Y-%m-%d}" for d in seg.index],
         "decision": BEFORE - 1, "bars": bars,
-        "answer": "long" if ret > 0 else "short",
+        "answer": answer,
+        "rule": {"up": round(c0 + lvl, 4), "down": round(c0 - lvl, 4), "close": round(c0, 4),
+                 "level_pct": round(lvl / c0 * 100, 2), "atr_mult": CLEAR_MOVE_ATR},
+        "hit_day": k, "hit_date": f"{df.index[i + k]:%Y-%m-%d}",
+        "against_pct": round((against / c0 - 1) * 100, 2), "against_date": f"{win.index[j]:%Y-%m-%d}",
+        "against_share": round(abs(against - c0) / lvl, 2),
         "ret_pct": round(ret, 2), "best_pct": round(float(path.max()) * 100, 2),
         "worst_pct": round(float(path.min()) * 100, 2),
         "facts": _facts(setup, f),
@@ -281,7 +328,7 @@ def _puzzle(setup: str, sym: str, i: int, kind: str, df: pd.DataFrame, name: str
 
 def export_files(prices, names, markets) -> tuple[dict, list[dict]]:
     puzzles, stats = build(prices, names, markets)
-    index = {"horizon": HORIZON, "base_up_pct": stats["base_up_pct"], "base_ret_pct": stats["base_ret_pct"],
+    index = {"horizon": HORIZON, "atr_mult": CLEAR_MOVE_ATR, "base_up_pct": stats["base_up_pct"], "base_ret_pct": stats["base_ret_pct"],
              "trap_share": TRAP_SHARE, "sources": SOURCES,
              "setups": {k: {**{kk: v for kk, v in s.items() if kk != "sources"},
                             "sources": [SOURCES[x] for x in s["sources"]], **stats["setups"][k]}

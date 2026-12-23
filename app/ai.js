@@ -37,7 +37,7 @@
     return `<details class="card aibox"><summary><b>☀️ Skrót na dziś</b> <span class="small">${esc(lead)}</span></summary>
       ${(b.points || []).map(p => `<p class="small">${(p.markets || []).map(m => `<span class="badge">${esc(m)}</span>`).join(" ")} ${esc(p.text)} <span class="src">${cite(p.src)}</span></p>`).join("")}
       ${b.calendar?.length ? `<table class="small"><tbody>${b.calendar.map(e => `<tr><td>${IMPACT[e.impact] || ""} ${esc(e.time || "cały dzień")}</td><td class="wrap">${esc(e.name)} <span class="muted">(${esc(e.country)})</span></td>
-        <td class="num">${e.forecast ? `prognoza ${esc(e.forecast)}` : ""}${e.previous ? `<br><span class="muted">poprzednio ${esc(e.previous)}</span>` : ""}</td></tr>`).join("")}</tbody></table>`
+        <td class="num">${e.forecast ? `prognoza ${esc(e.forecast.replace(".", ","))}` : ""}${e.previous ? `<br><span class="muted">poprzednio ${esc(e.previous.replace(".", ","))}</span>` : ""}</td></tr>`).join("")}</tbody></table>`
         : b.calendar_ok ? '<p class="small muted">W kalendarzu nie ma dziś ważnych publikacji z USA.</p>' : '<p class="small muted">Kalendarz publikacji jest dziś niedostępny.</p>'}
       <p class="src">Skrót napisał Gemini z nagłówków i kalendarza o ${hm(b.generated_utc)}. To kontekst, nie sygnał. Kalendarz obejmuje USA i EBC; polskich publikacji w nim nie ma.</p></details>`;
   }

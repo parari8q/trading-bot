@@ -32,8 +32,31 @@ def test_build_puzzles_complete():
     for p in puzzles:
         assert len(p["bars"]) == len(p["dates"]) == P.BEFORE + P.AFTER
         assert p["decision"] == P.BEFORE - 1
-        assert p["answer"] == ("long" if p["ret_pct"] > 0 else "short")
+        r = p["rule"]
+        bars = p["bars"][p["decision"] + 1: p["decision"] + 1 + p["hit_day"]]
+        # rozstrzygnięcie: w dniu trafienia dotknięta jest tylko linia odpowiedzi, wcześniej żadna
+        for b in bars[:-1]:
+            assert b[1] < r["up"] and b[2] > r["down"]
+        last = bars[-1]
+        if p["answer"] == "long":
+            assert last[1] >= r["up"] and last[2] > r["down"]
+        else:
+            assert last[2] <= r["down"] and last[1] < r["up"]
+        assert 0 <= p["against_share"] < 1
         assert p["dates"][p["decision"]] == p["date"]
         assert p["facts"]
     assert set(stats["setups"]) == set(P.SETUPS)
     assert 0 < stats["base_up_pct"] < 100
+
+
+def test_first_touch_rules():
+    idx = pd.bdate_range("2020-01-01", periods=6)
+    df = pd.DataFrame({"Open": 100.0, "Close": 100.0,
+                       "High": [100, 101, 99.5, 103, 100, 100], "Low": [100, 98.5, 99, 99, 96, 100]}, index=idx)
+    atr = pd.Series(1.0, index=idx)
+    res, day = P.first_touch(df, atr, mult=2, horizon=4)
+    # dzień 0: short chwilę działa (98,5), ale pierwsza dotknięta jest górna linia 102 w 3. sesji
+    assert res[0] == 1 and day[0] == 3
+    both = df.copy(); both.loc[idx[1], ["High", "Low"]] = [103, 97]
+    r2, _ = P.first_touch(both, atr, mult=2, horizon=4)
+    assert r2[0] == 2  # obie linie w jednej świecy – nierozstrzygnięte
