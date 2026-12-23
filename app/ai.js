@@ -204,9 +204,11 @@ Zasady:
       }
     }
   }
+  const busy = {};                                             // przeciążone modele: przez 5 minut na koniec kolejki
   async function askOnce(key, list, ctx, chat, signal) {
     let last;
-    for (const model of list) {
+    const late = m => (busy[m] || 0) > Date.now() ? 1 : 0;
+    for (const model of [...list].sort((a, b) => late(a) - late(b))) {
       if ((limits()[model] || 0) > Date.now()) continue;
       const r = await fetch(`${API}/${model}:generateContent`, { method: "POST", signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: `${SYS}\n\nFAKTY:\n${JSON.stringify(ctx.facts)}\n\n${ctx.bars}` }] }, contents: chat, generationConfig: { temperature: .3 } }) });
@@ -219,6 +221,7 @@ Zasady:
       if (r.status === 429) { localStorage.setItem(LIMITS, JSON.stringify({ ...limits(), [model]: limitUntil(body) })); continue; }
       last = Object.assign(new AiError(friendly(r.status, body)), { badKey: r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(body)) });
       if (last.badKey) throw last;
+      if (r.status >= 500) busy[model] = Date.now() + 3e5;
       if (r.status === 404) localStorage.removeItem(MODEL);      // model wycofany: następny z listy
     }
     if (last) throw last;
@@ -277,7 +280,7 @@ Zasady:
           if (mine.signal.aborted) return;
           if (e.badKey) { localStorage.removeItem(KEY); localStorage.removeItem(MODEL); setup(e.message); return; }
           box.className = "aia warn"; box.textContent = e instanceof AiError ? e.message : "Nie udało się połączyć z Gemini. Sprawdź internet i spróbuj jeszcze raz.";
-          q.value = text;
+          box.scrollIntoView({ block: "nearest" }); q.value = text;
         }
         btn.disabled = false;
       };

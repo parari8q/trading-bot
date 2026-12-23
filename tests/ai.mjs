@@ -84,14 +84,17 @@ async function scenario(name, opts) {
   mode = "busy"; await page.fill("#aiQ", "A stop?"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 2);
   ok(calls.at(-1).u.includes("3.6") && calls.at(-1).body.contents.length === 3, `${name}: brak zapasowego modelu albo historii rozmowy`);
+  const n0 = calls.length; await page.fill("#aiQ", "Dalej"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 3);
+  ok(calls.length === n0 + 1 && !calls.at(-1).u.includes("3.8"), `${name}: przeciążony model nadal pytany jako pierwszy`);
   // limit na minutę we wszystkich modelach: aplikacja sama czeka i pyta jeszcze raz
   mode = "minute"; minuteFrom = calls.length; await page.fill("#aiQ", "A cel?"); await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 3, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak ponowienia po limicie na minutę`));
+  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 4, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak ponowienia po limicie na minutę`));
   // limit dzienny nowszych modeli: odpowiada Flash-Lite, a następne pytanie idzie od razu do niego
   await page.waitForTimeout(2100); mode = "day"; await page.fill("#aiQ", "A wejście?"); await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 4, null, { timeout: 15000 }).catch(() => ok(false, `${name}: Flash-Lite nie przejął rozmowy`));
+  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 5, null, { timeout: 15000 }).catch(() => ok(false, `${name}: Flash-Lite nie przejął rozmowy`));
   const before = calls.length; await page.fill("#aiQ", "A wyjście?"); await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 5, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak drugiej odpowiedzi Flash-Lite`));
+  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 6, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak drugiej odpowiedzi Flash-Lite`));
   ok(calls.length === before + 1 && calls.at(-1).u.includes("lite"), `${name}: model z wyczerpanym limitem jest pytany ponownie`);
   mode = "limit"; await page.fill("#aiQ", "Jeszcze"); await page.keyboard.press("Enter");
   await page.waitForSelector(".aia.warn");
