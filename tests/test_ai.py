@@ -61,7 +61,8 @@ def test_journal_facts_and_review_inputs_build_from_repo_data():
 def test_run_does_only_what_is_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(ai, "OUT", tmp_path)
     calls = []
-    monkeypatch.setattr(ai, "make_brief", lambda now: calls.append("brief") or {"date": f"{now.astimezone(ai.PL).date()}"})
+    ai._save("brief.json", {"generated_utc": "2026-12-23T00:05:00Z"})         # zrobiony w nocy: rano powstaje nowy
+    monkeypatch.setattr(ai, "make_brief", lambda now: calls.append("brief") or {"generated_utc": ai._stamp(now)})
     monkeypatch.setattr(ai, "make_weekly", lambda now: calls.append("weekly") or {"week": ai.week_key(now), "items": []})
     monkeypatch.setattr(ai, "review_subjects", lambda: [{"id": f"s{i}", "hash": "h"} for i in range(4)])
     monkeypatch.setattr(ai, "make_review", lambda s, now: calls.append(s["id"]) or {"hash": s["hash"]})
@@ -84,3 +85,8 @@ def test_one_failure_does_not_block_the_rest(tmp_path, monkeypatch):
     assert "brief" in res["done"] and "brak GEMINI_API_KEY" in res["errors"]["weekly"]
     with pytest.raises(ai.GeminiError):
         ai.gemini("a", "b")
+
+
+def test_event_names():
+    assert ai.event_name("Final GDP q/q") == "PKB" and ai.event_name("Final GDP Price Index q/q").startswith("Deflator")
+    assert ai.event_name("Coś nowego") == "Coś nowego"

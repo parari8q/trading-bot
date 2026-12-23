@@ -56,7 +56,7 @@ async function scenario(name, opts) {
   await go("#/", '[data-ai="brief"] details');
   ok(!(await page.$('[data-ai="brief"] summary b + span b')), `${name}: HTML z tekstu modelu nie jest zamieniony na zwykły tekst`);
   await shot("dzis"); await page.click('[data-ai="brief"] summary');
-  ok(/prognoza 0.3%/.test(await page.textContent('[data-ai="brief"]')) && !!(await page.$('[data-ai="brief"] a[href="https://example.com/a"]')), `${name}: skrót bez kalendarza lub źródła`);
+  ok(/prognoza 0,3%/.test(await page.textContent('[data-ai="brief"]')) && !!(await page.$('[data-ai="brief"] a[href="https://example.com/a"]')), `${name}: skrót bez kalendarza lub źródła`);
   await fits("skrót"); await shot("dzis-otwarty");
   await go("#/zagrania/US100", '[data-ai="weekly"] details');
   await page.click('[data-ai="weekly"] summary');
