@@ -672,8 +672,9 @@ function pzStatsTable(idx) {
   const rows = Object.values(idx.setups).map(s => `<div class="pzstat"><div><b>${esc(s.name)}</b> <span class="muted small">${SETUP_DIR[s.dir]}</span></div>
     <div class="small">trafione <b>${num(s.hit_pct, 1)}%</b> · średnio ${pct(s.avg_ret_pct, 2)} · ${s.n.toLocaleString('pl-PL')} przypadków</div></div>`).join('');
   return `<div class="card">${rows}</div>
-    <p class="small muted">„Trafione” = kurs po ${idx.horizon} sesjach poszedł w kierunku układu. „Średnio” = średnia zmiana kursu w stronę układu.
-    Dla porównania zwykły, losowy dzień: wzrost w ${num(idx.base_up_pct, 1)}% przypadków, średnio ${num(idx.base_ret_pct, 2)}%.</p>`;
+    <p class="small muted">„Trafione” = w ciągu ${idx.horizon} sesji cena najpierw dotknęła linii w kierunku układu (${num(idx.atr_mult || 2, 0)}× średni dzienny ruch od zamknięcia), a nie tej po drugiej stronie.
+    Liczymy tylko przypadki rozstrzygnięte. „Średnio” = średnia zmiana kursu po ${idx.horizon} sesjach w stronę układu.
+    Dla porównania zwykły, losowy dzień: górna linia pierwsza w ${num(idx.base_up_pct, 1)}% przypadków, średnio ${num(idx.base_ret_pct, 2)}%.</p>`;
 }
 
 async function viewPuzzles() {
@@ -681,7 +682,9 @@ async function viewPuzzles() {
   const sc = pzScore(idx);
   $view.innerHTML = `<h1>🧩 Zadania z wykresów</h1>
     <div class="card">
-      <p>Widzisz wykres prawdziwej spółki do <b>dnia decyzji</b> (ostatnia świeca). Zdecyduj: <b>long</b> (kurs w ciągu ${idx.horizon} sesji wzrośnie) czy <b>short</b> (spadnie).
+      <p>Widzisz wykres prawdziwej spółki do <b>dnia decyzji</b> (ostatnia świeca). Na wykresie są dwie linie w tej samej odległości od ostatniego zamknięcia:
+      <span class="up">zielona</span> wyżej i <span class="down">czerwona</span> niżej (${num(idx.atr_mult, 0)}× średni dzienny ruch). Zdecyduj: <b>long</b> – cena <b>najpierw</b> dotknie zielonej,
+      czy <b>short</b> – najpierw dotknie czerwonej. Masz ${idx.horizon} sesji. Tak działają cel i stop loss: liczy się, co padnie pierwsze, a nie chwilowy ruch.
       Nazwa spółki i daty są ukryte do odpowiedzi. Potem zobaczysz, co było dalej, i wyjaśnienie: co dało się wyczytać z wykresu, co mówią poradniki i badania.</p>
       <p class="small muted">Na wykresie są średnie 50 i 200 dni, wolumen i RSI(14). Uczciwie: zadania wybrałem tak, że ok. ${Math.round((1 - idx.trap_share) * 100)}% to przypadki, gdy układ zadziałał wyraźnie,
       a ok. ${Math.round(idx.trap_share * 100)}% to pułapki. W prawdziwych danych przewaga takich układów jest dużo mniejsza – tabela niżej.</p>
@@ -696,6 +699,7 @@ async function viewPuzzles() {
   if (r) r.onclick = () => { localStorage.removeItem(PZ_KEY); viewPuzzles(); };
 }
 
+const idx_h = p => (p.hit_day ? Math.max(10, p.hit_day) : 10);
 async function mountPuzzleChart(p, reveal) {
   disposeChart();
   chart = klinecharts.init('kchart', { timezone: 'UTC' });
@@ -714,8 +718,23 @@ async function mountPuzzleChart(p, reveal) {
   chart.createIndicator({ name: 'VOL' });
   chart.createIndicator({ name: 'RSI', calcParams: [14], precision: 0 });
   chart.setBarSpace(isSmall() ? 4 : 7);
+  const d = kb[p.decision], r = p.rule;
+  if (r) {
+    // linie celu: górna = long wygrywa, dolna = short wygrywa (ta sama odległość od zamknięcia)
+    const sty = col => ({ line: { color: col, size: 2, style: 'dashed', dashedValue: [8, 4] } });
+    if (reveal) {
+      const t1 = kb[Math.min(p.decision + idx_h(p), kb.length - 1)].timestamp;
+      for (const [v, col] of [[r.up, '#26a69a'], [r.down, '#ef5350']])
+        chart.createOverlay({ name: 'segment', lock: true, styles: sty(col), points: [{ timestamp: d.timestamp, value: v }, { timestamp: t1, value: v }] });
+      const h = kb[p.decision + p.hit_day];
+      chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: p.answer === 'long' ? 'górna dotknięta' : 'dolna dotknięta',
+        points: [{ timestamp: h.timestamp, value: p.answer === 'long' ? h.high : h.low }] });
+    } else {
+      for (const [v, col] of [[r.up, '#26a69a'], [r.down, '#ef5350']])
+        chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: sty(col), points: [{ timestamp: d.timestamp, value: v }] });
+    }
+  }
   if (reveal) {
-    const d = kb[p.decision];
     chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: 'decyzja', points: [{ timestamp: d.timestamp, value: d.high }] });
     chart.createOverlay({ name: 'priceLine', lock: true, points: [{ timestamp: d.timestamp, value: d.close }] });
   }
@@ -731,7 +750,8 @@ async function viewPuzzle(id) {
   const sc = pzScore(idx);
   $view.innerHTML = `<div class="row" style="justify-content:space-between"><h1 style="margin:0">🧩 Zadanie ${p.id}</h1>
       <a class="btn" href="#/zadania">Wszystkie · ${sc.ok}/${sc.n}</a></div>
-    <p class="muted small">Ostatnia świeca to dzień decyzji (zamknięcie). Co będzie przez kolejne ${idx.horizon} sesji?</p>
+    <p class="muted small">Ostatnia świeca to dzień decyzji (zamknięcie ${p.rule ? num(p.rule.close, 2) : ''}). Którą linię cena dotknie <b>najpierw</b> w ciągu ${idx.horizon} sesji:
+      <span class="up">zieloną ${p.rule ? num(p.rule.up, 2) : ''}</span> (long) czy <span class="down">czerwoną ${p.rule ? num(p.rule.down, 2) : ''}</span> (short)? Obie są ${p.rule ? num(p.rule.level_pct, 1) + '%' : ''} od zamknięcia.</p>
     <div id="kchart" class="chartbox pzchart"></div>
     <div id="pzask" class="row pzask"><button class="pzbtn up" data-a="long">⬆ Long</button><button class="pzbtn down" data-a="short">⬇ Short</button></div>
     <div id="pzres"></div>`;
@@ -760,6 +780,15 @@ function pzVerdict(idx, s) {
   return v;
 }
 
+// uczciwe wyjaśnienie, gdy druga strona przez chwilę była na plusie
+function pzAgainst(p) {
+  if (!p.rule || p.against_share < 0.35) return '';
+  const other = p.answer === 'long' ? 'short' : 'long';
+  return `<p class="small">ℹ️ ${other === 'short' ? 'Short' : 'Long'} przez chwilę działał: do ${dmyy(p.against_date)} cena ${other === 'short' ? 'spadła' : 'wzrosła'} o ${num(Math.abs(p.against_pct), 1)}%
+    (${Math.round(p.against_share * 100)}% drogi do ${other === 'short' ? 'czerwonej' : 'zielonej'} linii), ale jej nie dotknęła – potem ruch się odwrócił i pierwsza padła ${p.answer === 'long' ? 'zielona' : 'czerwona'}.
+    Z celem i stopem taki ${other} skończyłby się stratą, choć na wykresie przez moment wyglądał dobrze.</p>`;
+}
+
 function showPuzzleResult(idx, p, a, ok) {
   const s = idx.setups[p.setup];
   const cur = p.market === 'GPW' ? 'GPW' : 'USA';
@@ -768,19 +797,21 @@ function showPuzzleResult(idx, p, a, ok) {
   const el = document.getElementById('pzres');
   el.innerHTML = `<div class="card pzcard ${ok ? 'ok' : 'bad'}">
       <h3>${ok ? '✅ Dobrze!' : '❌ Tym razem nie.'} Właściwa odpowiedź: ${SETUP_DIR[p.answer]}</h3>
-      <p><b>${esc(p.name)}</b> (${esc(p.symbol)}, ${cur}), decyzja ${dmyy(p.date)}. Po ${idx.horizon} sesjach (${dmyy(p.end)}): ${pct(p.ret_pct)}
-      <span class="muted small">· po drodze najwyżej ${pct(p.best_pct)}, najniżej ${pct(p.worst_pct)}</span></p>
+      <p><b>${esc(p.name)}</b> (${esc(p.symbol)}, ${cur}), decyzja ${dmyy(p.date)}.
+      ${p.rule ? `Najpierw dotknięta została <b class="${p.answer === 'long' ? 'up' : 'down'}">${p.answer === 'long' ? 'zielona linia' : 'czerwona linia'}</b> – w ${p.hit_day}. sesji (${dmyy(p.hit_date)}).` : ''}
+      <span class="muted small">Po ${idx.horizon} sesjach (${dmyy(p.end)}): ${pct(p.ret_pct)} · po drodze najwyżej ${pct(p.best_pct)}, najniżej ${pct(p.worst_pct)}</span></p>
+      ${pzAgainst(p)}
     </div>
     <div class="card" style="margin-top:10px">
       <h3>Co było widać: ${esc(s.name)} (${SETUP_DIR[s.dir]})</h3>
       <p>${esc(s.look)}</p>
       <ul>${p.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-      ${trap ? `<p class="warn">⚠️ To była <b>pułapka</b>: układ wskazywał ${SETUP_DIR[s.dir]}, a kurs poszedł w drugą stronę. Tak kończy się ok. ${num(100 - s.hit_pct, 0)}% takich układów w naszych danych – dlatego zawsze stop loss i mała pozycja.</p>` : ''}
+      ${trap ? `<p class="warn">⚠️ To była <b>pułapka</b>: układ wskazywał ${SETUP_DIR[s.dir]}, a cena najpierw dotknęła linii po drugiej stronie. Tak kończy się ok. ${num(100 - s.hit_pct, 0)}% takich układów w naszych danych – dlatego zawsze stop loss i mała pozycja.</p>` : ''}
       <h3>Co mówią poradniki</h3><p>${esc(s.guides)}</p>
       <h3>Co mówią badania</h3><p>${esc(s.research)}</p>
       <h3>Jak często to działa naprawdę</h3>
-      <p>W naszych danych ten układ wystąpił ${s.n.toLocaleString('pl-PL')} razy. Kurs poszedł w jego stronę w <b>${num(s.hit_pct, 1)}%</b> przypadków, średnio ${pct(s.avg_ret_pct, 2)} w ${idx.horizon} sesji.
-      Dla porównania zwykły dzień: wzrost w ${num(idx.base_up_pct, 1)}%, średnio ${num(idx.base_ret_pct, 2)}%.
+      <p>W naszych danych ten układ wystąpił ${s.n.toLocaleString('pl-PL')} razy. Cena najpierw dotknęła linii w jego stronę w <b>${num(s.hit_pct, 1)}%</b> rozstrzygniętych przypadków; średnia zmiana po ${idx.horizon} sesjach ${pct(s.avg_ret_pct, 2)}.
+      Dla porównania zwykły dzień: górna linia pierwsza w ${num(idx.base_up_pct, 1)}%, średnio ${num(idx.base_ret_pct, 2)}%.
       ${pzVerdict(idx, s)}</p>
       <details><summary class="small"><b>Źródła</b></summary><ul class="small">${src}</ul></details>
     </div>
