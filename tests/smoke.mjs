@@ -134,7 +134,6 @@ ok((await page.$$("#view .grid .card")).length >= 3, "Analiza zagrań: brak por�
 check("Analiza zagrań");
 const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
-for (const t of ["changelog", "daily", "weekly", "latest"]) await go(`#/history/${t}`, `Historia ${t}`);
 await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
 for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`, ".cfdcard");
 {
@@ -217,9 +216,22 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   await page.reload(); await page.waitForTimeout(500);
   check("Ceny jak w XTB");
 }
+await go("#/history", "Dziennik zmian", ".log");
 await go("#/variants/cfd", "Strategie CFD", "#view table tr.click");
 for (const h of await page.$$eval('a[href^="#/cfdstrat/"]', (a) => [...new Set(a.map((x) => x.getAttribute("href")))].slice(0, 15)))
   await go(h, `Strategia CFD ${h}`, ".how");
+{ // zagranie na stronie strategii CFD: dotknięcie pokazuje wykres tamtej sesji z wejściem i wyjściem
+  await page.goto(URL0 + "#/cfdstrat/US100/orb30"); await page.waitForSelector("tr[data-tr]");
+  await page.click('tr[data-tr="0"]'); await page.waitForSelector("tr.trdet");
+  await page.waitForTimeout(800);
+  const st = await page.evaluate(() => ({ chart: !!document.querySelector("tr.trdet #kchart canvas"), ov: window.appChart ? window.appChart.getOverlays().length : 0,
+    ask: !!document.querySelector("tr.trdet [data-ask]"), note: !!document.querySelector("tr.trdet p.muted") }));
+  ok(st.ask, "Zagranie CFD: brak przycisku pytania pod wykresem");
+  ok(st.note || (st.chart && st.ov >= 2), `Zagranie CFD: brak wykresu sesji albo znaczników (${JSON.stringify(st)})`);
+  await page.click('tr[data-tr="0"]'); await page.waitForTimeout(200);
+  ok(!(await page.$("tr.trdet")), "Zagranie CFD: drugie dotknięcie nie zamyka wykresu");
+  check("Wykres zagrania CFD");
+}
 await page.goto(URL0 + "#/chart"); await page.waitForSelector("#segf a");
 for (const k of ["idx", "wig20", "mwig40", "us", "all"]) {
   await page.click(`#segf a[data-k="${k}"]`);

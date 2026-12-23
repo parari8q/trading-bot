@@ -70,8 +70,9 @@ async function scenario(name, opts) {
   await go(`#/variant/${vid}`, '[data-ai="review"] details');
 
   // rozmowa: najpierw klucz, potem pytanie, ciąg dalszy, zapasowy model, limit, zły klucz
-  await go("#/cfdstrat/US100/orb5", "tr[data-ask]");
-  await page.click("tr[data-ask]");
+  await go("#/cfdstrat/US100/orb5", "tr[data-tr]");
+  await page.click('tr[data-tr="0"]');                  // dotknięcie zagrania otwiera wykres sesji, pytanie jest na przycisku pod nim
+  await page.waitForSelector("tr.trdet [data-ask]"); await page.click("tr.trdet [data-ask]");
   await page.waitForSelector("#aiKey"); await shot("klucz");
   await page.fill("#aiKey", "klucz-test"); await page.click(".aikey button[type=submit]");
   await page.click("#aiChips button");
