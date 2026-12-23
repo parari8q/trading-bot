@@ -34,6 +34,8 @@ h3 { font-size: 15px; margin: 0 0 6px; }
 .badge.exp { color: var(--exp); } .badge.retired { opacity: .6; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; margin: 8px 0; }
 .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.why.earn { border-left: 3px solid #d29922; }
+.earntag { color: #d29922; }
 .why { font-size: 13px; color: #c9d1d9; background: var(--panel2); border-radius: 8px; padding: 8px 10px; margin: 8px 0 0; }
 button, .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }

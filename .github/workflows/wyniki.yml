@@ -1,0 +1,50 @@
+name: Terminy wyników spółek
+
+# Daty raportów kwartalnych spółek z USA (Yahoo) → state/earnings.json → ostrzeżenia w aplikacji.
+# Bez AI. Strona weźmie nowy plik przy najbliższym odświeżeniu (co ~15 min w godzinach sesji).
+on:
+  workflow_run:
+    workflows: ["Codzienne sygnały"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ["bot/earnings.py", ".github/workflows/wyniki.yml"]
+  workflow_dispatch:
+    inputs:
+      proba:
+        description: "Tylko podgląd terminów dla symboli, np. PKN.WA,PKO.WA (bez zapisu)"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wyniki
+  cancel-in-progress: false
+
+jobs:
+  terminy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m bot.cli earnings ${PROBA:+--proba "$PROBA"}
+        env:
+          PROBA: ${{ inputs.proba }}
+      - name: Zapisz terminy
+        run: |
+          [ -f state/earnings.json ] || exit 0
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git add state/earnings.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Terminy wyników spółek $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1

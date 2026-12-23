@@ -107,6 +107,24 @@ for (const [i, s] of syms.entries()) {
   check(`Wykres ${s} przyciski`);
 }
 
+{
+  // ostrzeżenie o wynikach spółki: podstawione terminy (bliski, przedział, daleki, miniony)
+  const day = (n) => new Date(Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date())) + n * 864e5).toISOString().slice(0, 10);
+  const vs = await (await fetch(`${URL0}data/variants.json`)).json();
+  const held = vs.filter((v) => v.role !== "retired").flatMap((v) => v.positions.map((p) => p.symbol))[0];
+  const E = { AAPL: [day(3)], MSFT: [day(2), day(6)], NVDA: [day(40)], AMZN: [day(-1)], ...(held ? { [held]: [day(1)] } : {}) };
+  await page.route(/data\/earnings\.json/, (r) => r.fulfill({ json: E }));
+  await page.reload();
+  const text = async (s) => { await go(`#/chart/${s}`, `Wyniki ${s}`, "#kchart canvas"); return page.textContent("#view"); };
+  ok(/Uwaga, wyniki za 3 dni/.test(await text("AAPL")), "Wyniki spółki: brak ostrzeżenia przy bliskim terminie");
+  ok(/Uwaga, wyniki między/.test(await text("MSFT")), "Wyniki spółki: brak ostrzeżenia przy przedziale dat");
+  const far = await text("NVDA");
+  ok(/Najbliższe wyniki kwartalne/.test(far) && !/Uwaga, wyniki/.test(far), "Wyniki spółki: zły opis dalekiego terminu");
+  ok(!/yniki kwartalne|Uwaga, wyniki/.test(await text("AMZN")), "Wyniki spółki: pokazuje miniony termin");
+  if (held) { await go("#/", "Pulpit z wynikami", ".today"); ok(/wyniki jutro/.test(await page.textContent("#view")), "Wyniki spółki: brak znaku przy otwartej pozycji"); }
+  await page.unroute(/data\/earnings\.json/);
+  await page.reload(); await page.waitForTimeout(800);
+}
 await go("#/variants", "Strategie", "details.how");
 await go("#/zagrania/US100", "Analiza zagrań", "#jrSel");
 ok((await page.$$("#view table tr[data-s]")).length >= 5, "Analiza zagrań: brak tabeli strategii");
