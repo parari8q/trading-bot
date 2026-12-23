@@ -1,8 +1,8 @@
 {
   "variant": "C2",
-  "last_date": "2026-12-21",
+  "last_date": "2026-12-22",
   "cash": 296.471352,
-  "equity": 1027.771352,
+  "equity": 1039.236375,
   "positions": [
     {
       "symbol": "OPL.WA",
@@ -10,13 +10,13 @@
       "shares": 15.0,
       "entry_date": "2026-11-25",
       "entry_price": 16.6799835015,
-      "stop": 16.918443013127565,
+      "stop": 17.111799992761114,
       "initial_stop": 15.428177979126547,
       "cost_pln": 250.1997525225,
       "risk_pln": 18.77708283560181,
-      "days_held": 19,
-      "pending_exit": null,
-      "last_close": 18.4
+      "days_held": 20,
+      "pending_exit": "time",
+      "last_close": 18.700001
     },
     {
       "symbol": "APR.WA",
@@ -24,13 +24,13 @@
       "shares": 8.0,
       "entry_date": "2026-12-15",
       "entry_price": 28.234449999999995,
-      "stop": 27.827370620403777,
+      "stop": 28.44684514751779,
       "initial_stop": 25.77953610936177,
       "cost_pln": 225.87559999999996,
       "risk_pln": 19.63931112510579,
-      "days_held": 5,
+      "days_held": 6,
       "pending_exit": null,
-      "last_close": 30.75
+      "last_close": 31.450001
     },
     {
       "symbol": "PGE.WA",
@@ -42,10 +42,20 @@
       "initial_stop": 14.897088551445574,
       "cost_pln": 213.25939698050004,
       "risk_pln": 19.59724581170759,
-      "days_held": 3,
+      "days_held": 4,
       "pending_exit": null,
-      "last_close": 16.1
+      "last_close": 16.205
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "VOX.WA",
+      "market": "GPW",
+      "date": "2026-12-22",
+      "close": 151.800003,
+      "stop": 139.25098354220722,
+      "score": 1.1880761649823226,
+      "atr": 5.01960778311711
+    }
+  ]
 }

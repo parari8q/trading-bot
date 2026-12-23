@@ -1,2 +1,3 @@
 symbol,market,entry_date,entry_price,exit_date,exit_price,shares,pnl_pln,r_multiple,days,reason
 ZAB.WA,GPW,2026-12-04,32.2483010015,2026-12-07,32.0,15.0,-4.444515022500013,-0.4855915960586238,1,signal
+PZU.WA,GPW,2026-12-09,68.4024530045,2026-12-22,66.480004,3.0,-6.066507031500038,-0.3774426740233541,4,signal

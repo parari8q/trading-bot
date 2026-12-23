@@ -1,23 +1,8 @@
 {
   "variant": "A3",
-  "last_date": "2026-12-21",
-  "cash": 793.711018,
-  "equity": 992.671018,
-  "positions": [
-    {
-      "symbol": "PZU.WA",
-      "market": "GPW",
-      "shares": 3.0,
-      "entry_date": "2026-12-10",
-      "entry_price": 68.762994006,
-      "stop": 63.505978799501335,
-      "initial_stop": 63.505978799501335,
-      "cost_pln": 206.288982018,
-      "risk_pln": 15.771045619495993,
-      "days_held": 3,
-      "pending_exit": "signal",
-      "last_close": 66.32
-    }
-  ],
+  "last_date": "2026-12-22",
+  "cash": 992.85187,
+  "equity": 992.85187,
+  "positions": [],
   "pending": []
 }

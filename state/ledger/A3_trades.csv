@@ -1,0 +1,2 @@
+symbol,market,entry_date,entry_price,exit_date,exit_price,shares,pnl_pln,r_multiple,days,reason
+PZU.WA,GPW,2026-12-10,68.762994006,2026-12-22,66.480004,3.0,-7.148130036000026,-0.4532438881010899,3,signal
