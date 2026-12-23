@@ -249,3 +249,8 @@ td.wrap { white-space: normal; }
 .indlegend .indl { cursor: pointer; }
 .indlegend .indl i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
 .indlegend .indl b { color: var(--text); font-weight: 600; }
+
+/* wykres sesji pod zagraniem na stronie strategii CFD */
+tr[data-tr].on td { background: var(--panel2); }
+tr.trdet td { padding: 6px 0 10px; white-space: normal; }
+.chartbox.trchart { height: 300px; }

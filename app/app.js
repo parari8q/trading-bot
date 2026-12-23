@@ -611,7 +611,7 @@ async function viewVariants(sub) {
         <div class="row spread"><span>${num(v.final_equity, 0)} zł ${pct((v.final_equity / 1000 - 1) * 100)}</span>${spark(v.equity)}</div>
         <p class="small muted">${esc(shortDiff(v))}</p></a>`).join('')}</div>`).join('') +
     `<h2>Zasady ryzyka</h2><p class="small">Kapitał ${num(meta.risk.start_capital_pln, 0)} zł na wersję · ryzyko ${num(meta.risk.risk_per_trade * 100, 0)}% na transakcję · max ${meta.risk.max_positions} pozycje · pozycja max ${num(meta.risk.max_position_pct * 100, 0)}% kapitału.</p>
-    <p><a class="btn" href="#/history">📜 Dziennik zmian i raporty</a></p>`;
+    <p><a class="btn" href="#/history">📜 Dziennik zmian</a></p>`;
 }
 
 const lastEq = s => (s.equity && s.equity.length ? s.equity[s.equity.length - 1][1] : 1000);
@@ -640,6 +640,12 @@ async function viewCfdStrategies() {
     <p class="small muted" style="margin-top:12px">60 sesji to za mało, żeby ocenić strategię. Prawdziwy sprawdzian to wynik na niby po kilku miesiącach.</p>`;
 }
 
+// dziennik zmian (raporty dzienne i tygodniowe usunięte z apki – decyzja właściciela 23.12.2026; zostają w repo i na Telegramie)
+async function viewHistory() {
+  const h = await load('history.json');
+  $view.innerHTML = `<h1>📜 Dziennik zmian</h1>` + h.changelog.map(e => `<div class="log"><div class="d">${dmyy(e.date)}</div>${md(e.text)}</div>`).join('');
+}
+
 async function viewCfdStrat(mid, sid) {
   const c = await load('cfd.json');
   const m = c.markets.find(x => x.id === mid), s = m && m.strategies.find(x => x.id === sid);
@@ -657,11 +663,71 @@ async function viewCfdStrat(mid, sid) {
       <div class="row spread"><b>Kapitał: ${num(eq, 2)} zł ${pct((eq / 1000 - 1) * 100)}</b><span class="small muted">start 1000 zł</span></div>
       ${equityChart(s.equity)}
       <dl class="kv">${stat(s.test, 'Test wstępny')}${stat(s.live, 'Na niby')}</dl></div>
-    <h2>Zagrania <span class="muted small">(ostatnie ${s.recent.length}; dotknij, żeby zapytać)</span></h2>
+    <h2>Zagrania <span class="muted small">(ostatnie ${s.recent.length}; dotknij, żeby zobaczyć wykres sesji)</span></h2>
     ${s.recent.length ? `<div class="tablewrap"><table><thead><tr><th>Dzień</th><th>Kierunek</th><th>Wejście</th><th>Wyjście</th><th class="num">R</th><th class="num">Wynik</th><th>Powód</th></tr></thead><tbody>
-      ${s.recent.map(x => `<tr class="click" data-ask="cfd|${m.id}|${x.date}|${s.id}|${x.entry_time}"><td>${dmyy(x.date)}</td><td>${x.dir > 0 ? '⬆ long' : '⬇ short'}</td><td>${x.entry_time} · ${num(x.entry, 1)}</td><td>${x.exit_time} · ${num(x.exit, 1)}</td>
+      ${s.recent.map((x, i) => `<tr class="click" data-tr="${i}"><td>${dmyy(x.date)}</td><td>${x.dir > 0 ? '⬆ long' : '⬇ short'}</td><td>${x.entry_time} · ${num(x.entry, 1)}</td><td>${x.exit_time} · ${num(x.exit, 1)}</td>
         <td class="num">${rr(x.r)}</td><td class="num">${zl(x.pnl)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Jeszcze bez zagrań.</p>'}
     <p style="margin-top:12px"><a class="btn" href="#/cfd/${m.id}">Zobacz dzisiejszą sesję ${esc(m.xtb)} →</a></p>`;
+  // wykres sesji pod klikniętym zagraniem: świece z treningu (ostatnie ~60 sesji) i archiwum „Na żywo”
+  let days = null;
+  const dayData = async () => {
+    if (days) return days;
+    days = {};
+    const [rep, arch] = await Promise.all([load(`replay/${m.id}.json`).catch(() => null), load(`sessions/${m.id}.json`).catch(() => null)]);
+    for (const d of rep?.sessions || []) days[d.date] = { bars: d.bars, trades: d.bots };
+    for (const d of arch || []) days[d.date] = { bars: d.bars, trades: d.trades };
+    return days;
+  };
+  document.querySelectorAll('tr[data-tr]').forEach(tr => tr.onclick = async () => {
+    const was = tr.classList.contains('on');
+    disposeChart();
+    document.querySelectorAll('tr.trdet').forEach(x => x.remove());
+    document.querySelectorAll('tr[data-tr].on').forEach(x => x.classList.remove('on'));
+    if (was) return;
+    const x = s.recent[+tr.dataset.tr];
+    tr.classList.add('on');
+    const det = document.createElement('tr');
+    det.className = 'trdet';
+    det.innerHTML = `<td colspan="7"><div id="kchart" class="chartbox trchart"></div><div class="row" style="margin-top:6px">
+      <span class="small muted" id="trinfo"></span><button data-ask="cfd|${m.id}|${x.date}|${s.id}|${x.entry_time}">💬 Zapytaj o to zagranie</button></div></td>`;
+    tr.after(det);
+    // panel ma szerokość widocznej części tabeli i stoi w miejscu przy przewijaniu jej w bok (telefon)
+    const wrap = tr.closest('.tablewrap'), cell = det.firstElementChild;
+    for (const el of cell.children) { el.style.width = (wrap ? wrap.clientWidth - 2 : 340) + 'px'; el.style.position = 'sticky'; el.style.left = '0'; }
+    const d = (await dayData())[x.date];
+    if (!d) { document.getElementById('kchart').outerHTML = '<p class="small muted">Wykresu tej sesji nie ma już w danych (trzymamy ostatnie ~60 sesji). Dzisiejsza sesja jest w zakładce Na żywo.</p>'; return; }
+    await mountTradeChart(d, x, s.id);
+    document.getElementById('trinfo').innerHTML = `${x.dir > 0 ? '⬆ long' : '⬇ short'} ${x.entry_time} → ${x.exit_time} · ${rr(x.r)} · ${esc(x.reason)}`;
+    det.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+}
+
+async function mountTradeChart(d, x, sid) {
+  chart = klinecharts.init('kchart', { timezone: 'Europe/Warsaw' });
+  window.appChart = chart;
+  chart.setStyles('dark');
+  chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
+    candle: { priceMark: { last: { show: false } }, tooltip: { showRule: 'follow_cross' },
+      bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
+  const kb = d.bars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] || 0 }));
+  chart.setSymbol({ ticker: 'sesja', pricePrecision: 1, volumePrecision: 0 });
+  chart.setPeriod({ type: 'minute', span: 5 });
+  await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); } }));
+  const w = document.getElementById('kchart').clientWidth || 360;
+  chart.setOffsetRightDistance(8);
+  chart.setBarSpace(Math.max(1, (w - 85) / (kb.length + 1)));   // cała sesja na szerokość wykresu
+  chart.scrollToRealTime();
+  // to zagranie: dokładnie to z listy, jeśli jest w danych tej sesji
+  const t = (d.trades || []).find(z => z.strategy === sid && (z.entry_t === x.entry_t || hm(z.entry_t) === x.entry_time)) || null;
+  if (!t) return;
+  const col = CFD_COLOR[sid] || '#4c9aff';
+  const line = (v, c, dash) => v != null && chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: c, size: dash ? 1 : 2, style: dash ? 'dashed' : 'solid', dashedValue: [6, 4] } },
+    points: [{ timestamp: t.entry_t, value: v }, { timestamp: t.exit_t, value: dash ? v : t.exit }] });
+  line(t.stop, '#ef5350', true);
+  line(t.target, '#26a69a', true);
+  line(t.entry, col, false);
+  chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `${t.dir > 0 ? '⬆' : '⬇'} wejście`, points: [{ timestamp: t.entry_t, value: t.entry }] });
+  chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `wyjście ${t.r > 0 ? '+' : ''}${num(t.r, 2)} R`, points: [{ timestamp: t.exit_t, value: t.exit }] });
 }
 
 async function viewVariant(id) {
@@ -694,20 +760,6 @@ async function viewVariant(id) {
 }
 
 // --- Historia --------------------------------------------------------------------------------
-async function viewHistory(tab = 'changelog', which) {
-  const h = await load('history.json');
-  const tabs = { changelog: 'Dziennik zmian', daily: 'Raporty dzienne', weekly: 'Raporty tygodniowe', latest: 'Ostatni raport' };
-  let body = '';
-  if (tab === 'changelog') body = h.changelog.map(e => `<div class="log"><div class="d">${dmyy(e.date)}</div>${md(e.text)}</div>`).join('');
-  else if (tab === 'latest') body = `<pre class="report">${esc(h.latest)}</pre>`;
-  else {
-    const list = h[tab] || [];
-    const cur = list.find(r => r.date === which) || list[0];
-    body = `<div class="tabs">${list.map(r => `<a class="btn ${r === cur ? 'on' : ''}" href="#/history/${tab}/${r.date}">${dmy(r.date)}</a>`).join('')}</div>
-      ${cur ? `<pre class="report">${esc(cur.text)}</pre>` : '<p class="muted">Brak raportów.</p>'}`;
-  }
-  $view.innerHTML = `<div class="tabs">${Object.entries(tabs).map(([k, l]) => `<a class="btn" style="${k === tab ? 'border-color:var(--accent);color:var(--accent)' : ''}" href="#/history/${k}">${l}</a>`).join('')}</div>${body}`;
-}
 
 // --- routing ---------------------------------------------------------------------------------
 // --- zadania z wykresów („jak szachowe”): long czy short? -------------------------------------
@@ -2326,7 +2378,7 @@ async function route() {
     else if (page === 'trening') await viewTrener(a);
     else if (page === 'dziennik') await viewJournalEntry(a);
     else if (page === 'variant') await viewVariant(a);
-    else if (page === 'history') await viewHistory(a, b);
+    else if (page === 'history') await viewHistory();
     else if (page === 'zadania') await (a ? viewPuzzle(a) : viewPuzzles());
     else if (page === 'analiza') await (a ? viewConcept(a) : viewAnalysis());
     else if (page === 'cfd') await viewCfd(a, b);
