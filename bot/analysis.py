@@ -60,7 +60,10 @@ CONCEPTS: dict[str, dict] = {
                   "zamykają), ucieczki (w środku trendu) i wyczerpania (na końcu trendu). Mniejsze luki bez "
                   "wiadomości zamykają się częściej niż duże luki po ważnych informacjach.",
         "research": "Badania na rynku USA wskazują, że w dniu luki kurs częściej idzie dalej w jej kierunku, niż "
-                    "ją zamyka, a powiedzenie „każda luka się zamyka” to raczej mit niż reguła. Nasze dane poniżej.",
+                    "ją zamyka, a powiedzenie „każda luka się zamyka” to raczej mit niż reguła. W naszych danych z USA "
+                    "tego samego dnia zamyka się ok. 28% luk, a prawie tyle samo (ok. 27%) odjeżdża dalej o tyle, ile "
+                    "wynosiła luka. Wyższy odsetek na GPW (ok. 48%) robią głównie mało płynne spółki – wśród "
+                    "największych spółek WIG20 jest ok. 31% do 30%, czyli jak rzut monetą.",
         "sources": ["plastun", "murphy"],
     },
     "ema200": {
@@ -291,6 +294,7 @@ def _item(k, sym, name, market, df, i, d, lvl, out) -> dict:
 def build(prices: dict[str, pd.DataFrame], names: dict[str, str], markets: dict[str, str],
           chart_syms: set[str], years: int = 3) -> dict:
     stats = {k: {"n": 0, "ok": 0, "ret": 0.0, "fill5": 0, "long": 0} for k in CONCEPTS}
+    months = {k: {} for k in CONCEPTS}   # miesiąc -> [n, ok, long] (do przedziału ufności liczonego blokami miesięcy)
     split = {k: {} for k in CONCEPTS}   # (grupa) -> [n, ok]
     base = {"n": {}, "up": {}, "ret": {}}
     examples = {k: [] for k in CONCEPTS}
@@ -320,6 +324,8 @@ def build(prices: dict[str, pd.DataFrame], names: dict[str, str], markets: dict[
                     if out is not None:
                         s = stats[k]
                         s["n"] += 1; s["ok"] += out["ok"]; s["ret"] += out["ret"]; s["long"] += d > 0
+                        mv = months[k].setdefault(f"{df.index[i]:%Y-%m}", [0, 0, 0])
+                        mv[0] += 1; mv[1] += int(out["ok"]); mv[2] += int(d > 0)
                         if k == "gap" and out["fill_day"] is not None and out["fill_day"] <= 5:
                             s["fill5"] += 1
                         for g in (f"m:{mkt}", f"d:{'long' if d > 0 else 'short'}",
@@ -359,11 +365,32 @@ def build(prices: dict[str, pd.DataFrame], names: dict[str, str], markets: dict[
                    "base_hit_pct": round(base_hit, 1) if base_hit is not None else None,
                    "base_up_pct": round(base_up, 1) if base_up is not None else None,
                    "today": len(today[k])}
+        base_ret = base["ret"][H] / base["n"][H] if base["n"].get(H) else None
+        if base_ret is not None:   # losowy dzień w tym samym kierunku: long zarabia średni ruch, short go traci
+            summary["base_avg_ret_pct"] = round((2 * long_share - 1) * base_ret, 2)
+        if base_hit is not None and months[k]:
+            arr = np.array(list(months[k].values()), dtype=float)
+            rng = np.random.default_rng(11)
+            diffs = []
+            for _ in range(400):
+                b = arr[rng.integers(0, len(arr), len(arr))]
+                ls = b[:, 2].sum() / b[:, 0].sum()
+                bh = ls * base_up + (1 - ls) * (100 - base_up)
+                diffs.append(b[:, 1].sum() / b[:, 0].sum() * 100 - bh)
+            lo, hi = np.percentile(diffs, [2.5, 97.5])
+            summary["edge_pp"] = round(summary["hit_pct"] - base_hit, 1)
+            summary["edge_ci"] = [round(float(lo), 1), round(float(hi), 1)]
         summary["split"] = {g: {"n": v[0], "hit_pct": round(v[1] / v[0] * 100, 1)} for g, v in sorted(split[k].items()) if v[0] >= 30}
+        last = max((t["date"] for t in today[k]), default=None)
+        summary["today"] = sum(t["date"] == last for t in today[k])
+        summary["today_recent"] = len(today[k])
+        summary["today_date"] = last
         if k == "gap":
+            summary.pop("edge_pp", None); summary.pop("edge_ci", None); summary.pop("base_avg_ret_pct", None)
             summary["fill5_pct"] = round(s["fill5"] / s["n"] * 100, 1) if s["n"] else None
             summary["base_hit_pct"] = None
         out["concepts"].append(summary)
+        out["today_window"] = TODAY_WINDOW
         files[k] = {**summary, **{x: cfg[x] for x in ("what", "rule", "where", "guides", "research", "chart")},
                     "sources": [SOURCES[x] for x in cfg["sources"]],
                     "today_items": sorted(today[k], key=lambda t: t["date"], reverse=True), "examples": items}
