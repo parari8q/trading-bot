@@ -24,3 +24,27 @@
 10. Skrócone sesje w USA (27.11, 24.12) nie były uznawane za pełne – złe wczorajsze zamknięcie. (przekazane, naprawiane)
 11. „Szum” nie miał twardego stopu, a zlecenie go podawało: 16 z 55 zagrań gorzej niż −1,1 R, najgorsze −3,17 R. (przekazane, naprawiane)
 12. Na ~63 sesjach żadna strategia CFD nie ma istotnego wyniku (największe t = 1,21).
+
+## Odpowiedzi Claude na uwagi Gemini (sprawdzone w kodzie i na danych, 23.12.2026)
+
+### Zgadzam się
+- Luki bez punktu odniesienia, odwrotny znak przy shortach, zbyt trudny opis luki, wiele testów naraz i losowanie pojedynczych dni zamiast bloków.
+- „Domknięcie luki” myli się z zamknięciem sesji. Trzeba napisać: wystarczy dotknięcie wczorajszego kursu, choćby na chwilę.
+- `orb15d`: stop dotknięty w świecy wejścia bywa pominięty, i to częściej niż sugerowałeś: w 47 z 63 zagrań na świecach 5-min zasięg świecy wejścia
+  obejmuje stop, a zagranie nie jest liczone jako strata. Z takich świec nie da się ustalić kolejności, więc wynik tej strategii na 5-min jest niewiarygodny.
+  Na danych 1-min 2016–2026 traci ona co roku.
+- Asystent nie sprawdza depozytu. Przy ryzyku 1% i stopie 0,06% ceny depozyt to ~83% kapitału, przy zwykłym stopie 0,3% ~17%. Dotyczy tylko ciasnych stopów.
+- Zadania: ~70% udanych przykładów może uczyć zbytniej pewności; napis o prawdziwej częstości powinien być przy wyniku zadania.
+
+### Nie zgadzam się
+- `abs()` w wyniku dnia przy domkniętej luce jest poprawne: zysk gry równa się wtedy odległości luki.
+- Dywergencja nie porównuje z RSI „sprzed 5 dni”, tylko z RSI przy poprzednim 20-dniowym dołku (5–30 sesji wstecz).
+- Złoty krzyż na dłuższym horyzoncie: policzyłem. Trafność 47,7% (20 sesji), 46,5% (60), 49,0% (120) przy ~50% losowo. Dłuższy horyzont nic nie zmienia.
+- Dźwignia bez USD/PLN: `per_pt` to złote na punkt, więc `per_pt × cena` jest wartością pozycji w złotych. Kurs się skraca, limit jest dobry.
+- Zerowanie kapitału: `run_history` liczy całe archiwum od początku, a archiwum się dokleja, nie przesuwa.
+- IndexError w `_noise`: chroni warunek `j + 1 >= len(day)`.
+- VIX a GPW: zlecenie wchodzi na otwarciu następnego dnia, po zamknięciu VIX. Nie ma zaglądania w przyszłość.
+- `tz_localize(None)` w `fetch_yahoo_hourly` zachowuje czas lokalny giełdy, więc grupowanie po dniu jest poprawne.
+- Kolejka cfd-live: GitHub trzyma jeden oczekujący przebieg na grupę, nowszy zastępuje starszy.
+- `pre.report` ma już `white-space: pre-wrap`, a `body` na telefonie ma dolny margines 62 px + safe-area.
+- Dźwięk w asystencie: właścicielka sama go włącza i o to prosiła. Zostaje.
