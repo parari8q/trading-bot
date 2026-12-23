@@ -68,16 +68,16 @@ function equityChart(points, base = 1000) {
 const EARN_DAYS = 10;
 let EARN = {};
 const loadEarn = async () => { EARN = await load('earnings.json').catch(() => ({})); };
-// najbliższy raport: { days, soon, when } albo null; dni liczone według daty w Nowym Jorku
+// najbliższy raport: { days, soon, when } albo null; dni liczone według daty na giełdzie spółki
 function earnInfo(sym) {
   const e = EARN[sym]; if (!e || !e.length) return null;
-  const today = tzDate(Date.now(), 'America/New_York'), last = e[e.length - 1];
+  const eu = /\.(WA|DE)$/.test(sym), today = tzDate(Date.now(), eu ? 'Europe/Warsaw' : 'America/New_York'), last = e[e.length - 1];
   if (last < today) return null;
   const days = Math.max(0, Math.round((Date.parse(e[0]) - Date.parse(today)) / 864e5));
-  return { days, soon: days <= EARN_DAYS, when: e.length > 1 ? `między ${dmy(e[0])} a ${dmy(last)}` : dmy(e[0]), range: e.length > 1 };
+  return { days, soon: days <= EARN_DAYS, when: e.length > 1 ? `między ${dmy(e[0])} a ${dmy(last)}` : dmy(e[0]), range: e.length > 1, eu };
 }
 const earnIn = i => i.range ? `wyniki ${i.when}` : i.days === 0 ? `wyniki dziś (${i.when})` : i.days === 1 ? `wyniki jutro (${i.when})` : `wyniki za ${i.days} dni (${i.when})`;
-const earnBox = sym => { const i = earnInfo(sym); return i && i.soon ? `<p class="why earn">⚠️ <b>Uwaga, ${earnIn(i)}.</b> Po raporcie kurs może otworzyć się z luką i przeskoczyć stop loss.</p>` : ''; };
+const earnBox = sym => { const i = earnInfo(sym); return i && i.soon ? `<p class="why earn">⚠️ <b>Uwaga, ${earnIn(i)}.</b> Po raporcie kurs może otworzyć się z luką i przeskoczyć stop loss.${i.eu ? ' Termin wg Yahoo jest przybliżony, sprawdź go w kalendarzu spółki.' : ''}</p>` : ''; };
 const earnTag = sym => { const i = earnInfo(sym); return i && i.soon ? `<div class="small earntag">⚠️ ${earnIn(i)}</div>` : ''; };
 
 async function renderFresh() {
@@ -497,7 +497,7 @@ async function viewChart(sym) {
   $view.innerHTML = `
     <div class="row spread"><h2>${esc(f.name)} <span class="muted">${esc(f.ticker)} · ${esc(f.segment)}</span></h2>
       <a class="btn" href="#/chart">← wszystkie spółki</a></div>
-    ${earn ? (earnBox(sym) || `<p class="small muted">📅 Najbliższe wyniki kwartalne: ${earn.when}</p>`) : ''}
+    ${earn ? (earnBox(sym) || `<p class="small muted">📅 Najbliższe wyniki kwartalne: ${earn.when}${earn.eu ? ' (termin przybliżony)' : ''}</p>`) : ''}
     <div class="toolbar scroll" id="perbar">${Object.keys(PERIODS).map(p => `<button data-per="${p}" ${periodAvailable(f, p) ? '' : 'disabled title="Brak danych z sesji dla tej spółki"'}>${p}</button>`).join('')}
       <span class="sep"></span><button id="indtoggle">Wskaźniki ▾</button></div>
     <div class="toolbar" id="indbar" ${isSmall() ? 'hidden' : ''}>${Object.entries(IND).map(([k, d]) => `<button data-ind="${k}" class="${indState[k] ? 'on' : ''}">${d.label}</button>`).join('')}

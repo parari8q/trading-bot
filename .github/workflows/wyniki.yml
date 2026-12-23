@@ -1,6 +1,6 @@
 name: Terminy wyników spółek
 
-# Daty raportów kwartalnych spółek z USA (Yahoo) → state/earnings.json → ostrzeżenia w aplikacji.
+# Daty raportów kwartalnych spółek z USA, GPW i DAX (Yahoo) → state/earnings.json → ostrzeżenia w aplikacji.
 # Bez AI. Strona weźmie nowy plik przy najbliższym odświeżeniu (co ~15 min w godzinach sesji).
 on:
   workflow_run:
