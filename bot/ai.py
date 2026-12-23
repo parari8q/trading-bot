@@ -335,7 +335,9 @@ def _facts_for(rows: pd.DataFrame, since: str) -> dict:
         f["losowy_kierunek_srednio_r"] = round(float(rows["base_r"].astype(float).mean()), 2)
     if "dur" in rows and rows["dur"].notna().any():
         f["mediana_czasu_min"] = round(float(rows["dur"].median()))
-    if {"mfe", "mae"} <= set(rows.columns) and rows["mfe"].notna().any():
+    # Przy ciasnym stopie jedna świeca 5-min jest większa niż cały stop, więc „był na plusie przed stopem” nie da się
+    # stwierdzić (ruch na minus wychodzi wtedy wyraźnie większy niż 1 R, co jest niemożliwe). Takich liczb nie podajemy.
+    if {"mfe", "mae"} <= set(rows.columns) and rows["mfe"].notna().any() and (rows["mae"] > 1.3).mean() <= 0.5:
         f["srednio_najdalej_na_plus_r"] = round(float(rows["mfe"].mean()), 2)
         f["srednio_najdalej_na_minus_r"] = round(float(rows["mae"].mean()), 2)
         stops, wins = rows[rows["reason"] == "stop"], rows[r > 0]
@@ -387,6 +389,8 @@ Zasady:
 - Przy mniej niż {MIN_TRADES} zagraniach strategii to tylko wczesna obserwacja, więc nie wyciągaj z niej wniosków i nie proponuj zmian zasad.
 - `zagran` to test na ostatnich sesjach razem z grą na niby, `z_tego_na_niby` to sama gra na niby. Nie myl ich.
 - Porównuj z losowym kierunkiem, jeśli jest podany.
+- Ruch „najdalej na plus/minus” jest szacowany ze świec 5-minutowych, więc pisz o nim „szacunkowo”. Gdy go nie podano, nie pisz o oddawaniu zysków.
+- Wynik gorszy od losowego kierunku albo prawie równy opisz wprost jako brak przewagi.
 - 2 do 4 obserwacje, każda o jednej strategii (`strategia` = jej id z FAKTÓW): krótki tytuł i 1–2 zwykłe zdania.
 - `podsumowanie`: 1–2 zdania. `na_co_patrzec`: jedno zdanie, co warto obserwować w następnym tygodniu.
 - Nie doradzaj kupna ani sprzedaży i nie chwal wyników, które mogą być przypadkiem."""
@@ -437,6 +441,7 @@ pod historię, zależność od jednego okresu lub kilku dużych zysków, sytuacj
 Zasady:
 - 2 do 4 najważniejsze dziury, od najpoważniejszej. Tylko konkretne dla tej strategii, bez ogólników.
 - Opieraj się na tym, co dostałeś. Jeśli czegoś nie widać, napisz „nie widać, czy…”, zamiast twierdzić, że tego brakuje.
+- Oceniaj tylko strategię z pola `nazwa`. Kod i notatki dotyczą też innych wersji: ich parametrów i wyników nie przypisuj ocenianej.
 - `jak_sprawdzic`: jeden wykonalny test na danych historycznych.
 - `ocena`: "słaba", gdy wyniki nie są lepsze od losowego kierunku; "mocna" tylko przy setkach zagrań i wyraźnej przewadze po kosztach; inaczej "niepewna".
 - Nie wymyślaj badań, autorów ani liczb."""

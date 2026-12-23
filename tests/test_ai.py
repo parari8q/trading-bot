@@ -114,3 +114,11 @@ def test_busy_model_is_tried_last_next_time(monkeypatch):
     monkeypatch.setattr(ai, "_BUSY", set())
     assert ai.gemini("s", "u") == "ok" and ai.gemini("s", "u") == "ok"
     assert asked == [ai.MODELS[0]] * 2 + [ai.MODELS[1]] * 2
+
+
+def test_no_excursion_facts_when_stop_is_smaller_than_one_bar():
+    import pandas as pd
+    base = {"date": "2026-12-18", "r": -1.0, "reason": "stop", "mfe": 1.5}
+    tight, wide = pd.DataFrame([{**base, "mae": 5.0}] * 3), pd.DataFrame([{**base, "mae": 1.1}] * 3)
+    assert "srednio_najdalej_na_plus_r" not in ai._facts_for(tight, "2026-12-15")
+    assert ai._facts_for(wide, "2026-12-15")["w_tym_wczesniej_co_najmniej_1R_na_plusie"] == 3
