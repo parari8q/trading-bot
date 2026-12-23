@@ -180,5 +180,89 @@
     "weight": "średnia"
    }
   ]
+ },
+ "gap": {
+  "hash": "68361365e88a",
+  "date": "2026-12-23",
+  "verdict": "słaba",
+  "summary": "Strategia gra przeciwko naturalnemu kierunkowi rynku na otwarciu sesji. We wszystkich trzech testowanych indeksach (US100, US30, W20) przynosi straty, a notatki badawcze wprost wskazują, że na rynku amerykańskim luki częściej są kontynuowane niż domykane.",
+  "holes": [
+   {
+    "title": "Gra wbrew przewadze statystycznej (brak edge'a)",
+    "text": "Założenie, że rynek z automatu domknie lukę po otwarciu, jest błędne. Na US100 średni wynik to -0,026 R, na W20 aż -0,278 R, a w notatkach z badań wieloletnich odnotowano, że strategia na luki pozostała trwale ujemna. Otwarcie z luką częściej oznacza napływ świeżych zleceń w kierunku luki, a nie jej natychmiastowe zawracanie.",
+    "test": "Przetestuj na danych historycznych odwrócenie strategii – wejście w kierunku luki (zgodnie z pędem) z tym samym stosunkiem zysku do ryzyka i porównaj wyniki z grą na domknięcie.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Podwójne koszty na otwarciu zjadają wąski zysk",
+    "text": "Kod uwzględnia mnożnik kosztów (OPEN_COST_MULT) w pierwszych minutach sesji, kiedy spready i poślizgi na CFD są największe. Minimalna luka kwalifikująca do zagrania to tylko 0,3%, więc przy tak małym ruchu sztywny spread i podwójny poślizg pożerają zbyt dużą część potencjalnego zysku.",
+    "test": "Przelicz w arkuszu lub skrypcie średni zysk z udanych zagrań przed potrąceniem kosztów i porównaj go z sumą zapłaconego spreadu oraz poślizgu w pierwszych 15 minutach.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Wejście po 5 minutach pogarsza relację zysku do ryzyka",
+    "text": "Pozycja nie jest otwierana od razu na otwarciu dnia, lecz dopiero po pierwszej 5-minutowej świecy (o 9:35). Jeśli rynek w ciągu tych pierwszych 5 minut zdążył już częściowo zbliżyć się do wczorajszego zamknięcia, to cel zysku maleje, a stop liczony od nowej ceny oddala się proporcjonalnie do pozostałego dystansu.",
+    "test": "Zbadaj w danych historycznych, o ile punktów średnio przesuwa się kurs w pierwszej 5-minutowej świecy w stronę luki i jak zmienia to rzeczywisty stosunek zysku do ryzyka w momencie wejścia.",
+    "weight": "średnia"
+   },
+   {
+    "title": "Bardzo mała próba testowa w bieżącym okresie",
+    "text": "Wyniki pochodzą z zaledwie około 63 sesji, co dało 50 zagrań na US100, 24 na US30 i 29 na W20. Próby poniżej 30 transakcji są statystycznie bezwartościowe (wartości statystyki t równe -0,28 i -0,07 oznaczają czysty przypadek).",
+    "test": "Uruchom symulację na danych z co najmniej 500 sesji dla każdego indeksu, aby sprawdzić, czy ujemny wynik utrzymuje się na dużej próbie.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "noise": {
+  "hash": "b6e3646e928d",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia wykazuje dodatni wynik w krótkim okresie testowym, ale jej przewaga jest statystycznie nieistotna. Brak twardego stop lossa oraz sprawdzanie warunków wyjścia jedynie co 30 minut naraża kapitał na głębokie, nieskontrolowane straty w trakcie dynamicznych ruchów rynkowych.",
+  "holes": [
+   {
+    "title": "Brak twardego zlecenia Stop Loss i reakcja dopiero po 30 minutach",
+    "text": "Strategia sprawdza warunki wyjścia tylko raz na 30 minut na zamknięciu świecy i nie ma sztywnego stop lossa wewnątrz interwału. Jeśli rynek wykona gwałtowny ruch przeciwko pozycji, jest ona trzymana bez ochrony, co w testach prowadziło do strat sięgających aż -3,2 R na jednym zagraniu.",
+    "test": "Przeprowadzić backtest z dodanym twardym stop lossem na poziomie 1 R aktywowanym na świecach 1-minutowych i porównać maksymalne obsunięcie kapitału oraz końcowy zysk z wersją bez stopa.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Brak istotności statystycznej i krótka próba testowa",
+    "text": "Wyniki pochodzą zaledwie z około 63 sesji (od 55 do 82 zagrań na instrument). Wartości t-statystyki na wszystkich instrumentach są bardzo niskie (US100: 1,01, US30: 1,74, W20: 0,69) i nie przekraczają progu 2,0, co oznacza wysokie prawdopodobieństwo, że zysk jest wynikiem przypadku, a nie przewagi rynkowej.",
+    "test": "Rozszerzyć test historyczny na min. 3 lata (ponad 750 sesji) i sprawdzić, czy wartość t-statystyki wzrośnie powyżej 2,0.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Zastąpienie wskaźnika VWAP zwykłą średnią bez uwzględnienia wolumenu",
+    "text": "W kodzie wskaźnik VWAP wyliczany jest jako prosta średnia skumulowana z ceny typowej (High + Low + Close) / 3 ze względu na brak wolumenu na CFD. Prawdziwy VWAP nadaje większą wagę okresom z wysokim wolumenem (np. otwarcie sesji), więc zastosowane uproszczenie generuje błędne poziomy wyjścia z pozycji.",
+    "test": "Porównać punkty wyjścia generowane przez zastosowaną średnią z prawdziwym wskaźnikiem VWAP policzonym na danych z rynku futures posiadających rzeczywisty wolumen.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "mom": {
+  "hash": "e59868210281",
+  "date": "2026-12-23",
+  "verdict": "słaba",
+  "summary": "Strategia generuje ujemną oczekiwaną wartość (na US100 avg_r wynosi -0,154 przy trafności 27,4%) i wypada gorzej niż losowy kierunek. Posiada sztywny stop loss 0,4% bez zdefiniowanego celu zysku oraz uproszczone rozliczanie stopa w świecy wejścia.",
+  "holes": [
+   {
+    "title": "Brak przewagi i wyniki gorsze od losowego kierunku",
+    "text": "W podanym okresie na US100 strategia przyniosła straty ze średnim wynikiem -0,154 R i trafnością 27,4%, podczas gdy losowy kierunek dał wynik +0,004 R. Również na indeksie W20 wynik jest ujemny (-0,115 R). Strategia nie wykazuje przewagi nad rynkiem.",
+    "test": "Porównaj na danych historycznych rozkład wyników strategii z testem 1000 losowych wejść o godzinie 15:30 NY z uwzględnieniem kosztów transakcyjnych.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Sztywny stop loss 0,4% i brak zamknięcia na celu zysku",
+    "text": "Strategia stosuje sztywny stop awaryjny 0,4% niezależnie od specyfiki i zmienności danego instrumentu. Pozycja jest zamykana wyłącznie po czasie (na zamknięciu sesji), ponieważ cel zysku nie jest zdefiniowany (target_r = None). Nie widać, czy stop 0,4% jest optymalny dla indeksów o różnej dynamice.",
+    "test": "Przetestuj warianty strategii z dodaniem wskaźnika Take Profit (np. 1R, 1.5R, 2R) oraz dynamicznego stopa opartego na zmienności ATR.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Niedokładne sprawdzanie stopa w świecy wejścia",
+    "text": "W kodzie w świecy wejścia warunek stop loss jest sprawdzany dopiero po cenie zamknięcia świecy, a nie na poziomie jej ekstremów. Nie widać, czy na żywo poślizg cenowy przy gwałtownym ruchu w pierwszej świecy nie generuje strat większych niż zakładany stop.",
+    "test": "Przeprowadź backtest na dokładniejszych danych 1-minutowych, sprawdzając rzeczywisty moment wybicia ceny stop loss w trakcie trwania pierwszej świecy.",
+    "weight": "średnia"
+   }
+  ]
  }
 }
