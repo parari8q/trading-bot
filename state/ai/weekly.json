@@ -1,1 +1,52 @@
-{"reports": []}
+{
+ "reports": [
+  {
+   "date": "2026-12-23",
+   "week": "2026-12-19",
+   "generated_utc": "2026-12-23T00:49:18Z",
+   "trades": 1676,
+   "min_trades": 50,
+   "summary": "Część analizowanych strategii oddaje znaczną część zysków przed wyjściem, natomiast niektóre podejścia osiągają wyniki gorsze od losowego kierunku. Warto kontynuować zbieranie danych na próbach powyżej 50 zagrań.",
+   "watch": "W następnym tygodniu warto obserwować skalę oddawania zysków z najlepszych momentów ruchu w strategiach opartych na szumie.",
+   "items": [
+    {
+     "id": "noise",
+     "kind": "CFD",
+     "name": "Szum",
+     "n": 201,
+     "enough": true,
+     "title": "Oddawanie zysków w strategii Szum",
+     "text": "W 201 zagraniach (z czego 11 na niby) wygrane pozycje oddawały średnio 1,28 R od najlepszego momentu. Szacunkowo ruch w tych zagraniach docierał najdalej do 1,94 R na plusie."
+    },
+    {
+     "id": "orb15d2",
+     "kind": "CFD",
+     "name": "ORB 15 dyn. 10/40",
+     "n": 124,
+     "enough": true,
+     "title": "Brak przewagi nad losowym kierunkiem",
+     "text": "Strategia uzyskała średnio 0,17 R na przestrzeni 124 zagrań (z czego 9 na niby). Jest to wynik gorszy od losowego kierunku, który wyniósł 0,22 R, co oznacza brak przewagi."
+    },
+    {
+     "id": "noise1r",
+     "kind": "CFD",
+     "name": "Szum + stop",
+     "n": 222,
+     "enough": true,
+     "title": "Oddawanie zysków i powroty do stopa",
+     "text": "Na 222 zagrania (z czego 12 na niby) wygrane oddawały średnio 1,23 R od najlepszego momentu, przy czym szacunkowo ruch sięgał najdalej 1,7 R na plusie. Ponadto w 14 z 89 wyjść na stopie cena była wcześniej co najmniej 1 R na plusie."
+    },
+    {
+     "id": "mom",
+     "kind": "CFD",
+     "name": "Momentum",
+     "n": 186,
+     "enough": true,
+     "title": "Brak przewagi w Momentum",
+     "text": "W 186 zagraniach (z czego 13 na niby) strategia wygenerowała średnio -0,08 R. Osiągnięty wynik okazał się gorszy od losowego kierunku wynoszącego -0,05 R, co wskazuje na brak przewagi."
+    }
+   ],
+   "dropped": 0
+  }
+ ]
+}

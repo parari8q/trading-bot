@@ -50,5 +50,89 @@
     "weight": "średnia"
    }
   ]
+ },
+ "orb15": {
+  "hash": "e8dbdcb4b0af",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia przetestowana na skrajnie małej próbie około 60 sesji. Nie wykazuje żądnej przewagi na rynkach amerykańskich (US100 daje wynik ujemny i gorszy od losowego kierunku, US30 jest bliski zera). Cały dodatni wynik zależy wyłącznie od krótkiej serii zagrań na polskim indeksie WIG20.",
+  "holes": [
+   {
+    "title": "Skrajnie mała próbka testowa (ok. 60 zagrań na rynek)",
+    "text": "Test obejmuje zaledwie 56–62 sesje dla każdego indeksu. Wynik na US100 wynosi -0,032 R (wobec +0,038 R dla losowego kierunku), a na US30 to +0,041 R przy istotności t=0,30, co oznacza całkowitą losowość. Dodatni wynik na tak małej próbie nie ma żadnej wartości statystycznej.",
+    "test": "Przeprowadzić backtest na danych 5-minutowych z lat 2019–2026 (co najmniej 1500 sesji na rynek) i zweryfikować t-statystykę.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Uzależnienie całego wyniku od jednego rynku (WIG20)",
+    "text": "Strategia generuje straty na US100 i stoi w miejscu na US30. Cały rzekomy zysk w testach opiera się na zaledwie 56 transakcjach na WIG20 (+0,288 R). Brak przewagi na płynnych rynkach USA świadczy o braku uniwersalności i ryzyku losowej lokalnej anomali.",
+    "test": "Wykluczyć WIG20 i policzyć zbiorczą stopę zwrotu oraz t-statystykę wyłącznie dla rynków zagranicznych na przestrzeni kilku lat.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Wyliczanie stopa od ceny otwarcia kolejnej świecy",
+    "text": "Logika w kodzie oblicza `stop_dist` jako odległość od ceny otwarcia świecy wejścia `o[j+1]` do przeciwnej granicy zakresu. Jeśli na otwarciu świecy `j+1` pojawi się luka, dystans do stopa i celu jest zniekształcany, co zmienia realny stosunek zysku do ryzyka w poszczególnych transakcjach.",
+    "test": "Przetestować wariant z wyliczaniem dystansu stopa bezpośrednio od ceny zamknięcia świecy wybiciowej lub od krawędzi formacji ORB15.",
+    "weight": "średnia"
+   },
+   {
+    "title": "Podatność na poślizg przy wybiciach rynkowych",
+    "text": "W chwili zamknięcia świecy nad/pod zakresem rynek często porusza się dynamicznie. Stały założony poślizg (0.5 pkt dla US100/W20 i 1.0 pkt dla US30) może być zbytnim optymizmem w warunkach rynkowych na żywo.",
+    "test": "Uruchomić testy z 2- i 3-krotnie wyższym poślizgiem cenowym oraz spreadem, aby sprawdzić odporność strategii na realną egzekucję.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "orb15d2": {
+  "hash": "e43eeaee134d",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia ORB 15 dynamiczne (orb15d2) polega na wyznaczaniu barier po pierwszych 15 minutach i szybkim wejściu ze sztywnym stopem 10 pkt oraz celem 40 pkt. Choć wyniki na US100 wykazują zysk, strategia posiada poważne błędy w kodzie symulacji świecy wejścia, jest skrajnie podatna na poślizgi cenowe przy tak ciasnym stopie oraz nosi silne znamiona przetrenowania (dopasowania parametrów pod historię).",
+  "holes": [
+   {
+    "title": "Nierealistyczna egzekucja na świecy wejścia (ryzyko zaglądania w przyszłość)",
+    "text": "W kodzie funkcji _run na świecy wejścia (gdy j == i oraz podano entry_px) symulacja nie sprawdza zasięgów High i Low, lecz używa ceny zamknięcia Close (c[j]). Przy stopie 10 pkt rynkowy szum na 1-minutowej świecy bardzo często uderza w stop loss przed powrotem cena do zamknięcia, co symulacja ignoruje i błędnie zalicza pozycję jako otwartą lub zyskowną.",
+    "test": "Przetestuj historię wybić na świecach sekundowych lub danych tickowych, aby policzyć, w ilu przypadkach cena w tej samej minucie uderzyła w stop loss 10 pkt przed osiągnięciem celu.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Skrajna wrażliwość na koszty i poślizgi cenowe",
+    "text": "Stop loss na poziomie 10 pkt powoduje, że już sam bazowy spread i poślizg (1.5 pkt) zabierają 15% dystansu stopa. Z notatek wynika, że przy dwukrotnym wzroście kosztów przewaga spada do zera. Na realnym rynku dynamiczne wybicia niemal zawsze generują większe poślizgi na zleceniach oczekujących.",
+    "test": "Uruchom symulację ze zwiększonym poślizgiem cenowym o dodatkowe 1-2 punkty na wejściu oraz wyjściu i sprawdź, czy końcowy PnL nie spadnie poniżej zera.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Przetrenowanie parametrów na danych historycznych (overfitting)",
+    "text": "Wariant został wybrany z ponad 100 przetestowanych kombinacji. Z notatek wynika, że zmiana stopa z 15 pkt na 10 pkt całkowicie odwróciła wynik – z ujemnego (-0.13 R) na dodatni (+0.24 R). Tak wysoka wrażliwość na pojedyncze punkty świadczy o dopasowaniu stopa do szumu historycznego.",
+    "test": "Sprawdź wyniki dla parametrów sąsiednich (stop 8, 9, 11, 12 pkt, cel 35, 45 pkt) na nieznanym zbieżnym okresie historycznym i zweryfikuj stabilność średniego zysku.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Mala próba zagrań i brak powtarzalności między indeksami",
+    "text": "Wyniki opierają się na zaledwie 63 zagraniach dla US100 i 61 dla US30. Strategia na US30 jest stratna (-0.184 R), a statystyka t=1.69 dla US100 jest zbyt niska, by jednoznacznie wykluczyć przypadek.",
+    "test": "Przeprowadź test out-of-sample na kolejnych 150-200 sesjach i sprawdź, czy statystyka t wzrośnie powyżej poziomu 2.0.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "orb30s": {
+  "hash": "3d212f50e1d5",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia próbuje zarabiać na wybiciach z pierwszych 30 minut sesji, ale ma bardzo małą liczbę zagrań w przetestowanym okresie oraz budzi wątpliwości co do rzeczywistych kosztów transakcyjnych przy wejściu na samej granicy zakresu.",
+  "holes": [
+   {
+    "title": "Zbyt mało zagrań do wiarygodnej oceny",
+    "text": "Liczba zagrań wynosi od 55 do 61 w zależności od instrumentu dla okresu obejmującego lata 2019-2026. To daje zaledwie około 7-8 transakcji rocznie, co uniemożliwia statystyczne potwierdzenie przewagi.",
+    "test": "Wydłuż okres testowy do co najmniej 15-20 lat lub przetestuj strategię na innych giełdach i instrumentach, aby uzyskać minimum kilkaset zagrań.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Nierealizowalna cena wejścia na granicy zakresu",
+    "text": "Zlecenia oczekiwane są ustawiane dokładnie na najwyższej i najniższej cenie pierwszych 30 minut. W rzeczywistości rynkowej przy silnym wybiciu cena często przeskakuje te poziomy (luka) albo płynność w punkcie zwrotnym jest niewystarczająca do natychmiastowego wypełnienia zlecenia po tej samej cenie.",
+    "test": "Uruchom test z dodatkowym, sztywnym poślizgiem na wejściu (np. o połowę lub cały spread większym) i sprawdź, czy zyskowność całkowicie znika.",
+    "weight": "wysoka"
+   }
+  ]
  }
 }
