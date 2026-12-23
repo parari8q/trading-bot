@@ -179,12 +179,16 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
 }
 {
   // ceny jak w XTB: bot podaje różnicę kontrakt − indeks, apka dodaje ją sama (Na żywo i asystent)
-  const raw = await page.evaluate(() => window.appChart.getDataList().at(-1).close);
+  // przy publikacji dane mają już prawdziwą różnicę, więc punkt odniesienia też bierzemy z podstawioną (zero)
+  let basis = 0;
   await page.route(/data\/cfd\.json/, async (route) => {
     const r = await route.fetch(); const j = await r.json();
-    for (const m of j.markets) if (m.id === "US100") m.assist.basis = { value: 100, at: new Date().toISOString(), from: "NQ=F" };
+    for (const m of j.markets) if (m.id === "US100") m.assist.basis = { value: basis, at: new Date().toISOString(), from: "NQ=F" };
     await route.fulfill({ response: r, json: j });
   });
+  await page.reload(); await page.waitForSelector("#cfdF"); await page.waitForTimeout(800);
+  const raw = await page.evaluate(() => window.appChart.getDataList().at(-1).close);
+  basis = 100;
   await page.reload(); await page.waitForSelector("#cfdF"); await page.waitForTimeout(800);
   const shifted = await page.evaluate(() => window.appChart.getDataList().at(-1).close);
   ok(Math.abs(shifted - raw - 100) < 0.01, `Na żywo: ceny nie przesunięte o różnicę kontraktu (${raw} → ${shifted})`);
