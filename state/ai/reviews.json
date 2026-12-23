@@ -114,5 +114,71 @@
     "weight": "średnia"
    }
   ]
+ },
+ "orb30s": {
+  "hash": "3d212f50e1d5",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia opiera się na prostym wybiciu z pierwszych 30 minut sesji ze zleceniami oczekującymi na granicach zakresu. Wyniki dla W20 wyglądają dobrze, ale dla US100 i US30 w badanym, krótkim okresie zyski są minimalne lub ujemne po odliczeniu kosztów. Liczba zagrań jest za mała, by wyciągać ostateczne wnioski.",
+  "holes": [
+   {
+    "title": "Bardzo mała próba zagrań",
+    "text": "W wynikach dla poszczególnych indeksów liczba zagrań (n) wynosi od 55 do 61 w ciągu około 63 sesji. To zaledwie jedno zagranie dziennie lub rzadziej, co daje zbyt małą próbę statystyczną do oceny stabilności strategii.",
+    "test": "Przeprowadzić test na dłuższym historycznym zbiorze danych obejmującym co najmniej kilkaset sesji i sprawdzić, czy współczynnik trafień (hit_pct) oraz średni zwrot (avg_r) pozostają na podobnym poziomie.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Skrajna rozpiętość wyników między instrumentami",
+    "text": "Strategia radzi sobie zupełnie inaczej na różnych rynkach. Na W20 zysk (pnl) wynosi 122.66 przy t=1.44, podczas gdy na US100 zysk to zaledwie 2.49 przy t=0.07, co wskazuje na niestabilność metody w zależności od wybranego indeksu.",
+    "test": "Przetestować strategię na kilku innych rynkach o podobnej płynności i sprawdzić, czy zyski nie są dziełem przypadku dla konkretnego indeksu.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "noise1r": {
+  "hash": "194e76c5c686",
+  "date": "2026-12-23",
+  "verdict": "słaba",
+  "summary": "Strategia „Wyjście z szumu – ze stopem” ma na celu poprawę podstawowej wersji szumu poprzez wprowadzenie twardego stop lossa na poziomie 1 R. Jednak przedstawione testy są zbyt krótkie, a statystyki wskazują na brak wyraźnej przewagi statystycznej po uwzględnieniu kosztów.",
+  "holes": [
+   {
+    "title": "Zbyt mała liczba zagrań w prezentowanym okresie",
+    "text": "Wyniki z okresu testowego obejmują zaledwie od 61 do 89 zagrań w ciągu ok. 63 sesji na poszczególnych instrumentach (US100, US30, W20). To zbyt mało, aby wyciągać wiarygodne wnioski o skuteczności strategii.",
+    "test": "Przeprowadzić test na całym dostępnym zbiorze danych historycznych z lat 2019–2026, który liczy ponad 1000 zagrań, zamiast opierać się na dwumiesięcznym wycinku.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Niska istotność statystyczna wyników (niski wskaźnik t)",
+    "text": "Wskaźnik t dla testowanych instrumentów wynosi odpowiednio 1.12 (US100), 1.2 (US30) i 0.71 (W20). Wartości te są dalekie od poziomu istotności statystycznej (zazwyczaj t > 2), co oznacza, że zyski mogą być dziełem przypadku.",
+    "test": "Sprawdzić wartość t-studenta dla pełnej próby z lat 2019–2026 po uwzględnieniu poprawki Bonferroniego na wielokrotne testowanie wariantów.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Brak uwzględnienia pełnych kosztów transakcyjnych w kodzie symulacji",
+    "text": "W kodzie funkcji _finish() koszty wejścia są odejmowane, ale nie widać jednoznacznego uwzględnienia prowizji brokera oraz poślizgu cenowego przy natychmiastowym wyjściu na twardym stopie (gdy cena otwiera się z luką poniżej/powyżej poziomu stopu).",
+    "test": "Przetestować strategię, dodając do każdego wyjścia na stop lossie sztywne założenie o dodatkowym poślizgu cenowym (np. o połowę speadzu lub jedną pełną świecę).",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "orb30": {
+  "hash": "c98bc7802c90",
+  "date": "2026-12-23",
+  "verdict": "niepewna",
+  "summary": "Strategia 'Wybicie z 30 minut' opiera się na klasycznych założeniach T. Crabela dotyczących handlu wczesnego zakresu sesji. Mimo pozytywnych wyników na krótki okres testowy dla indeksów US100, US30 oraz W20, brakuje długoterminowej weryfikacji na setkach zagrań w samej wersji opartej o zamknięcie, a wyniki z krótkiego wycinka nie przesądzają o trwałej przewadze statystycznej.",
+  "holes": [
+   {
+    "title": "Mała liczba zagrań w podanych wynikach",
+    "text": "Nie widać, czy liczba zagrań (ok. 52–57 na rnek w okresie ok. 63 sesji) jest wystarczająca do wyciągnięcia pewnych wniosków. Statystyka t rzędu 0.81–1.54 nie potwierdza z dużą pewnością stałej przewagi ponad przypadek.",
+    "test": "Uruchomić test strategii na historii obejmującej co najmniej 3 do 5 lat i sprawdzić, czy współczynnik t przekracza wartość 2.0 przy setkach transakcji.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Zależność od sztywnych parametrów wejścia na zamknięcie świecy",
+    "text": "Kod pokazuje, że wejście następuje dopiero na następnej świecy po przebiciu zakresu zamknięciem, co może drastycznie opóźnić pozycję w silnych trendach i pogorszyć cenę wejścia.",
+    "test": "Porównać wyniki wersji z wejściem po cenie zamknięcia z wersją wykorzystującą zlecenie oczekujące tuż na granicy zakresu na tym samym zbiorze danych historycznych.",
+    "weight": "średnia"
+   }
+  ]
  }
 }
