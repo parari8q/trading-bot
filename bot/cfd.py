@@ -74,7 +74,8 @@ M = MARKETS["US100"]          # rynek bieżącej symulacji (ustawiany przez use(
 # Skrócone sesje (zamknięcie wcześniej niż zwykle), czas lokalny giełdy. NYSE/Nasdaq: dzień po Święcie
 # Dziękczynienia, Wigilia (gdy wypada w dzień roboczy), 3 lipca (gdy wypada w dzień roboczy przed świętem).
 _US_EARLY = {"2025-07-03": (13, 0), "2025-11-28": (13, 0), "2025-12-24": (13, 0),
-             "2026-11-27": (13, 0), "2026-12-24": (13, 0), "2027-11-26": (13, 0)}
+             "2026-11-27": (13, 0), "2026-12-24": (13, 0), "2027-11-26": (13, 0),
+             "2028-07-03": (13, 0), "2028-11-24": (13, 0)}   # kalendarz NYSE; dopisywać co rok (24.12.2027 i 2028 – giełda zamknięta / niedziela)
 EARLY_CLOSE = {"US100": _US_EARLY, "US30": _US_EARLY}
 
 
