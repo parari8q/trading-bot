@@ -1,0 +1,43 @@
+{
+ "reports": [
+  {
+   "date": "2026-12-23",
+   "week": "2026-12-19",
+   "generated_utc": "2026-12-23T00:05:36Z",
+   "trades": 1658,
+   "min_trades": 50,
+   "summary": "W kilku strategiach wybijających pozycje regularnie oddają wypracowane wcześniej zyski, co widać zwłaszcza w ORB 15 dyn. 10/40 oraz ORB 5. Strategia Szum osiąga z kolei dodatni wynik głównie dzięki transakcjom zamykanym czasem na koniec sesji.",
+   "watch": "Warto obserwować, jak często pozycje osiągające co najmniej 1 R ostatecznie kończą się uderzeniem w stop w strategiach ORB.",
+   "items": [
+    {
+     "id": "orb15d2",
+     "kind": "CFD",
+     "name": "ORB 15 dyn. 10/40",
+     "n": 122,
+     "enough": true,
+     "title": "Oddawanie zysków przed uderzeniem w stop",
+     "text": "Na 87 wyjść na stopie aż w 54 przypadkach pozycja była wcześniej co najmniej 1 R na plusie, a wygrane oddawały średnio 3.29 R od najlepszego momentu. Średni wynik strategii wynosi 0.2 R i jest niższy niż wynik dla losowego kierunku wynoszący 0.22 R."
+    },
+    {
+     "id": "orb5",
+     "kind": "CFD",
+     "name": "ORB 5",
+     "n": 187,
+     "enough": true,
+     "title": "Cofnięcia zysków i różnice między rynkami",
+     "text": "Wśród 127 pozycji zamkniętych na stopie 39 miało wcześniej co najmniej 1 R zysku. Występuje też rozbieżność między rynkami: US30 osiąga średnio 0.34 R, podczas gdy W20 notuje średnio 0.0 R."
+    },
+    {
+     "id": "noise",
+     "kind": "CFD",
+     "name": "Szum",
+     "n": 201,
+     "enough": true,
+     "title": "Wyjścia z czasem kontra powrót do szumu",
+     "text": "Zamknięcie z upływem czasu w 62 zagraniach przyniosło średnio 2.8 R, podczas gdy 139 wyjść przez powrót do szumu dało średnio -0.7 R. Wygrane pozycje oddawały średnio 1.27 R od swojego najlepszego poziomu."
+    }
+   ],
+   "dropped": 0
+  }
+ ]
+}
