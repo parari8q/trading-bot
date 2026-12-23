@@ -1,7 +1,8 @@
-"""Daty raportów kwartalnych spółek z USA (Yahoo) – do ostrzeżeń w aplikacji.
+"""Daty raportów kwartalnych spółek z USA, GPW i DAX (Yahoo) – do ostrzeżeń w aplikacji.
 
 Zapisuje je workflow `wyniki.yml` do state/earnings.json, a eksport przekazuje stronie jako earnings.json.
-To tylko informacja: nie wpływa na sygnały, portfele na niby ani zasady. Dla GPW i DAX nie ma pewnego darmowego źródła.
+To tylko informacja: nie wpływa na sygnały, portfele na niby ani zasady. Dla GPW terminy są przybliżone: 23.12.2026
+Orlen i PKO zgadzały się z kalendarzem spółek, PGE różniło się o dzień, a przy Pepco Yahoo pominęło raport roczny.
 
   python -m bot.cli earnings
 """
@@ -56,13 +57,13 @@ def due(entry: dict | None, today: date) -> bool:
 
 
 def symbols() -> list[str]:
-    """Spółki z USA, które mają wykres w aplikacji (strategie, S&P 500, Nasdaq 100, debiuty)."""
+    """Wszystkie spółki, które mają wykres w aplikacji (GPW, S&P 500, Nasdaq 100, DAX, debiuty); bez indeksów."""
     from . import indices as IX
     from .data import load_market_data
 
     md = load_market_data()
-    return sorted({s for s, m in md.market_of.items() if m == "US" and s in md.prices}
-                  | {k for k in IX.SEGMENT if IX.INDICES[k][2] == "US"})
+    return sorted({s for s, seg in md.segment_of.items() if seg in ("WIG20", "mWIG40", "US", "SP500") and s in md.prices}
+                  | set(IX.SEGMENT))
 
 
 def update(syms: list[str] | None = None, fetch=fetch_one, today: date | None = None) -> dict:

@@ -211,7 +211,7 @@ def main(argv=None):
     p.add_argument("--out", default="_site/data")
     p.add_argument("--live", action="store_true", help="dociągnij świece 5-min z trwającej sesji (Yahoo)")
     sub.add_parser("indices", help="notowania indeksów do wykresów (data/indices)")
-    p = sub.add_parser("earnings", help="terminy raportów kwartalnych spółek z USA (state/earnings.json)")
+    p = sub.add_parser("earnings", help="terminy raportów kwartalnych spółek (state/earnings.json)")
     p.add_argument("--proba", help="tylko pokaż terminy dla podanych symboli, np. PKN.WA,AAPL")
     sub.add_parser("cfd-archive", help="laboratorium CFD: dopisz świece 5-min i zakończone sesje do dziennika na niby")
     args = ap.parse_args(argv)
