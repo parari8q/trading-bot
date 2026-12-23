@@ -174,6 +174,18 @@ def cmd_indices(args):
     print(json.dumps({k: len(v) for k, v in indices.update().items()}))
 
 
+def cmd_earnings(args):
+    from . import earnings
+    if args.proba:       # sam podgląd odpowiedzi Yahoo (np. dla GPW), bez zapisu
+        for s in args.proba.split(","):
+            try:
+                print(s, earnings.fetch_one(s, date.today()))
+            except Exception as e:  # noqa: BLE001
+                print(s, type(e).__name__)
+        return
+    print(json.dumps(earnings.update()))
+
+
 def cmd_cfd_archive(args):
     from . import cfd
     print(json.dumps(cfd.archive_all()))
@@ -199,10 +211,12 @@ def main(argv=None):
     p.add_argument("--out", default="_site/data")
     p.add_argument("--live", action="store_true", help="dociągnij świece 5-min z trwającej sesji (Yahoo)")
     sub.add_parser("indices", help="notowania indeksów do wykresów (data/indices)")
+    p = sub.add_parser("earnings", help="terminy raportów kwartalnych spółek z USA (state/earnings.json)")
+    p.add_argument("--proba", help="tylko pokaż terminy dla podanych symboli, np. PKN.WA,AAPL")
     sub.add_parser("cfd-archive", help="laboratorium CFD: dopisz świece 5-min i zakończone sesje do dziennika na niby")
     args = ap.parse_args(argv)
     {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify, "export": cmd_export,
-     "cfd-archive": cmd_cfd_archive, "indices": cmd_indices}[args.cmd](args)
+     "cfd-archive": cmd_cfd_archive, "indices": cmd_indices, "earnings": cmd_earnings}[args.cmd](args)
 
 
 if __name__ == "__main__":

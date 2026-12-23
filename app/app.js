@@ -64,6 +64,22 @@ function equityChart(points, base = 1000) {
 }
 
 // --- pasek świeżości danych -------------------------------------------------------------------
+// --- raport kwartalny spółki: ostrzeżenie o możliwej luce --------------------------------------
+const EARN_DAYS = 10;
+let EARN = {};
+const loadEarn = async () => { EARN = await load('earnings.json').catch(() => ({})); };
+// najbliższy raport: { days, soon, when } albo null; dni liczone według daty w Nowym Jorku
+function earnInfo(sym) {
+  const e = EARN[sym]; if (!e || !e.length) return null;
+  const today = tzDate(Date.now(), 'America/New_York'), last = e[e.length - 1];
+  if (last < today) return null;
+  const days = Math.max(0, Math.round((Date.parse(e[0]) - Date.parse(today)) / 864e5));
+  return { days, soon: days <= EARN_DAYS, when: e.length > 1 ? `między ${dmy(e[0])} a ${dmy(last)}` : dmy(e[0]), range: e.length > 1 };
+}
+const earnIn = i => i.range ? `wyniki ${i.when}` : i.days === 0 ? `wyniki dziś (${i.when})` : i.days === 1 ? `wyniki jutro (${i.when})` : `wyniki za ${i.days} dni (${i.when})`;
+const earnBox = sym => { const i = earnInfo(sym); return i && i.soon ? `<p class="why earn">⚠️ <b>Uwaga, ${earnIn(i)}.</b> Po raporcie kurs może otworzyć się z luką i przeskoczyć stop loss.</p>` : ''; };
+const earnTag = sym => { const i = earnInfo(sym); return i && i.soon ? `<div class="small earntag">⚠️ ${earnIn(i)}</div>` : ''; };
+
 async function renderFresh() {
   try {
     const m = await load('meta.json');
@@ -109,7 +125,7 @@ async function todayStrip(nSig, live) {
 
 // --- Pulpit ----------------------------------------------------------------------------------
 async function viewHome() {
-  const [signals, variants] = await Promise.all([load('signals.json'), load('variants.json')]);
+  const [signals, variants] = await Promise.all([load('signals.json'), load('variants.json'), loadEarn()]);
   const live = await load('live.json').catch(() => null);
   const active = variants.filter(v => v.role !== 'retired');
   // ten sam sygnał u kilku wersji = jedna karta z listą wersji
@@ -127,6 +143,7 @@ async function viewHome() {
       <dl class="kv"><dt>Limit</dt><dd>${num(s.limit)} ${cur(s.market)}</dd>
         <dt>Stop loss</dt><dd>${num(s.stop)} ${cur(s.market)} (${pct(s.stop_pct)})</dd>
         <dt>Strategia</dt><dd>${esc(s.strategy_name)}</dd></dl>
+      ${earnBox(s.symbol)}
       ${s.why ? `<p class="why">💡 ${esc(s.why)}</p>` : ''}
       <div class="row" style="margin-top:10px"><a class="btn" href="#/chart/${encodeURIComponent(s.symbol)}">Pokaż na wykresie</a></div></div>`;
   // otwarte pozycje: spółka -> wersje
@@ -136,7 +153,7 @@ async function viewHome() {
   }
   const posRows = Object.values(pos).sort((a, b) => (b.change_pct ?? 0) - (a.change_pct ?? 0)).map(p => `
     <tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'">
-      <td>${esc(p.name)}</td><td class="hide-sm">${p.variants.join(', ')}</td><td class="hide-sm">${dmy(p.entry_date)}</td>
+      <td>${esc(p.name)}${earnTag(p.symbol)}</td><td class="hide-sm">${p.variants.join(', ')}</td><td class="hide-sm">${dmy(p.entry_date)}</td>
       <td class="num">${num(p.entry_price)} ${cur(p.market)}</td><td class="num">${num(p.last_close)}</td>
       <td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td></tr>`).join('');
   const STATUS = { below: '🔴 kurs zszedł do SL', near: '🟠 blisko SL (<2%)', ok: '🟢 ok' };
@@ -146,10 +163,10 @@ async function viewHome() {
     ${live.provisional.length ? `<p class="small muted">Wstępne sygnały: powstałyby, gdyby sesja zamknęła się po obecnej cenie. Potwierdzenie dopiero po zamknięciu.</p>
       <div class="grid">${live.provisional.map(s => `<div class="card exp"><div class="row spread"><h3>⏳ ${esc(s.name)}</h3><span class="badge" style="color:${STRAT_COLOR[s.strategy]}">${s.variants.join(' · ')}</span></div>
         <dl class="kv"><dt>Teraz</dt><dd>${num(s.price)} ${cur(s.market)}</dd><dt>Stop (wstępnie)</dt><dd>${num(s.stop)}</dd><dt>Strategia</dt><dd>${esc(s.strategy_name)}</dd></dl>
-        ${s.why ? `<p class="why">💡 ${esc(s.why)}</p>` : ''}<div class="row" style="margin-top:10px"><a class="btn" href="#/chart/${encodeURIComponent(s.symbol)}">Wykres</a></div></div>`).join('')}</div>`
+        ${earnBox(s.symbol)}${s.why ? `<p class="why">💡 ${esc(s.why)}</p>` : ''}<div class="row" style="margin-top:10px"><a class="btn" href="#/chart/${encodeURIComponent(s.symbol)}">Wykres</a></div></div>`).join('')}</div>`
       : `<p class="muted small">${anyOpen ? 'Na razie żadna strategia nie daje wstępnego sygnału.' : 'Brak wstępnych sygnałów.'}</p>`}
     ${live.positions.length ? `<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pozycja na niby</th><th>Wersja</th><th class="num">Teraz</th><th class="num">Od wejścia</th><th class="num">SL</th><th>Stan</th></tr></thead><tbody>
-      ${live.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}</td><td>${p.variant}</td><td class="num">${num(p.price)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td><td>${STATUS[p.status]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+      ${live.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}${earnTag(p.symbol)}</td><td>${p.variant}</td><td class="num">${num(p.price)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td><td>${STATUS[p.status]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
   $view.innerHTML = '<div data-ai="brief"></div>' + (await todayStrip(main.length, live)) + liveHtml + `
     <h2 id="sig">Akcje: sygnały na następną sesję</h2>
     ${main.length ? `<div class="grid">${main.map(card).join('')}</div>` : '<p class="muted">Mistrzowie nie mają dziś sygnałów.</p>'}
@@ -471,7 +488,8 @@ async function mountChart(f, p, show) {
 }
 
 async function viewChart(sym) {
-  const [f, meta] = await Promise.all([load(`symbols/${sym}.json`), load('meta.json')]);
+  const [f, meta] = await Promise.all([load(`symbols/${sym}.json`), load('meta.json'), loadEarn()]);
+  const earn = earnInfo(sym);
   chartMeta = meta;
   const show = JSON.parse(localStorage.getItem('marks') || '{"signals":true,"trades":true}');
   const sigs = [...f.signals].reverse();
@@ -479,6 +497,7 @@ async function viewChart(sym) {
   $view.innerHTML = `
     <div class="row spread"><h2>${esc(f.name)} <span class="muted">${esc(f.ticker)} · ${esc(f.segment)}</span></h2>
       <a class="btn" href="#/chart">← wszystkie spółki</a></div>
+    ${earn ? (earnBox(sym) || `<p class="small muted">📅 Najbliższe wyniki kwartalne: ${earn.when}</p>`) : ''}
     <div class="toolbar scroll" id="perbar">${Object.keys(PERIODS).map(p => `<button data-per="${p}" ${periodAvailable(f, p) ? '' : 'disabled title="Brak danych z sesji dla tej spółki"'}>${p}</button>`).join('')}
       <span class="sep"></span><button id="indtoggle">Wskaźniki ▾</button></div>
     <div class="toolbar" id="indbar" ${isSmall() ? 'hidden' : ''}>${Object.entries(IND).map(([k, d]) => `<button data-ind="${k}" class="${indState[k] ? 'on' : ''}">${d.label}</button>`).join('')}
@@ -712,7 +731,7 @@ async function mountTradeChart(d, x, sid) {
 }
 
 async function viewVariant(id) {
-  const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json')]);
+  const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json'), loadEarn()]);
   const v = variants.find(x => x.id === id);
   if (!v) { $view.innerHTML = '<p>Nie ma takiej wersji.</p>'; return; }
   const st = v.stats || {};
@@ -733,7 +752,7 @@ async function viewVariant(id) {
     <h2>Skąd ta wersja</h2><p class="small">${esc(v.origin || '')}${v.changes && v.changes !== '-' ? ` – zmiana: <code>${esc(v.changes)}</code>` : ''}</p>
     ${v.note ? `<p class="small muted">${esc(v.note)}</p>` : ''}${bt}
     ${v.positions.length ? `<h2>Otwarte pozycje</h2><div class="tablewrap"><table><thead><tr><th>Spółka</th><th class="num">Szt.</th><th>Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>
-      ${v.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}</td><td class="num">${num(p.shares, p.market === 'GPW' ? 0 : 3)}</td><td>${dmyy(p.entry_date)}</td><td class="num">${num(p.entry_price)}</td><td class="num">${num(p.last_close)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${v.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}${earnTag(p.symbol)}</td><td class="num">${num(p.shares, p.market === 'GPW' ? 0 : 3)}</td><td>${dmyy(p.entry_date)}</td><td class="num">${num(p.entry_price)}</td><td class="num">${num(p.last_close)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <h2>Zamknięte transakcje</h2>
     ${v.trades.length ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th>Wejście</th><th>Wyjście</th><th class="num">Dni</th><th class="num">Wynik</th><th class="num">R</th><th>Powód</th></tr></thead><tbody>
       ${[...v.trades].reverse().map(t => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(t.symbol)}'"><td>${esc(t.name)}</td><td>${dmyy(t.entry_date)} · ${num(t.entry_price)}</td><td>${dmyy(t.exit_date)} · ${num(t.exit_price)}</td><td class="num">${t.days}</td><td class="num ${t.pnl_pln >= 0 ? 'up' : 'down'}">${num(t.pnl_pln)} zł</td><td class="num">${num(t.r, 2)}</td><td>${REASON[t.reason] || esc(t.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Jeszcze bez zamkniętych transakcji.</p>'}
