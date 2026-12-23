@@ -164,7 +164,9 @@ STRATEGIES = {
         "name": "ORB 15 dynamiczne – ciasny stop", "short": "ORB 15 dyn. 10/40",
         "rule": "Jak ORB 15 dynamiczne (wejście 5 pkt za zakresem pierwszych 15 minut, bez czekania na zamknięcie świecy, "
                 "do {lim}), ale stop 10 pkt i cel 40 pkt, najpóźniej koniec sesji ({c}). Na US30 9 / 18 / 72 pkt; na WIG20 nie gra.",
-        "source": "Szlifowanie 22.12.2026: 1952 sesje 2019–2026 na świecach 1-min, każdy rok na plusie (research/cfd_polish.py)",
+        "source": "Szlifowanie 22.12.2026: 1952 sesje 2019–2026 na świecach 1-min, każdy rok na plusie (research/cfd_polish.py). "
+                  "Ostrożnie (23.12.2026): stop 10 pkt jest mniejszy niż typowa minuta wybicia (~33 pkt), więc wynik zależy "
+                  "od niesprawdzalnej kolejności ruchów w minucie, a przy kosztach 2 pkt na stronę przewaga znika",
         "url": "https://papers.ssrn.com/abstract=4416622",
     },
     "orb30s": {
@@ -367,10 +369,15 @@ def _run(day: pd.DataFrame, d: int, i: int, stop_dist: float, target_r: float | 
     target = entry + d * stop_dist * target_r if target_r else None
     end = min(last_i, len(day) - 1)
     for j in range(i, end + 1):
-        if j == i and entry_px is not None:      # świeca wejścia: nie wiemy, co było przed wejściem – liczy się zamknięcie
-            if d * (c[j] - stop) <= 0:
+        if j == i and entry_px is not None:
+            # świeca wejścia zlecenia oczekującego: kolejność ruchów w świecy przyjmujemy jak zwykle w testach –
+            # świeca rosnąca O→L→H→C, spadająca O→H→L→C. Dla kupna w świecy spadającej dołek był już PO wejściu,
+            # więc jeśli sięgnął stopu, to stop (wcześniej liczyło się tylko zamknięcie – zbyt optymistycznie, 23.12.2026).
+            against = (d > 0 and c[j] < o[j]) or (d < 0 and c[j] > o[j])
+            adverse = (d > 0 and lo[j] <= stop) or (d < 0 and h[j] >= stop)
+            if d * (c[j] - stop) <= 0 or (adverse and against):
                 return j, stop, "stop"
-            if target is not None and d * (c[j] - target) >= 0:
+            if target is not None and d * (c[j] - target) >= 0:     # cel w świecy wejścia tylko po zamknięciu (ostrożnie)
                 return j, target, "cel"
             continue
         if (d > 0 and lo[j] <= stop) or (d < 0 and h[j] >= stop):

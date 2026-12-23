@@ -20,6 +20,7 @@ import pandas as pd
 
 REF = 28000.0           # poziom indeksu, do którego odnoszą się koszty i punkty (12.2026)
 COST_PTS = 1.0          # na stronę: 0,5 spreadu + 0,5 poślizgu
+PESSIMISTIC = False     # True: w minucie wejścia ze zlecenia oczekującego stop liczy się po high/low (najgorszy przypadek)
 SESSION = 390
 
 
@@ -86,7 +87,7 @@ def execute(d: dict, dr: int, i: int, entry: float, sd: float, mg: Mgmt, end: in
     for j in range(i, end + 1):
         if j == i and entry_close_only:
             # minuta wejścia ze zlecenia oczekującego: nie wiadomo, co było przed wejściem – liczy się zamknięcie
-            if dr * (c[j] - stop) <= 0:
+            if dr * (c[j] - stop) <= 0 or (PESSIMISTIC and ((dr > 0 and l[j] <= stop) or (dr < 0 and h[j] >= stop))):
                 ex = stop; break
             if tgt is not None and dr * (c[j] - tgt) >= 0:
                 ex = tgt; break
@@ -423,6 +424,70 @@ def stage2(path):
         print(f"{name:44s}", " | ".join(line))
 
 
+# ---------------------------------------------------------------- etap 3 (23.12.2026): stop podążający w Szumie, odporność ORB 10/40
+def _line(s: pd.Series) -> str:
+    from math import erf, sqrt
+    t = s.mean() / (s.std(ddof=1) / np.sqrt(len(s)))
+    a, b = s[s.index < "2023-01-01"], s[s.index >= "2023-01-01"]
+    yr = s.groupby(s.index.year).mean()
+    neg = int((yr < 0).sum())
+    p = 1 - 0.5 * (1 + erf(t / sqrt(2)))
+    return (f"n={len(s):4d} {s.mean():+.3f}R t={t:+.2f} p1={p:.3f} | 19-22 {a.mean():+.3f} 23-26 {b.mean():+.3f}"
+            f" | lat na minusie {neg}/{len(yr)}")
+
+
+def stage3(path):
+    global COST_PTS, PESSIMISTIC
+    days = load(path)
+
+    def ser(fn):
+        rows = [(d["date"], fn(d)) for d in days]
+        return pd.Series([r for _, r in rows if r is not None], index=[t for t, r in rows if r is not None], dtype=float)
+
+    print(f"sesji: {len(days)}\n\n=== Szum + stop 1R (obecny noise1r) z różnym stopem podążającym ===")
+    noise_v = {
+        "bez podążania (obecny)": None,
+        "stop na zero po +1R": Mgmt(None, be_at=1.0),
+        "podążający 1R od razu": Mgmt(None, trail=1.0),
+        "podążający 1R od +1R": Mgmt(None, trail=1.0, trail_after=1.0),
+        "podążający 0,5R od +1R": Mgmt(None, trail=0.5, trail_after=1.0),
+        "podążający 1,5R od +1,5R": Mgmt(None, trail=1.5, trail_after=1.5),
+        "podążający 1R od +2R": Mgmt(None, trail=1.0, trail_after=2.0),
+        "podążający 2R od +2R": Mgmt(None, trail=2.0, trail_after=2.0),
+    }
+    for name, mg in noise_v.items():
+        out = []
+        for mult in (1.0, 2.0, 3.0):
+            COST_PTS = mult
+            s = ser(lambda d: noise(d, mg, hard_stop=1.0))
+            out.append(_line(s) if mult == 1.0 else f"koszty×{mult:.0f}: {s.mean():+.3f}R")
+        COST_PTS = 1.0
+        print(f"{name:28s}", " | ".join(out))
+
+    print("\n=== ORB 15 dyn.: sąsiednie ustawienia (odstęp 5 pkt) ===")
+    for sl in (8, 9, 10, 11, 12):
+        for tg in (35, 40, 45):
+            print(f"{f'stop {sl}, cel {tg}':28s}", _line(ser(lambda d: orb_stop_entry(d, 3, Mgmt(None), off_pts=5, sl_pts=sl, tgt_pts=tg))))
+    for off in (3, 7):
+        print(f"{f'odstęp {off}, stop 10, cel 40':28s}", _line(ser(lambda d: orb_stop_entry(d, 3, Mgmt(None), off_pts=off, sl_pts=10, tgt_pts=40))))
+
+    print("\n=== ORB 15 dyn. 10/40: koszty i poślizg (koszt na stronę w pkt: 1 = spread 0,5 + poślizg 0,5) ===")
+    fn = lambda d: orb_stop_entry(d, 3, Mgmt(None), off_pts=5, sl_pts=10, tgt_pts=40)
+    for c in (1.0, 1.5, 2.0, 3.0):
+        COST_PTS = c
+        print(f"{f'koszt {c} pkt/stronę':28s}", _line(ser(fn)))
+    COST_PTS = 1.0
+    PESSIMISTIC = True
+    print(f"{'minuta wejścia: stop po high/low':28s}", _line(ser(fn)))
+    print(f"{'  … i koszt 2 pkt/stronę':28s}", end=" ")
+    COST_PTS = 2.0
+    print(_line(ser(fn)))
+    COST_PTS = 1.0
+    PESSIMISTIC = False
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[2] == "etap3":
+        stage3(sys.argv[1]); sys.exit()
     src = sys.argv[1] if len(sys.argv) > 1 else "/tmp/nas1m.parquet"
     stage2(src) if len(sys.argv) > 2 and sys.argv[2] == "etap2" else main(src)
