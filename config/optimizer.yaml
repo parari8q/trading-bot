@@ -11,6 +11,6 @@ min_trades_backtest: 40           # min. liczba transakcji kandydata na historii
 require_positive_history: true    # kandydat musi mieć dodatni średni wynik (R) na historii
 
 promote_min_trades: 30            # pretendent awansuje dopiero po 30 transakcjach na niby
-promote_prob: 0.90                # ...i gdy z prawdopodobieństwem 90% jest lepszy (bootstrap)
+promote_prob: 0.95                # ...i gdy z prawdopodobieństwem 95% jest lepszy (bootstrap; sprawdzane co tydzień, więc ostrzej)
 retire_prob: 0.40                 # po 30 transakcjach i prawdop. < 40% – pretendent odpada
-max_challenger_age_days: 240      # pretendent bez rozstrzygnięcia po tylu dniach odpada
+max_challenger_age_days: 730      # pretendent bez rozstrzygnięcia po tylu dniach odpada (B4/B5/C mają ~11–20 transakcji na 240 dni)
