@@ -1,0 +1,140 @@
+{
+ "date": "2026-12-23",
+ "generated_utc": "2026-12-23T00:02:38Z",
+ "calendar_ok": true,
+ "calendar": [
+  {
+   "time": "14:30",
+   "country": "USA",
+   "name": "Inflacja bazowa PCE",
+   "title": "Core PCE Price Index m/m",
+   "impact": "High",
+   "forecast": "0.2%",
+   "previous": "0.3%"
+  },
+  {
+   "time": "14:30",
+   "country": "USA",
+   "name": "PKB",
+   "title": "Final GDP q/q",
+   "impact": "High",
+   "forecast": "4.3%",
+   "previous": "4.3%"
+  },
+  {
+   "time": "14:30",
+   "country": "USA",
+   "name": "PKB",
+   "title": "Final GDP Price Index q/q",
+   "impact": "Medium",
+   "forecast": "1.9%",
+   "previous": "1.9%"
+  }
+ ],
+ "quotes": [
+  {
+   "name": "kontrakt na Nasdaq 100",
+   "date": "2026-12-22",
+   "value": 27891.75,
+   "change_pct": -1.01
+  },
+  {
+   "name": "kontrakt na Dow Jones",
+   "date": "2026-12-22",
+   "value": 50210.0,
+   "change_pct": 0.01
+  },
+  {
+   "name": "Nasdaq 100",
+   "date": "2026-12-22",
+   "value": 27528.26,
+   "change_pct": -1.33
+  },
+  {
+   "name": "Dow Jones",
+   "date": "2026-12-22",
+   "value": 49781.23,
+   "change_pct": -0.04
+  },
+  {
+   "name": "VIX",
+   "date": "2026-12-22",
+   "value": 17.35,
+   "change_pct": 2.06
+  },
+  {
+   "name": "rentowność 10-letnich obligacji USA",
+   "date": "2026-12-22",
+   "value": 5.01,
+   "change_pct": 0.02
+  }
+ ],
+ "lead": "Dzisiejsza sesja skupi uwagę inwestorów na popołudniowych danych o PKB i inflacji PCE z USA, podczas gdy na amerykańskim rynku technologicznym ciąży presja po ograniczeniach eksportu chipów.",
+ "points": [
+  {
+   "markets": [
+    "US100"
+   ],
+   "text": "Sektor technologiczny odnotował spadki z powodu nowych ograniczeń eksportu chipów oraz obniżenia rekomendacji dla Nvidia. W rezultacie indeks Nasdaq 100 spadł o 1.33%, a kontrakt na Nasdaq 100 obniżył się o 1.01%.",
+   "src": [
+    "N1",
+    "N2",
+    "Q"
+   ]
+  },
+  {
+   "markets": [
+    "US100",
+    "US30"
+   ],
+   "text": "O godzinie 14:30 opublikowane zostaną kluczowe dane z USA, w tym ostateczny PKB z prognozą 4.3% oraz inflacja bazowa PCE z prognozą 0.2%. Publikacje te mogą wywołać skok zmienności na rynkach przed otwarciem sesji giełdowej.",
+   "src": [
+    "K"
+   ]
+  },
+  {
+   "markets": [
+    "WIG20"
+   ],
+   "text": "Na GPW widoczne jest przedświąteczne wyhamowanie aktywności i spadek obrotów. Mimo osłabienia dynamiki wzrostów, indeks WIG20 zakończył poprzednią sesję na niewielkim plusie.",
+   "src": [
+    "N27",
+    "N29",
+    "N31"
+   ]
+  }
+ ],
+ "news": [
+  {
+   "id": "N1",
+   "title": "S&P 500, Nasdaq end lower on chip-export curbs, Nvidia downgrade",
+   "source": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNWHgwTDBtbDl5UnlKTnhOS3p5bjBBV1JMUHpkRzJZWV9Ra3EwejlwUEg1R2F4RmlkNDExV2hKRnJOOWpDYmg2V1FOazVjd0Itd21GSkxUSzBYZEFMbXU2TjBnanoxanZvQnJIZUE3X19IdjVzMkdKMXR1Mm9QSWVDOWtKd2lod2M0NzVsYTdlak1MM2s2X3ljcXcyMnc5VENpZGdVT0d0WHFPYk5Tbllqdnh1UnZjYzdZ?oc=5"
+  },
+  {
+   "id": "N2",
+   "title": "Nvidia Downgrade, Chip-Trade Restrictions Weigh on Tech Stocks",
+   "source": "WSJ",
+   "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxNNW1McVhOQTR4ZFJBWmVMeXJTNWxyanZlLUtYSEZpZm1oc1g4WF9ESFZ3SmpPMWEwMk9lUXo1QTVpZXEzNmFnY2FNU0ZfdUhYTFpJY096NlplU21xWDh0ODhrR3p4Wm9VZWczaXhCbG1haU1YdTdXRWdmRXhwdERiRGpweXFEejg1U3B2X0U2T3ptbEFodGhyeVdRbkF2SzlybFVqY0taZXVLdw?oc=5"
+  },
+  {
+   "id": "N27",
+   "title": "Przedświąteczne wzrosty na GPW wyhamowują. Małe spółki odzyskują siłę, NCIndex nadal pod presją",
+   "source": "Inwestycje.pl",
+   "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQVXdZS1Ytd1hIX3h0RUhGUThibU5DdjRodlR0WTRrUkVZaHZPa0Q4THd4LWxRUWNuSWJqTWE1cGZjMV9Fd3hsVklxMzlrTUd5N1h5ZXh4a2J6TXdSMkFwb1dPQ2V5SWdzaktYXzhlNlJzUEt6SHcwZFNzWlJvYlBUSU1xVWphSzVoMEFLZ2JWeTFIcl9VNUVJY2wyVHV1UW42UkphUnZhUFpFbFlLaWZaWnd5WmJ3c21PcVAxMzFoNFE?oc=5"
+  },
+  {
+   "id": "N29",
+   "title": "Orlen sprzedaje jeden z biznesów, Kombinat ciąży WIG20, a Asbis mWIG40. Przedświąteczny spadek obrotów na GPW",
+   "source": "Bankier.pl",
+   "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxNT1FZdlc2NUNZaFNPdkt0R3JRY2tselZBQnR6QThvZjBqemxxdnVqekV2cFQtckZwckpNd29zbjNvVXF0aDkxXzgyTWlVRkxtbHRQRDZWblRJbEJ0OXptR2RwZkpHYkdQMHhxd2t0UXhXS1ZPSEVOUC04U1pVMkh6enNldE00clg5X09hZk9rM0Y1M3dwTkRINFJWS1JnbDU1ZWxXVl9qbmFmdTkwcGJSYmI5ZXhZV0tNY0pfVTVHOG9uUThGeVhtZzRoZEJGZkYxTGlrakFfMzhnUFBWWm9QcDZCTzhpdlk?oc=5"
+  },
+  {
+   "id": "N31",
+   "title": "WIG20 nieznacznie w górę! Modivo zyskuje ponad 3%, LPP i PZU na plusie, a CD Projekt liderem spadków",
+   "source": "Inwestycje.pl",
+   "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPWGVqb3ZxN2ROWkdMa3BkeHRlako1SFZlSUVfLU03ZzFvd1ZMOEx3Nm04N2lGS3ctSkhTOXlVMHRZZDEyWjNqMTE2S2xqaTROVE9QNmoyckYxUVlGWWVSZ1BvV3JxSjNtb2FUazJVcmhQdkFFSFd0eElKUFcyS0xIVC04S04xbXBoZ29yMzJBLTJsd2duVVBKbmR1QU42QjFWMGhkaFBzNkpWYXhFTHdwai1FQXphZGdaSUFuUWVUMTdyM0U2?oc=5"
+  }
+ ],
+ "dropped": 1
+}
