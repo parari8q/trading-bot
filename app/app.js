@@ -232,13 +232,22 @@ document.addEventListener('click', e => {
   applySort(table);
 });
 
+// Czytelność przy wielu wskaźnikach: każdy ma swój stały kolor i cienką linię, wskaźniki w osobnych panelach
+// (wolumen, RSI, MACD) mają niską stałą wysokość i powiększają wykres zamiast ściskać świece,
+// a pod wykresem jest legenda z kolorem i jednym zdaniem, co dany wskaźnik pokazuje.
 const IND = {
-  ema200: { label: 'EMA 200', pane: 'candle_pane', create: { name: 'EMA', calcParams: [200] } },
-  ma20: { label: 'Średnia 20', pane: 'candle_pane', create: { name: 'MA', calcParams: [20] } },
-  boll: { label: 'Bollinger', pane: 'candle_pane', create: { name: 'BOLL' } },
-  vol: { label: 'Wolumen', create: { name: 'VOL' } },
-  rsi: { label: 'RSI 14', create: { name: 'RSI', calcParams: [14] } },
-  macd: { label: 'MACD', create: { name: 'MACD' } },
+  ema200: { label: 'EMA 200', color: '#ff9800', pane: 'candle_pane', desc: 'średnia z 200 świec – nad nią trend wzrostowy, pod nią spadkowy',
+    create: { name: 'EMA', calcParams: [200], styles: { lines: [{ color: '#ff9800', size: 2 }] } } },
+  ma20: { label: 'Średnia 20', color: '#42a5f5', pane: 'candle_pane', desc: 'średnia z 20 świec – krótki trend; cena daleko od niej często wraca',
+    create: { name: 'MA', calcParams: [20], styles: { lines: [{ color: '#42a5f5', size: 1 }] } } },
+  boll: { label: 'Bollinger', color: '#9e9e9e', pane: 'candle_pane', desc: 'pasmo ±2 odchylenia wokół średniej 20 – szerokie = nerwowo, wąskie = cisza przed ruchem',
+    create: { name: 'BOLL', styles: { lines: [{ color: '#9e9e9e', size: 1, style: 'dashed', dashedValue: [3, 3] }, { color: 'rgba(0,0,0,0)', size: 0 }, { color: '#9e9e9e', size: 1, style: 'dashed', dashedValue: [3, 3] }] } } },
+  vol: { label: 'Wolumen', color: '#607d8b', h: 70, desc: 'ile akcji przeszło z rąk do rąk – ruch na dużym wolumenie jest bardziej wiarygodny',
+    create: { name: 'VOL', calcParams: [] } },
+  rsi: { label: 'RSI 14', color: '#ab47bc', h: 80, desc: 'siła ruchu 0–100: powyżej 70 „wykupiony”, poniżej 30 „wyprzedany” (u nas samo w sobie ≈ losowe)',
+    create: { name: 'RSI', calcParams: [14], styles: { lines: [{ color: '#ab47bc', size: 1 }] } } },
+  macd: { label: 'MACD', color: '#26a69a', h: 90, desc: 'różnica średnich 12 i 26 – przecięcie linii sygnału to zmiana tempa ruchu',
+    create: { name: 'MACD' } },
 };
 const DRAW = { segment: 'Linia trendu', horizontalStraightLine: 'Poziom', rayLine: 'Półprosta', parallelStraightLine: 'Kanał', fibonacciLine: 'Fibonacci', simpleAnnotation: 'Notatka' };
 const indState = JSON.parse(localStorage.getItem('ind') || '{"ema200":true,"vol":true}');
@@ -248,13 +257,32 @@ function setIndicator(key, on) {
   const def = IND[key];
   if (on) {
     // createIndicator zwraca id wskaźnika (nie panelu) – usuwamy po id, inaczej przycisk nie wyłącza wskaźnika
+    const h = def.h ? Math.round(def.h * (isSmall() ? 0.8 : 1)) : null;
     panes[key] = chart.createIndicator({ ...def.create, ...(def.pane ? { paneId: def.pane } : {}) }, !!def.pane);
+    const ind = h && panes[key] ? (chart.getIndicators({ id: panes[key] }) || [])[0] : null;
+    if (ind && ind.paneId) chart.setPaneOptions({ id: ind.paneId, height: h, minHeight: 40 });
   } else if (panes[key]) {
     chart.removeIndicator({ id: panes[key] });
     delete panes[key];
   }
   indState[key] = on;
   localStorage.setItem('ind', JSON.stringify(indState));
+  fitIndicators();
+}
+// Wykres rośnie o wysokość paneli wskaźników (świece zachowują swoje miejsce) + legenda pod wykresem.
+function fitIndicators() {
+  const el = document.getElementById('kchart');
+  if (!el || !chart) return;
+  if (!el.dataset.base) el.dataset.base = String(el.clientHeight);
+  const extra = Object.keys(IND).filter(k => indState[k] && IND[k].h && panes[k]).reduce((s, k) => s + Math.round(IND[k].h * (isSmall() ? 0.8 : 1)), 0);
+  el.style.height = `${+el.dataset.base + extra}px`;
+  chart.resize();
+  const lg = document.getElementById('indlegend');
+  if (lg) {
+    const on = Object.keys(IND).filter(k => indState[k]);
+    lg.innerHTML = on.length ? on.map(k => `<span class="indl" data-ind="${k}" title="Kliknij, żeby ukryć"><i style="background:${IND[k].color}"></i><b>${IND[k].label}</b> – ${IND[k].desc}</span>`).join('')
+      + (on.length > 2 ? ' <button class="btn small" id="indclear">Ukryj wszystkie</button>' : '') : '';
+  }
 }
 
 // Sygnały i transakcje są dzienne. Na innych interwałach znacznik trafia do świecy, w której wypada ten dzień:
@@ -390,7 +418,8 @@ async function mountChart(f, p, show) {
   chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
   window.appChart = chart; // do testów
-  if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } }, indicator: { tooltip: { showRule: 'follow_cross' } } });
+  // wartości świecy i wskaźników tylko po najechaniu/dotknięciu – na stałe zasłaniały świece (legenda jest pod wykresem)
+  chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } }, indicator: { tooltip: { showRule: 'follow_cross' } } });
   curBars = barsFor(f, p);
   curPeriod = p;
   const kbars = curBars.map(b => ({ timestamp: b[0], open: b[1], high: b[2], low: b[3], close: b[4], volume: b[5] }));
@@ -400,7 +429,16 @@ async function mountChart(f, p, show) {
     getBars: ({ type, callback }) => { callback(type === 'init' ? kbars : [], false); resolve(); },
   }));
   for (const k of Object.keys(panes)) delete panes[k];
+  const kc = document.getElementById('kchart');
+  if (kc) { kc.style.height = ''; delete kc.dataset.base; }
   for (const k of Object.keys(IND)) if (indState[k]) setIndicator(k, true);
+  fitIndicators();
+  const lg = document.getElementById('indlegend');
+  if (lg) lg.onclick = e => {
+    if (e.target.id === 'indclear') { for (const k of Object.keys(IND)) if (indState[k]) setIndicator(k, false); }
+    else { const it = e.target.closest('.indl'); if (it) setIndicator(it.dataset.ind, false); }
+    document.querySelectorAll('#indbar button[data-ind]').forEach(b => b.classList.toggle('on', !!indState[b.dataset.ind]));
+  };
   if (f.signals) drawMarkers(f, show, curBars, p);
   // klik w kolumnę świecy z sygnałem (w znacznik A/B/C nad nią albo w samą świecę) → opis sygnału pod wykresem
   const kel = document.getElementById('kchart');
@@ -448,6 +486,7 @@ async function viewChart(sym) {
       <button data-mark="signals" class="${show.signals ? 'on' : ''}">Sygnały strategii</button>
       <button data-mark="trades" class="${show.trades ? 'on' : ''}">Transakcje na niby</button></div>
     <div id="kchart" class="chartbox"></div>
+    <div id="indlegend" class="indlegend small"></div>
     <div id="sigbox" class="card sigbox" hidden></div>
     ${f.live ? `<p class="small muted">Teraz: <b>${num(f.live.price)} ${f.currency}</b> ${pct(f.live.change_pct, 2)} · ${timePL(f.live.time)}${f.live.delay_min ? ` (opóźnienie ok. ${f.live.delay_min} min)` : ''}</p>` : ''}
     <p class="small muted">Dotknij znacznika A/B/C (albo świecy pod nim), żeby zobaczyć, dlaczego strategia dała sygnał.</p>

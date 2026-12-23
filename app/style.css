@@ -243,3 +243,7 @@ td.wrap { white-space: normal; }
 .aia ul { margin: 4px 0; padding-left: 20px; }
 .aia.warn { color: var(--gold); }
 [data-ai="review"] .aibox { margin: 12px 0 0; }
+.indlegend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 2px 0; color: var(--muted); align-items: center; }
+.indlegend .indl { cursor: pointer; }
+.indlegend .indl i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.indlegend .indl b { color: var(--text); font-weight: 600; }
