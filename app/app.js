@@ -840,6 +840,7 @@ function showPuzzleResult(idx, p, a, ok) {
       ${p.rule ? `Najpierw dotknięta została <b class="${p.answer === 'long' ? 'up' : 'down'}">${p.answer === 'long' ? 'zielona linia' : 'czerwona linia'}</b> – w ${p.hit_day}. sesji (${dmyy(p.hit_date)}).` : ''}
       <span class="muted small">Po ${idx.horizon} sesjach (${dmyy(p.end)}): ${pct(p.ret_pct)} · po drodze najwyżej ${pct(p.best_pct)}, najniżej ${pct(p.worst_pct)}</span></p>
       ${pzAgainst(p)}
+      <p class="small muted">Pamiętaj: ok. ${Math.round((1 - idx.trap_share) * 100)}% zadań to celowo wybrane udane przykłady, więc Twoja skuteczność tutaj jest wyższa niż w prawdziwym handlu – prawdziwą częstość pokazuje sekcja „Jak często to działa naprawdę”.</p>
     </div>
     <div class="card" style="margin-top:10px">
       <h3>Co było widać: ${esc(s.name)} (${SETUP_DIR[s.dir]})</h3>
@@ -860,12 +861,34 @@ function showPuzzleResult(idx, p, a, ok) {
 
 // --- analiza: skaner pojęć z analizy technicznej ----------------------------------------------
 const AN_IND = {
-  ema200: { name: 'EMA', calcParams: [200], paneId: 'candle_pane' },
-  ma50_200: { name: 'MA', calcParams: [50, 200], paneId: 'candle_pane' },
-  boll: { name: 'BOLL', paneId: 'candle_pane' },
-  rsi: { name: 'RSI', calcParams: [14], precision: 0 },
+  ema200: { name: 'EMA', calcParams: [200], paneId: 'candle_pane', styles: { lines: [{ color: '#ff9800', size: 2 }] } },
+  ma50_200: { name: 'MA', calcParams: [50, 200], paneId: 'candle_pane', styles: { lines: [{ color: '#4c9aff', size: 1.5 }, { color: '#ff9800', size: 2 }] } },
+  boll: { name: 'BOLL', paneId: 'candle_pane', styles: { lines: [{ color: '#9e9e9e', size: 1, style: 'dashed', dashedValue: [3, 3] }, { color: '#9e9e9e', size: 1 }, { color: '#9e9e9e', size: 1, style: 'dashed', dashedValue: [3, 3] }] } },
+  rsi: { name: 'RSI', calcParams: [14], precision: 0, styles: { lines: [{ color: '#ba68c8', size: 1.5 }] } },
   macd: { name: 'MACD' },
 };
+// krótkie opisy pod wykresem: co jest na wykresie i jak to czytać (kolor = linia na wykresie)
+const AN_SHORT = {
+  gap: [['rgba(255,193,7,.55)', 'Luka', 'dziura między wczorajszym zamknięciem a dzisiejszym otwarciem (żółte pole)'], ['#ffc107', 'Poziom zamknięcia', 'wczorajsze zamknięcie – luka jest zamknięta, gdy kurs choć na chwilę go dotknie']],
+  ema200: [['#ff9800', 'EMA 200', 'średnia z 200 sesji: kurs nad nią = długi trend w górę, pod nią = w dół. Sygnał: zamknięcie po drugiej stronie po co najmniej 20 sesjach']],
+  golden: [['#4c9aff', 'Średnia 50', 'krótszy trend'], ['#ff9800', 'Średnia 200', 'długi trend. Złoty krzyż: niebieska przecina pomarańczową od dołu, śmiertelny – od góry']],
+  rsi: [['#ba68c8', 'RSI 14', '(panel pod wykresem, 0–100): poniżej 30 „wyprzedanie”, powyżej 70 „wykupienie”. Sygnał: powrót ze strefy']],
+  macd: [['#ff9800', 'MACD', '(panel pod wykresem): różnica średnich 12 i 26 sesji'], ['#4c9aff', 'Linia sygnału', 'średnia z MACD. Sygnał: przecięcie – w górę pod zerem (long), w dół nad zerem (short)']],
+  boll: [['#9e9e9e', 'Wstęgi Bollingera', 'średnia 20 sesji ± 2 odchylenia. Sygnał: zamknięcie poza wstęgą, a dzień później z powrotem w środku']],
+  squeeze: [['#9e9e9e', 'Wstęgi Bollingera', 'gdy są najwęższe od pół roku („ściśnięcie”), rynek jest wyjątkowo spokojny. Sygnał: zamknięcie poza wstęgą tuż po ściśnięciu']],
+  divergence: [['#ba68c8', 'RSI 14', 'dywergencja: kurs robi niższy dołek, a RSI wyższy (albo lustrzanie na szczytach) – siła spadku słabnie']],
+  breakout20: [['#ffc107', 'Przebity poziom', 'najwyższa (najniższa) cena z poprzednich 20 sesji. Sygnał: pierwsze zamknięcie ponad nią (pod nią) od 10 sesji']],
+  engulfing: [['#ffc107', 'Świeca objęcia', 'korpus dzisiejszej świecy całkowicie obejmuje wczorajszy, przy dołku (long) albo szczycie (short) z 10 sesji']],
+};
+let gapBoxReady = false;
+function regGapBox() {
+  if (gapBoxReady || !window.klinecharts) return;
+  gapBoxReady = true;
+  klinecharts.registerOverlay({ name: 'gapBox', totalStep: 3, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
+    createPointFigures: ({ coordinates }) => coordinates.length < 2 ? [] : [{ type: 'rect', ignoreEvent: true,
+      attrs: { x: Math.min(coordinates[0].x, coordinates[1].x), y: Math.min(coordinates[0].y, coordinates[1].y), width: Math.abs(coordinates[1].x - coordinates[0].x), height: Math.max(1, Math.abs(coordinates[1].y - coordinates[0].y)) },
+      styles: { style: 'fill', color: 'rgba(255,193,7,.28)' } }] });
+}
 const DIRL = { long: '⬆ long', short: '⬇ short' };
 function anVerdict(c) {
   if (c.id === 'gap') return `zamknięta tego samego dnia: <b>${num(c.hit_pct, 0)}%</b>, w 5 sesji: <b>${num(c.fill5_pct, 0)}%</b>`;
@@ -877,7 +900,7 @@ function anVerdict(c) {
 async function viewAnalysis() {
   const idx = await load('analysis/index.json');
   const cards = idx.concepts.map(c => `<a class="card ancard" href="#/analiza/${c.id}">
-      <div class="row" style="justify-content:space-between"><b>${esc(c.name)}</b>${c.today ? `<span class="badge champion">dziś: ${c.today}</span>` : '<span class="muted small">dziś brak</span>'}</div>
+      <div class="row" style="justify-content:space-between"><b>${esc(c.name)}</b>${c.today ? `<span class="badge champion" title="ostatnia sesja ${c.today_date ? dmyy(c.today_date) : ''}">ostatnia sesja: ${c.today}</span>` : '<span class="muted small">ostatnia sesja: brak</span>'}</div>
       <div class="small" style="margin-top:4px">${anVerdict(c)}</div></a>`).join('');
   $view.innerHTML = `<h1>🔎 Analiza wykresu</h1>
     <div class="card"><p>Pojęcia z analizy technicznej (luki, średnie, wskaźniki z XTB i TradingView, formacje). Dla każdego widzisz,
@@ -903,15 +926,31 @@ async function mountItemChart(c, it) {
   for (const k of c.chart) { const d = AN_IND[k]; chart.createIndicator({ ...d }, !!d.paneId); }
   chart.createIndicator({ name: 'VOL' });
   const e = kb[it.at];
-  const label = c.id === 'gap' ? `luka ${it.gap_pct > 0 ? '+' : ''}${num(it.gap_pct, 1)}%` : DIRL[it.dir];
-  chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: label, points: [{ timestamp: e.timestamp, value: it.dir === 'long' ? e.low : e.high }] });
-  if (it.level != null) chart.createOverlay({ name: 'priceLine', lock: true, points: [{ timestamp: kb[Math.max(0, it.at - 1)].timestamp, value: it.level }] });
-  if (it.ret_pct != null && kb[it.at + c.horizon]) {
-    const z = kb[it.at + c.horizon];
-    chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `po ${c.horizon} sesjach ${it.ret_pct > 0 ? '+' : ''}${num(it.ret_pct, 1)}%`, points: [{ timestamp: z.timestamp, value: z.high }] });
+  if (c.id === 'gap') {
+    // luka: zacieniowane pole od wczorajszego zamknięcia do dzisiejszego otwarcia, linia poziomu bez etykiety na luce
+    regGapBox();
+    const p = kb[it.at - 1], endT = kb[Math.min(kb.length - 1, it.at + 6)].timestamp;
+    chart.createOverlay({ name: 'gapBox', lock: true, points: [{ timestamp: p.timestamp, value: it.level }, { timestamp: endT, value: e.open }] });
+    chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: '#ffc107', size: 1, style: 'dashed', dashedValue: [6, 4] } },
+      points: [{ timestamp: p.timestamp, value: it.level }, { timestamp: endT, value: it.level }] });
+    const up = it.gap_pct > 0;
+    chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `luka ${up ? '+' : ''}${num(it.gap_pct, 1)}%`, points: [{ timestamp: e.timestamp, value: up ? e.high : e.low }] });
+    const w = document.getElementById('kchart').clientWidth || 360;
+    chart.setStyles({ candle: { priceMark: { last: { show: false } } } });   // linia ostatniej ceny zasłaniała lukę
+    chart.setOffsetRightDistance(Math.min(120, w * 0.18));                     // miejsce na etykietę luki przy dzisiejszej świecy
+    chart.setBarSpace(Math.max(8, Math.min(28, (w - 70) / 22)));
+    if (it.at + 8 >= kb.length - 1) chart.scrollToRealTime(); else chart.scrollToDataIndex(it.at + 8);
+  } else {
+    chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: DIRL[it.dir], points: [{ timestamp: e.timestamp, value: it.dir === 'long' ? e.low : e.high }] });
+    if (it.level != null) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: '#ffc107', size: 1, style: 'dashed', dashedValue: [6, 4] } },
+      points: [{ timestamp: kb[Math.max(0, it.at - 20)].timestamp, value: it.level }, { timestamp: kb[Math.min(kb.length - 1, it.at + 5)].timestamp, value: it.level }] });
+    if (it.ret_pct != null && kb[it.at + c.horizon]) {
+      const z = kb[it.at + c.horizon];
+      chart.createOverlay({ name: 'simpleAnnotation', lock: true, extendData: `po ${c.horizon} ses.: ${it.dir} ${it.ret_pct > 0 ? '+' : ''}${num(it.ret_pct, 1)}%`, points: [{ timestamp: z.timestamp, value: z.high }] });
+    }
+    chart.setBarSpace(isSmall() ? 5 : 8);
+    chart.scrollToRealTime();
   }
-  chart.setBarSpace(isSmall() ? 5 : 8);
-  chart.scrollToRealTime();
   window.addEventListener('resize', onResize);
 }
 
@@ -922,8 +961,19 @@ function anItemText(c, it) {
     const res = it.ok == null ? (it.fill_day === 0 ? '✅ zamknięta tego samego dnia' : it.fill_day != null ? `zamknięta po ${it.fill_day} ses.` : `jeszcze otwarta (${it.sessions} ses.)`) : it.fill_day === 0 ? '✅ zamknięta tego samego dnia' : it.fill_day != null ? `zamknięta po ${it.fill_day} ses.` : '❌ niezamknięta w 5 sesji';
     return `${where}: luka ${fade} ${num(Math.abs(it.gap_pct), 1)}%, poziom zamknięcia ${num(it.level)} · ${res}`;
   }
-  const res = it.ok == null ? '<span class="muted">wynik za ' + c.horizon + ' sesji</span>' : `${it.ok ? '✅' : '❌'} po ${c.horizon} sesjach ${pct(it.dir === 'long' ? it.ret_pct : -it.ret_pct)}`;
+  // ret_pct = wynik gry w kierunku sygnału (short zarabia na spadku), tak samo jak na wykresie
+  const res = it.ok == null ? '<span class="muted">wynik za ' + c.horizon + ' sesji</span>'
+    : `${it.ok ? '✅' : '❌'} po ${c.horizon} sesjach ${it.dir} ${pct(it.ret_pct)}${it.dir === 'short' ? ` <span class="muted small">(kurs ${pct(-it.ret_pct)})</span>` : ''}`;
   return `${where}: ${DIRL[it.dir]} przy ${num(it.close)} · ${res}`;
+}
+
+// „co z tego wynika”: przewaga nad losowym dniem z przedziałem ufności (bloki miesięcy, 95%)
+function anSoWhat(c) {
+  if (c.edge_pp == null || !c.edge_ci) return '';
+  const [lo, hi] = c.edge_ci, e = `${c.edge_pp > 0 ? '+' : ''}${num(c.edge_pp, 1)} pkt proc. (95%: od ${num(lo, 1)} do ${num(hi, 1)})`;
+  if (lo > 0) return `trafia częściej niż losowy dzień o ${e}. To realna, ale mała przewaga – po kosztach i bez stop lossa łatwo ją stracić, więc traktuj sygnał jako dodatkową wskazówkę, a nie powód do wejścia.`;
+  if (hi < 0) return `trafia rzadziej niż losowy dzień: ${e}. Sam w sobie ten sygnał raczej szkodzi.`;
+  return `wynik nie różni się od losowego dnia: ${e} – przedział obejmuje zero. Sam ten sygnał nic nie mówi o kierunku; jeśli działa, to tylko z innymi rzeczami (trend, rynek, wiadomości).`;
 }
 
 async function viewConcept(id) {
@@ -931,13 +981,24 @@ async function viewConcept(id) {
   const SPLIT = { 'm:GPW': 'GPW', 'm:USA': 'USA', 'd:long': 'sygnały long', 'd:short': 'sygnały short', 't:zgodnie': 'zgodnie z trendem (średnia 200)', 't:pod prąd': 'pod prąd trendu' };
   const splitBase = g => c.id === 'gap' ? '' : g === 'd:long' ? ` · losowo ${num(c.base_up_pct, 1)}%` : g === 'd:short' ? ` · losowo ${num(100 - c.base_up_pct, 1)}%` : '';
   const split = Object.entries(c.split || {}).map(([g, v]) => `<li>${SPLIT[g] || g}: <b>${num(v.hit_pct, 1)}%</b> <span class="muted small">(${v.n.toLocaleString('pl-PL')}${splitBase(g)})</span></li>`).join('');
-  const list = (arr, kind) => arr.map((it, i) => `<li class="anitem" data-k="${kind}" data-i="${i}">${anItemText(c, it)}</li>`).join('');
+  const list = (arr, kind, from = 0) => arr.map((it, i) => `<li class="anitem" data-k="${kind}" data-i="${i + from}">${anItemText(c, it)}</li>`).join('');
+  const lastD = c.today_items.length ? c.today_items[0].date : null;
+  const lastItems = c.today_items.filter(x => x.date === lastD), olderItems = c.today_items.filter(x => x.date !== lastD);
+  const VIS = 12;
+  const legend = (AN_SHORT[c.id] || []).map(([col, n, d]) => `<span class="indl"><i style="background:${col}"></i><b>${esc(n)}</b> – ${esc(d)}</span>`).join('');
+  const gapHow = c.id === 'gap' ? `<div class="card small" style="margin:10px 0"><b>Jak czytać lukę:</b> wczoraj koniec 100 zł, dziś start 103 zł – te 3 zł to luka (żółte pole na wykresie).
+      Jest <b>zamknięta</b>, gdy kurs choć na chwilę dotknie 100 zł (przerywana linia). „Fill the gap” to gra na to, że wróci: po luce w górę sprzedaż, po luce w dół kupno, cel na wczorajszym zamknięciu.</div>` : '';
+  const verdict = c.id === 'gap' ? '' : anSoWhat(c);
   $view.innerHTML = `<div class="row" style="justify-content:space-between"><h1 style="margin:0">🔎 ${esc(c.name)}</h1><a class="btn" href="#/analiza">Wszystkie pojęcia</a></div>
     <p class="small">${anVerdict(c)}</p>
     <div id="kchart" class="chartbox pzchart"></div>
+    ${legend ? `<div class="indlegend small">${legend}</div>` : ''}
     <p id="ancur" class="small"></p>
-    <h2>Dziś na rynku</h2>
-    ${c.today_items.length ? `<ul class="anlist">${list(c.today_items, 't')}</ul>` : '<p class="muted">Na ostatnich sesjach brak – zajrzyj później (skaner odświeża się co ~15 min w trakcie sesji, na zamknięciach dziennych).</p>'}
+    ${gapHow}
+    <h2>Ostatnia sesja${lastD ? ` (${dmyy(lastD)})` : ''}</h2>
+    ${lastItems.length ? `<ul class="anlist">${list(lastItems.slice(0, VIS), 't')}</ul>${lastItems.length > VIS ? `<details><summary class="small">pokaż wszystkie (${lastItems.length})</summary><ul class="anlist">${list(lastItems.slice(VIS), 't', VIS)}</ul></details>` : ''}`
+      : '<p class="muted">Na ostatnich sesjach brak – zajrzyj później (skaner odświeża się co ~15 min w trakcie sesji, na zamknięciach dziennych).</p>'}
+    ${olderItems.length ? `<details><summary class="small">Dwie wcześniejsze sesje: ${olderItems.length}</summary><ul class="anlist">${list(olderItems, 't', lastItems.length)}</ul></details>` : ''}
     <h2>Przykłady z historii</h2><p class="small muted">Najnowsze udane i nieudane, różne spółki. Dotknij, żeby zobaczyć na wykresie.</p>
     <ul class="anlist">${list(c.examples, 'e')}</ul>
     <div class="card" style="margin-top:12px">
@@ -949,7 +1010,9 @@ async function viewConcept(id) {
       <h3>Jak często działa naprawdę</h3>
       <p>${c.id === 'gap'
         ? `W naszych danych ${c.n.toLocaleString('pl-PL')} luk. Tego samego dnia zamknęło się <b>${num(c.hit_pct, 1)}%</b>, w ciągu 5 sesji <b>${num(c.fill5_pct, 1)}%</b>. Gra „pod zamknięcie” w dniu luki (wejście na otwarciu, wyjście na poziomie luki albo na zamknięciu dnia) dawała średnio ${pct(c.avg_ret_pct, 2)} na transakcję – przed kosztami.`
-        : `W naszych danych ${c.n.toLocaleString('pl-PL')} przypadków. Kurs poszedł we wskazaną stronę w <b>${num(c.hit_pct, 1)}%</b>, średnio ${pct(c.avg_ret_pct, 2)} w ${c.horizon} sesji. Losowy dzień z tym samym podziałem long/short: ${num(c.base_hit_pct, 1)}%.`}</p>
+        : `W naszych danych ${c.n.toLocaleString('pl-PL')} przypadków. Kurs poszedł we wskazaną stronę w <b>${num(c.hit_pct, 1)}%</b>, średnio ${pct(c.avg_ret_pct, 2)} w ${c.horizon} sesji.
+          Losowy dzień z tym samym podziałem long/short: ${num(c.base_hit_pct, 1)}%${c.base_avg_ret_pct != null ? `, średnio ${pct(c.base_avg_ret_pct, 2)}` : ''}.`}</p>
+      ${verdict ? `<p><b>Co z tego wynika:</b> ${verdict}</p>` : ''}
       ${split ? `<p class="small"><b>W podziale:</b></p><ul class="small">${split}</ul>` : ''}
       <details><summary class="small"><b>Źródła</b></summary><ul class="small">${c.sources.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>
     </div>`;
@@ -1566,8 +1629,11 @@ const tzDate = (ms, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year
 const lots = (m, sd) => {
   const c = asCfg(), cap = +(c.capital || 1000), risk = +(c.risk || 1), pv = +(c['pv-' + m.id] || PT_VALUE[m.id] || 20);
   const riskZl = cap * risk / 100, raw = riskZl / (sd * pv), lot = Math.floor(raw * 100) / 100;
-  return { lot, riskZl, min: sd * pv * 0.01, pv };
+  return { lot, riskZl, min: sd * pv * 0.01, pv, cap };
 };
+// depozyt w XTB dla klienta detalicznego (ESMA): główne indeksy dźwignia 1:20 = 5% wartości, WIG20 1:10 = 10%
+const MARGIN = { US100: 0.05, US30: 0.05, W20: 0.10 };
+const marginZl = (m, lot, price, pv) => lot * price * pv * (MARGIN[m.id] || 0.1);
 
 async function viewAssist(mid) {
   const c = await load('cfd.json');
@@ -1755,6 +1821,8 @@ function asOrders(trades, sname, now) {
         <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `${PX(m.id)}: ${num(D(m.id, t.target), 1)}` : t.strategy.startsWith('noise') ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
         <span>Wielkość</span>${size}<span></span>
       </div>
+      ${(() => { const lot = Math.max(L.lot, 0.01), dep = marginZl(m, lot, t.entry, L.pv), sh = dep / L.cap * 100;
+        return sh >= 30 ? `<div class="why ${sh >= 80 ? 'down' : ''}">💰 Depozyt w XTB ok. <b>${num(dep, 0)} zł</b> za ${num(lot, 2)} lota (dźwignia 1:${Math.round(1 / (MARGIN[m.id] || 0.1))}) – to ${num(sh, 0)}% kapitału ${num(L.cap, 0)} zł.${sh >= 100 ? ' Za mało środków na tę pozycję.' : ' Mały stop = duża pozycja, więc niewielki ruch przeciw zjada dużą część konta.'}</div>` : ''; })()}
       ${t.closeNow ? '<div class="why down">⏰ Czas strategii mija – zamknij pozycję po rynku.</div>' : !t.fresh ? `<div class="small muted">Sygnał z ${hm(t.entryT)} (wejście po ${num(D(m.id, t.entry), 1)}). Wg zasad pozycja wciąż trwa, teraz ${rr(t.unrealR)} – wejście teraz byłoby po innej cenie.</div>` : '<div class="small up">Nowy sygnał – wpisz zlecenie teraz.</div>'}
     </div>`;
   };
