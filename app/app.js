@@ -2145,18 +2145,23 @@ function jrStats(rows) {
   const sd = n > 1 ? Math.sqrt(rs.reduce((s, x) => s + (x - avg) ** 2, 0) / (n - 1)) : null;
   const stops = rows.filter(x => x.reason === 'stop');
   const wins = rows.filter(x => x.r > 0);
+  // ruch na minus ponad 1,3 R przy stopie 1 R = świeca 5-min większa niż cały stop; wtedy „Max +/−” nic nie mówią
+  const withMae = rows.filter(x => x.mae != null);
+  const coarse = withMae.length ? withMae.filter(x => x.mae > 1.3).length / withMae.length : 0;
+  const ok = coarse < 0.2 || !stops.length;   // bez stopu (Szum) ruch ponad 1 R na minus jest prawdziwy
   return {
-    n, avg, t: sd ? avg / (sd / Math.sqrt(n)) : null, hit: n ? wins.length / n * 100 : null,
-    mfe: mean(rows.filter(x => x.mfe != null).map(x => x.mfe)), mae: mean(rows.filter(x => x.mae != null).map(x => x.mae)),
-    stopsAfterProfit: stops.length ? stops.filter(x => (x.mfe || 0) >= 1).length / stops.length * 100 : null,
+    n, avg, coarse, ok, t: sd ? avg / (sd / Math.sqrt(n)) : null, hit: n ? wins.length / n * 100 : null,
+    mfe: ok ? mean(rows.filter(x => x.mfe != null).map(x => x.mfe)) : null, mae: ok ? mean(withMae.map(x => x.mae)) : null,
+    stopsAfterProfit: ok && stops.length ? stops.filter(x => (x.mfe || 0) >= 1).length / stops.length * 100 : null,
     nStops: stops.length,
-    givenBack: wins.length ? mean(wins.filter(x => x.mfe != null).map(x => x.mfe - x.r)) : null,
-    deepWins: wins.length ? wins.filter(x => (x.mae || 0) >= 0.7).length / wins.length * 100 : null,
+    givenBack: ok && wins.length ? mean(wins.filter(x => x.mfe != null).map(x => x.mfe - x.r)) : null,
+    deepWins: ok && wins.length ? wins.filter(x => (x.mae || 0) >= 0.7).length / wins.length * 100 : null,
   };
 }
 function jrHints(s) {
   if (s.n < JR_MIN) return [`Za mało zagrań na wnioski (${s.n} z ${JR_MIN}). Do tego czasu różnice to głównie przypadek.`];
   const h = [];
+  if (!s.ok) return [`Stop jest mniejszy niż typowa świeca 5-minutowa (w ${num(s.coarse * 100, 0)}% zagrań świeca przekracza cały stop), więc z tych danych nie widać, jak daleko cena szła na plus i minus przed wyjściem. Wnioski o stopie i celu sprawdzam na danych minutowych z kilku lat.`];
   if (s.stopsAfterProfit != null && s.nStops >= 15 && s.stopsAfterProfit >= 35)
     h.push(`${num(s.stopsAfterProfit, 0)}% stopów było wcześniej co najmniej +1 R na plusie – do sprawdzenia: stop na zero albo kroczący po +1 R.`);
   if (s.givenBack != null && s.givenBack >= 1)
@@ -2203,7 +2208,7 @@ async function viewTradeAnalysis(mid) {
     <div id="jrOne"></div>`;
   const one = sid => {
     const rs = by(sid), s = st[sid];
-    const reasons = [...new Set(rs.map(x => x.reason))].map(r => { const q = jrStats(rs.filter(x => x.reason === r)); return `<tr><td>${esc(REASON_PL[r] || r)}</td><td class="num">${q.n}</td><td class="num">${rr(q.avg)}</td><td class="num">${cell(q.mfe, x => '+' + num(x, 1) + ' R')}</td></tr>`; }).join('');
+    const reasons = [...new Set(rs.map(x => x.reason))].map(r => { const q = jrStats(rs.filter(x => x.reason === r)); return `<tr><td>${esc(REASON_PL[r] || r)}</td><td class="num">${q.n}</td><td class="num">${rr(q.avg)}</td><td class="num">${cell(s.ok ? q.mfe : null, x => '+' + num(x, 1) + ' R')}</td></tr>`; }).join('');
     const buckets = [[0, 15, 'do 15 min'], [15, 60, '15–60 min'], [60, 180, '1–3 h'], [180, 1e9, 'ponad 3 h']].map(([a, b, l]) => { const q = jrStats(rs.filter(x => x.dur != null && x.dur > a && x.dur <= b)); return q.n ? `<tr><td>${l}</td><td class="num">${q.n}</td><td class="num">${rr(q.avg)}</td></tr>` : ''; }).join('');
     document.getElementById('jrOne').innerHTML = `
       <div class="card"><b>Wnioski</b><ul class="small">${jrHints(s).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -2213,7 +2218,7 @@ async function viewTradeAnalysis(mid) {
       </div>
       <div class="tablewrap"><table class="small"><thead><tr><th>Dzień</th><th>Wejście</th><th>Kier.</th><th class="num">Wynik</th><th class="num">Max +</th><th class="num">Max −</th><th class="hide-sm">Wyjście</th><th class="num hide-sm">Czas</th></tr></thead><tbody>
       ${rs.slice(-60).reverse().map(x => `<tr class="click" data-ask="cfd|${m.id}|${x.date}|${sid}|${esc(x.entry_time || '')}"><td>${dmyy(x.date)}</td><td>${esc(x.entry_time || '')}</td><td>${x.dir > 0 ? '⬆' : '⬇'}</td><td class="num">${rr(x.r)}</td>
-        <td class="num">${cell(x.mfe, v => '+' + num(v, 1))}</td><td class="num">${cell(x.mae, v => '−' + num(v, 1))}</td><td class="hide-sm">${esc(REASON_PL[x.reason] || x.reason)}</td><td class="num hide-sm">${x.dur != null ? x.dur + ' min' : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+        <td class="num">${cell(s.ok ? x.mfe : null, v => '+' + num(v, 1))}</td><td class="num">${cell(s.ok ? x.mae : null, v => '−' + num(v, 1))}</td><td class="hide-sm">${esc(REASON_PL[x.reason] || x.reason)}</td><td class="num hide-sm">${x.dur != null ? x.dur + ' min' : '–'}</td></tr>`).join('')}</tbody></table></div>`;
   };
   const sel = document.getElementById('jrSel');
   sel.onchange = () => one(sel.value);
