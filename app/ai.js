@@ -6,7 +6,7 @@
    Gemini tłumaczy, co się stało. Nie daje sygnałów i niczego w strategiach nie zmienia. */
 (function () {
   "use strict";
-  const KEY = "gemini-key", MODEL = "gemini-models";
+  const KEY = "gemini-key", MODEL = "gemini-models2", LIMITS = "gemini-limits";
   const API = "https://generativelanguage.googleapis.com/v1beta/models";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = (x, d = 2) => x == null ? "–" : Number(x).toLocaleString("pl-PL", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -159,24 +159,55 @@ Zasady:
   class AiError extends Error {}
   function friendly(status, text) {
     if ((status === 400 && /api[_ ]?key/i.test(text)) || status === 401 || status === 403) return "Google odrzucił klucz. Wklej go jeszcze raz.";
-    if (status === 429) return "Darmowy limit Gemini jest na razie wyczerpany. Spróbuj za minutę, a jeśli to nie pomoże, jutro.";
     if (status >= 500) return "Gemini ma chwilowe problemy. Spróbuj za chwilę.";
     return `Gemini zwrócił błąd (HTTP ${status}).`;
+  }
+  // Limity są osobne dla każdego modelu: na minutę albo na dzień (dzień kończy się o północy w Kalifornii).
+  // Google podaje w odpowiedzi, który się skończył, więc taki model omijamy do tego czasu.
+  function limitUntil(text) {
+    let det = []; try { det = JSON.parse(text).error.details || []; } catch { /* brak szczegółów */ }
+    if (/PerDay/i.test(text) || /limit: 0\b/.test(text)) {
+      const [h, m, s] = new Date().toLocaleTimeString("en-GB", { timeZone: "America/Los_Angeles" }).split(":").map(Number);
+      return Date.now() + 864e5 - (h * 3600 + m * 60 + s) * 1000;
+    }
+    const sec = parseFloat(det.map(x => x.retryDelay).find(Boolean));
+    return Date.now() + (sec > 0 ? Math.min(sec + 1, 3600) : 60) * 1000;
+  }
+  const limits = () => { try { return JSON.parse(localStorage.getItem(LIMITS)) || {}; } catch { return {}; } };
+  const pause = (ms, signal) => new Promise((ok, no) => { const t = setTimeout(ok, ms); signal.addEventListener("abort", () => { clearTimeout(t); no(new Error("przerwane")); }, { once: true }); });
+  function limitMsg(until) {
+    const s = Math.ceil((until - Date.now()) / 1000);
+    return s <= 120 ? `Za dużo pytań naraz. Spróbuj za ${Math.max(s, 5)} s.`
+      : `Dzienny darmowy limit Gemini się skończył. Odnowi się ${plDay(until) === plDay(Date.now()) ? "dziś" : "jutro"} około ${hm(until)}.`;
   }
   async function models(key) {
     try { const c = JSON.parse(localStorage.getItem(MODEL)); if (c && c.list.length && Date.now() - c.at < 864e5) return c.list; } catch { /* pobierz */ }
     const r = await fetch(`${API}?pageSize=200`, { headers: { "x-goog-api-key": key } });
     if (!r.ok) throw Object.assign(new AiError(friendly(r.status, await r.text())), { badKey: [400, 401, 403].includes(r.status) });
     const ver = x => { const [a, b = 0] = x.match(/^gemini-([\d.]+)/)[1].split(".").map(Number); return a * 100 + b - (/preview/.test(x) ? .5 : 0) - (/lite/.test(x) ? 50 : 0); };
-    const list = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => String(m.name).replace(/^models\//, ""))
-      .filter(x => /^gemini-[\d.]+-flash/.test(x) && !/live|tts|image|audio|transcribe|thinking|exp/.test(x)).sort((a, b) => ver(b) - ver(a)).slice(0, 4);
+    const all = ((await r.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => String(m.name).replace(/^models\//, ""))
+      .filter(x => /^gemini-[\d.]+-flash/.test(x) && !/live|tts|image|audio|transcribe|thinking|exp/.test(x)).sort((a, b) => ver(b) - ver(a));
+    // najpierw najnowsze Flash, a na koniec zawsze lżejsze Flash-Lite, bo mają osobny limit
+    const lite = x => /lite/.test(x), list = [...all.filter(x => !lite(x)).slice(0, 3), ...all.filter(lite).slice(0, 2)];
     if (!list.length) throw new AiError("Ten klucz nie ma dostępu do modelu Gemini Flash.");
     localStorage.setItem(MODEL, JSON.stringify({ list, at: Date.now() }));
     return list;
   }
-  async function ask(key, ctx, chat, signal) {
+  async function ask(key, ctx, chat, signal, onWait) {
+    const list = await models(key);
+    for (let round = 0; ; round++) {
+      try { return await askOnce(key, list, ctx, chat, signal); }
+      catch (e) {
+        const wait = (e.until || 0) - Date.now();
+        if (!e.until || round || wait > 40000) throw e;      // krótki limit na minutę: poczekaj i spróbuj raz jeszcze
+        onWait(Math.ceil(wait / 1000)); await pause(Math.max(wait, 0), signal);
+      }
+    }
+  }
+  async function askOnce(key, list, ctx, chat, signal) {
     let last;
-    for (const model of await models(key)) {
+    for (const model of list) {
+      if ((limits()[model] || 0) > Date.now()) continue;
       const r = await fetch(`${API}/${model}:generateContent`, { method: "POST", signal, headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: `${SYS}\n\nFAKTY:\n${JSON.stringify(ctx.facts)}\n\n${ctx.bars}` }] }, contents: chat, generationConfig: { temperature: .3 } }) });
       if (r.ok) {
@@ -185,11 +216,14 @@ Zasady:
         last = new AiError("Gemini nie odpowiedział. Zapytaj inaczej."); continue;
       }
       const body = await r.text();
+      if (r.status === 429) { localStorage.setItem(LIMITS, JSON.stringify({ ...limits(), [model]: limitUntil(body) })); continue; }
       last = Object.assign(new AiError(friendly(r.status, body)), { badKey: r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(body)) });
       if (last.badKey) throw last;
       if (r.status === 404) localStorage.removeItem(MODEL);      // model wycofany: następny z listy
     }
-    throw last;
+    if (last) throw last;
+    const until = Math.min(...list.map(m => limits()[m] || Infinity));
+    throw Object.assign(new AiError(limitMsg(until)), { until });
   }
 
   let dlg = null, stop = null;
@@ -216,7 +250,7 @@ Zasady:
         <input type="password" id="aiKey" autocomplete="off" placeholder="Klucz Gemini" aria-label="Klucz Gemini"><button class="btn primary" type="submit">Zapisz</button>
         <p class="src">Klucz zostaje tylko na tym urządzeniu. Pytania i dane zagrania idą do Google, a w darmowym planie Google może ich używać do ulepszania swoich usług.</p></form>`;
       wire();
-      d.querySelector("form").onsubmit = e => { e.preventDefault(); const k = d.querySelector("#aiKey").value.trim(); if (!k) return; localStorage.setItem(KEY, k); localStorage.removeItem(MODEL); talk(); };
+      d.querySelector("form").onsubmit = e => { e.preventDefault(); const k = d.querySelector("#aiKey").value.trim(); if (!k) return; localStorage.setItem(KEY, k); localStorage.removeItem(MODEL); localStorage.removeItem(LIMITS); talk(); };
       d.querySelector("#aiKey").focus();
     };
     const chat = [];
@@ -235,7 +269,7 @@ Zasady:
         chat.push({ role: "user", parts: [{ text }] });
         stop = new AbortController(); const mine = stop;
         try {
-          const a = await ask(localStorage.getItem(KEY), ctx, chat, mine.signal);
+          const a = await ask(localStorage.getItem(KEY), ctx, chat, mine.signal, s => { box.textContent = `Za dużo pytań naraz, próbuję ponownie za ${s} s…`; });
           chat.push({ role: "model", parts: [{ text: a }] });
           box.className = "aia"; box.innerHTML = md(a); box.scrollIntoView({ block: "nearest" });
         } catch (e) {

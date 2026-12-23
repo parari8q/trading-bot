@@ -53,6 +53,32 @@ _BUSY: set[str] = set()      # modele, które w tym przebiegu nie odpowiedziały
 
 # --- Gemini -----------------------------------------------------------------------------------
 
+def quota_info(text: str) -> str:
+    """Który limit się skończył (nazwa z odpowiedzi Google, np. ...PerDay...), do logu."""
+    try:
+        det = json.loads(text)["error"].get("details", [])
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return ""
+    ids = [f"{v.get('quotaId')}={v.get('quotaValue')}" for d in det for v in d.get("violations", [])]
+    return " ".join(ids + [f"ponów za {d['retryDelay']}" for d in det if d.get("retryDelay")])
+
+
+def check_limits() -> None:
+    """Jedno krótkie pytanie do każdego modelu Flash dostępnego dla klucza. Do ręcznego sprawdzania limitów."""
+    import requests
+
+    head = {"x-goog-api-key": os.environ.get("GEMINI_API_KEY", "").strip()}
+    r = requests.get(API, params={"pageSize": 200}, headers=head, timeout=30)
+    print("lista modeli: HTTP", r.status_code)
+    names = [m["name"].removeprefix("models/") for m in r.json().get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+    for m in [x for x in names if "flash" in x and not re.search("live|tts|image|audio|transcribe|thinking|exp", x)]:
+        try:
+            r = requests.post(f"{API}/{m}:generateContent", json={"contents": [{"role": "user", "parts": [{"text": "Odpisz: ok"}]}]}, headers=head, timeout=60)
+            print(m, "HTTP", r.status_code, quota_info(r.text))
+        except requests.RequestException as e:
+            print(m, type(e).__name__)
+
+
 def gemini(system: str, user: str, schema: dict | None = None, temperature: float = 0.3):
     """Odpowiedź modelu: dict (gdy jest schemat) albo tekst. Przy limicie lub braku modelu próbuje następnego."""
     import requests
@@ -96,7 +122,10 @@ def gemini(system: str, user: str, schema: dict | None = None, temperature: floa
             if r.status_code in (400, 404):
                 log.info("Gemini %s: %s", last, msg)
                 break
-            log.info("Gemini %s", last)
+            why = quota_info(r.text)
+            log.info("Gemini %s %s", last, why)
+            if "PerDay" in why:
+                break                              # limit dzienny: czekanie nic nie da
             if attempt == 0:
                 time.sleep(20 if r.status_code == 429 else 8)
         _BUSY.add(model)
@@ -597,10 +626,14 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("run")
     p.add_argument("--force", choices=["brief", "weekly", "review"])
+    sub.add_parser("limits")
     p = sub.add_parser("pr-review")
     p.add_argument("--base", default="origin/main")
     p.add_argument("--out", required=True)
     args = ap.parse_args(argv)
+    if args.cmd == "limits":
+        check_limits()
+        return 0
     if args.cmd == "run":
         res = run(force=args.force)
         print(json.dumps(res, ensure_ascii=False))
