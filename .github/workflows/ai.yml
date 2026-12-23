@@ -10,10 +10,10 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Wymuś jedną część"
+        description: "Wymuś jedną część (limits: tylko sprawdź limity Gemini)"
         type: choice
         default: ""
-        options: ["", brief, weekly, review]
+        options: ["", brief, weekly, review, limits]
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ inputs.force == 'limits' && github.ref || 'main' }}
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -41,9 +41,11 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           FORCE: ${{ inputs.force }}
-        run: python -m bot.ai run ${FORCE:+--force "$FORCE"}
+        run: |
+          if [ "$FORCE" = limits ]; then python -m bot.ai limits; exit; fi
+          python -m bot.ai run ${FORCE:+--force "$FORCE"}
       - name: Zapisz i odśwież stronę
-        if: always()
+        if: always() && inputs.force != 'limits'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
