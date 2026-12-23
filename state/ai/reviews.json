@@ -25,32 +25,6 @@
    }
   ]
  },
- "orb15": {
-  "hash": "e8dbdcb4b0af",
-  "date": "2026-12-23",
-  "verdict": "słaba",
-  "summary": "Strategia nie wykazuje statystycznej przewagi nad losowym kierunkiem (na US100 wynik jest gorszy niż losowy, a na US30 t-stat wynosi zaledwie 0,3). Testy przeprowadzono na bardzo małej próbie ok. 60 sesji, a próby ratowania wyników polegały na przeoptymalizowaniu parametrów pod historię, co przestaje działać po uwzględnieniu realnych kosztów.",
-  "holes": [
-   {
-    "title": "Zbyt mała próba testowa i brak przewagi nad losowością",
-    "text": "Wyniki opierają się na zaledwie 56–62 transakcjach na dany instrument. Na US100 strategia osiągnęła średni wynik -0,032 R przy losowym kierunku równym +0,038 R, a na US30 wynik (t=0,3) jest statystycznie nieodróżnialny od szumu.",
-    "test": "Przeprowadź test na danych z co najmniej 500 kolejnych sesji bez modyfikowania parametrów w trakcie próby.",
-    "weight": "wysoka"
-   },
-   {
-    "title": "Overfitting parametrów i załamująca się rentowność przy kosztach",
-    "text": "Szlifowanie strategii polegało na przetestowaniu ponad 90 wariantów i dobraniu sztywnych parametrów (np. stop 10 pkt, cel 40 pkt). Z notatek z testów wynika, że po podwojeniu spreadu i poślizgu przewaga wyparowuje do zera.",
-    "test": "Zwiększ w kodzie koszty transakcyjne (spread i poślizg) dwukrotnie i sprawdź, czy średni wynik R pozostaje dodatni.",
-    "weight": "wysoka"
-   },
-   {
-    "title": "Niedokładna symulacja egzekucji wewnątrz świecy 5-minutowej",
-    "text": "W wariantach dynamicznych (zlecenia oczekujące) kod sprawdza warunki wyjścia w świecy wejścia dopiero po jej zamknięciu. Na danych 5-minutowych nie widać kolejności zdarzeń – w rzeczywistości cena mogła najpierw uderzyć w stop loss.",
-    "test": "Przetestuj te same wejścia dynamiczne na danych tickowych lub 1-sekundowych, aby poznać dokładną kolejność minimów i maksimów.",
-    "weight": "średnia"
-   }
-  ]
- },
  "orb15d": {
   "hash": "c3c4fbc91200",
   "date": "2026-12-23",
