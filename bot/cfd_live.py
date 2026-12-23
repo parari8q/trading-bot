@@ -53,7 +53,8 @@ def session_state(now: pd.Timestamp):
     if loc.weekday() >= 5:
         return None
     o = loc.normalize() + pd.Timedelta(minutes=C.M.open[0] * 60 + C.M.open[1])
-    c = loc.normalize() + pd.Timedelta(minutes=C.M.close[0] * 60 + C.M.close[1])
+    ch, cm = C.close_for(f"{loc:%Y-%m-%d}")
+    c = loc.normalize() + pd.Timedelta(minutes=ch * 60 + cm)
     return o.tz_convert("UTC"), c.tz_convert("UTC")
 
 
@@ -69,11 +70,13 @@ def history():
 def fmt_order(mk, tr, day, name) -> str:
     sd = abs(tr.entry - tr.stop)
     tp = f"{abs(tr.target - tr.entry):.1f} pkt" if tr.target else ("bez TP – zamknięcie, gdy cena wróci do szumu (dam znać)"
-                                                                    if tr.strategy == "noise" else "bez TP – zamknięcie o czasie (dam znać)")
+                                                                    if tr.strategy in ("noise", "noise1r") else "bez TP – zamknięcie o czasie (dam znać)")
     side = "⬆ KUP" if tr.dir > 0 else "⬇ SPRZEDAJ"
     t = day.index[tr.entry_i].tz_convert("Europe/Warsaw")
     return (f"🔔 {side} {mk.xtb} po rynku\n{name} · sygnał {t:%H:%M}\n"
-            f"Stop loss: {sd:.1f} pkt (indeks {tr.stop:.1f})\nTake profit: {tp}\n"
+            + (f"Stop loss: brak – wersja bez stopu wychodzi tylko przy sprawdzeniu co 30 min (1 R = {sd:.1f} pkt)\n"
+               if tr.strategy == "noise" else f"Stop loss: {sd:.1f} pkt (indeks {tr.stop:.1f})\n")
+            + f"Take profit: {tp}\n"
             f"Na niby – zlecenie wpisuje się ręcznie w XTB.\n{APP}{mk.id}")
 
 
