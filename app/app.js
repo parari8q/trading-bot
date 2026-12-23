@@ -150,7 +150,7 @@ async function viewHome() {
       : `<p class="muted small">${anyOpen ? 'Na razie żadna strategia nie daje wstępnego sygnału.' : 'Brak wstępnych sygnałów.'}</p>`}
     ${live.positions.length ? `<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pozycja na niby</th><th>Wersja</th><th class="num">Teraz</th><th class="num">Od wejścia</th><th class="num">SL</th><th>Stan</th></tr></thead><tbody>
       ${live.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}</td><td>${p.variant}</td><td class="num">${num(p.price)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td><td>${STATUS[p.status]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
-  $view.innerHTML = (await todayStrip(main.length, live)) + liveHtml + `
+  $view.innerHTML = '<div data-ai="brief"></div>' + (await todayStrip(main.length, live)) + liveHtml + `
     <h2 id="sig">Akcje: sygnały na następną sesję</h2>
     ${main.length ? `<div class="grid">${main.map(card).join('')}</div>` : '<p class="muted">Mistrzowie nie mają dziś sygnałów.</p>'}
     ${other.length ? `<details class="sect" ${isSmall() ? '' : 'open'}><summary><h2>Sygnały pretendentów i eksperymentów (${other.length}) <span class="muted small">tylko na niby</span></h2></summary><div class="grid">${other.map(card).join('')}</div></details>` : ''}
@@ -377,7 +377,7 @@ function focusSignal(key, fromChart = true) {
     <p class="small muted">Sygnał z ${dmyy(s.date)} przy kursie ${num(s.price)} · wersje ${s.variants.join(', ')}</p>
     <p class="why">💡 <b>Dlaczego tutaj:</b> ${esc(s.why)}</p>
     <details><summary class="small"><b>Na czym polega ta strategia</b></summary>${howList(st)}</details>
-    <div class="row" style="margin-top:8px"><a class="btn" href="#/variants">Wszystkie strategie</a>${el ? '<button id="siglist">Na liście sygnałów ↓</button>' : ''}</div>`;
+    <div class="row" style="margin-top:8px"><button data-ask="sig|${esc(location.hash.split('/')[2])}|${key}">💬 Zapytaj</button><a class="btn" href="#/variants">Wszystkie strategie</a>${el ? '<button id="siglist">Na liście sygnałów ↓</button>' : ''}</div>`;
   box.hidden = false;
   box.querySelector('#sigclose').onclick = () => { box.hidden = true; };
   const lb = box.querySelector('#siglist'); if (lb) lb.onclick = () => el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -456,8 +456,8 @@ async function viewChart(sym) {
       <button data-draw="clear">Usuń rysunki</button></div></details>
     <div class="legend">${Object.entries(STRAT_LETTER).map(([k, l]) => `<span><span class="dot" style="background:${STRAT_COLOR[k]}"></span>${l} – ${{ A: 'odbicie', B: 'wybicie', C: 'powrót nad średnią 20' }[l]}</span>`).join('')}
       <span>Czerwona przerywana linia = stop loss otwartej pozycji</span></div>
-    ${trades.length ? `<h2>Transakcje na niby</h2><div class="tablewrap"><table><thead><tr><th>Wersja</th><th>Wejście</th><th class="num">Cena</th><th>Wyjście</th><th class="num">Cena</th><th class="num">Wynik</th><th>Powód</th></tr></thead><tbody>
-      ${trades.map(t => `<tr><td>${t.variant}</td><td>${dmyy(t.entry_date)}</td><td class="num">${num(t.entry_price)}</td>
+    ${trades.length ? `<h2>Transakcje na niby <span class="muted small">(dotknij, żeby zapytać)</span></h2><div class="tablewrap"><table><thead><tr><th>Wersja</th><th>Wejście</th><th class="num">Cena</th><th>Wyjście</th><th class="num">Cena</th><th class="num">Wynik</th><th>Powód</th></tr></thead><tbody>
+      ${trades.map(t => `<tr class="click" data-ask="stock|${esc(encodeURIComponent(sym))}|${t.variant}|${t.entry_date}"><td>${t.variant}</td><td>${dmyy(t.entry_date)}</td><td class="num">${num(t.entry_price)}</td>
         <td>${t.open ? '<i>otwarta</i>' : dmyy(t.exit_date)}</td><td class="num">${t.open ? num(t.last_close) : num(t.exit_price)}</td>
         <td class="num">${t.open ? pct(t.change_pct) : `${pct((t.exit_price / t.entry_price - 1) * 100)} (${num(t.pnl_pln)} zł)`}</td>
         <td>${t.open ? `SL ${num(t.stop)}` : (REASON[t.reason] || esc(t.reason))}</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -594,13 +594,14 @@ async function viewCfdStrat(mid, sid) {
     <div class="row"><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><span class="muted small">${esc(m.name)} · sesja ${m.hours[0]}–${m.hours[1]}${m.live_start ? ` · na niby od ${dmyy(m.live_start)}` : ''}</span></div>
     <div class="card how" style="margin-top:12px"><h3>Na czym polega</h3><p>${esc(s.rule)}</p>
       <p class="src">Źródło: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a></p></div>
+    <div data-ai="review" data-id="${s.id}"></div>
     <div class="card" style="margin-top:12px">
       <div class="row spread"><b>Kapitał: ${num(eq, 2)} zł ${pct((eq / 1000 - 1) * 100)}</b><span class="small muted">start 1000 zł</span></div>
       ${equityChart(s.equity)}
       <dl class="kv">${stat(s.test, 'Test wstępny')}${stat(s.live, 'Na niby')}</dl></div>
-    <h2>Zagrania <span class="muted small">(ostatnie ${s.recent.length})</span></h2>
+    <h2>Zagrania <span class="muted small">(ostatnie ${s.recent.length}; dotknij, żeby zapytać)</span></h2>
     ${s.recent.length ? `<div class="tablewrap"><table><thead><tr><th>Dzień</th><th>Kierunek</th><th>Wejście</th><th>Wyjście</th><th class="num">R</th><th class="num">Wynik</th><th>Powód</th></tr></thead><tbody>
-      ${s.recent.map(x => `<tr><td>${dmyy(x.date)}</td><td>${x.dir > 0 ? '⬆ long' : '⬇ short'}</td><td>${x.entry_time} · ${num(x.entry, 1)}</td><td>${x.exit_time} · ${num(x.exit, 1)}</td>
+      ${s.recent.map(x => `<tr class="click" data-ask="cfd|${m.id}|${x.date}|${s.id}|${x.entry_time}"><td>${dmyy(x.date)}</td><td>${x.dir > 0 ? '⬆ long' : '⬇ short'}</td><td>${x.entry_time} · ${num(x.entry, 1)}</td><td>${x.exit_time} · ${num(x.exit, 1)}</td>
         <td class="num">${rr(x.r)}</td><td class="num">${zl(x.pnl)}</td><td>${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Jeszcze bez zagrań.</p>'}
     <p style="margin-top:12px"><a class="btn" href="#/cfd/${m.id}">Zobacz dzisiejszą sesję ${esc(m.xtb)} →</a></p>`;
 }
@@ -617,6 +618,7 @@ async function viewVariant(id) {
     <div class="row">${badge(v)} <span class="muted small">na niby od ${dmyy(v.paper_start)}${v.retired ? ` · emerytura ${dmyy(v.retired)}` : ''}</span></div>
     <div class="card how" style="margin-top:12px"><h3>Na czym polega ${esc(v.strategy_name)}</h3>${howList(meta.strategies[v.strategy])}
       <p class="small"><b>${v.id}:</b> ${variantDiff(v)}</p></div>
+    <div data-ai="review" data-id="${v.strategy}"></div>
     <div class="card" style="margin-top:12px">
       <div class="row spread"><b>Kapitał na niby: ${num(v.final_equity, 2)} zł ${pct((v.final_equity / 1000 - 1) * 100)}</b>
         <span class="small muted">gotówka ${num(v.cash, 2)} zł</span></div>
@@ -960,7 +962,7 @@ async function viewCfd(mid, day) {
       <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
       <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t)}</div>
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
-      <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a></div>
+      <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a>${(t?.trades || []).filter(x => x.strategy === s.id).slice(-1).map(x => `<button class="small" data-ask="cfd|${m.id}|${t.date}|${s.id}|${hm(x.entry_t)}">💬 Zapytaj</button>`).join('')}</div>
     </div>`).join('');
   const days = [...new Set([...(m.archive || []), ...(m.today ? [m.today.date] : [])])].sort().reverse();
   $view.innerHTML = `<div class="row spread"><h1 style="margin:0">⚡ Na żywo: CFD od otwarcia do zamknięcia</h1><a class="btn primary" href="#/asystent/${m.id}">🔔 Asystent zleceń</a></div>
@@ -1423,7 +1425,7 @@ async function viewJournalEntry(id) {
     <div class="chips">${MISTAKES.map(m => `<label class="chip"><input type="checkbox" value="${esc(m)}" ${(t.mistakes || []).includes(m) ? 'checked' : ''}> ${esc(m)}</label>`).join('')}</div>
     <label class="small muted" style="display:grid;gap:4px;margin-top:10px">Notatka: dlaczego wchodzę, co widzę na wykresie, co czuję<textarea id="jNote" rows="4">${v('note')}</textarea></label>
     <div class="row" style="margin-top:12px"><button class="btn primary" id="jSave">Zapisz</button>
-      ${!isNew ? '<button id="jDel" class="danger">Usuń</button>' : ''}
+      ${!isNew ? `<button data-ask="own|${esc(t.id)}">💬 Zapytaj</button><button id="jDel" class="danger">Usuń</button>` : ''}
       ${!isNew && t.symbol && !CFD_IDX[t.symbol] ? `<a class="btn" href="#/chart/${encodeURIComponent(t.symbol)}">Wykres</a>` : ''}</div></div>`;
   const g = id2 => document.getElementById(id2).value;
   const read = () => ({ ...t, symbol: g('jSym').trim(), name: (list.find(s => s.symbol === g('jSym').trim())?.name) || CFD_IDX[g('jSym').trim()] || g('jSym').trim(),
@@ -2123,6 +2125,7 @@ async function viewTradeAnalysis(mid) {
     <div class="chips">${c.markets.map(x => `<a class="chip ${x.id === m.id ? 'on' : ''}" href="#/zagrania/${x.id}">${esc(x.xtb)}</a>`).join('')}</div>
     <p class="small muted">Każde zakończone zagranie strategii CFD na ${esc(m.name)}: jak daleko cena poszła na plus i na minus (w R, czyli w wielkościach stopu), dlaczego się zamknęło i ile trwało.
       Wnioski pokazujemy dopiero od ${JR_MIN} zagrań, a poprawki najpierw sprawdzamy na danych z kilku lat i dodajemy jako nową wersję obok starej – żeby nie uczyć strategii przypadku.</p>
+    <div data-ai="weekly"></div>
     ${rows.length ? table : '<div class="card muted">Brak zakończonych zagrań.</div>'}
     ${pairs ? `<h2>Stare i nowe wersje</h2><p class="small muted">Nowe wersje powstały z testu na 1967 sesjach z lat 2019–2026. Tu widać, jak radzą sobie dalej.</p><div class="grid">${pairs}</div>` : ''}
     <h2>Szczegóły strategii</h2>
@@ -2139,7 +2142,7 @@ async function viewTradeAnalysis(mid) {
         <div class="card"><b>Według czasu trwania</b><table class="small"><tr><th></th><th class="num">Zagrań</th><th class="num">Średnio</th></tr>${buckets}</table></div>
       </div>
       <div class="tablewrap"><table class="small"><thead><tr><th>Dzień</th><th>Wejście</th><th>Kier.</th><th class="num">Wynik</th><th class="num">Max +</th><th class="num">Max −</th><th class="hide-sm">Wyjście</th><th class="num hide-sm">Czas</th></tr></thead><tbody>
-      ${rs.slice(-60).reverse().map(x => `<tr><td>${dmyy(x.date)}</td><td>${esc(x.entry_time || '')}</td><td>${x.dir > 0 ? '⬆' : '⬇'}</td><td class="num">${rr(x.r)}</td>
+      ${rs.slice(-60).reverse().map(x => `<tr class="click" data-ask="cfd|${m.id}|${x.date}|${sid}|${esc(x.entry_time || '')}"><td>${dmyy(x.date)}</td><td>${esc(x.entry_time || '')}</td><td>${x.dir > 0 ? '⬆' : '⬇'}</td><td class="num">${rr(x.r)}</td>
         <td class="num">${cell(x.mfe, v => '+' + num(v, 1))}</td><td class="num">${cell(x.mae, v => '−' + num(v, 1))}</td><td class="hide-sm">${esc(REASON_PL[x.reason] || x.reason)}</td><td class="num hide-sm">${x.dur != null ? x.dur + ' min' : '–'}</td></tr>`).join('')}</tbody></table></div>`;
   };
   const sel = document.getElementById('jrSel');
@@ -2169,6 +2172,7 @@ async function route() {
     else if (page === 'zagrania') await viewTradeAnalysis(a);
     else if (page === 'asystent') await viewAssist(a);
     else await viewHome();
+    if (window.AI) await window.AI.fill($view);
   } catch (e) {
     console.error(e);
     $view.innerHTML = `<p class="warn">Nie udało się wczytać danych (${esc(e.message)}).</p>`;

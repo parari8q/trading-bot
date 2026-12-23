@@ -51,6 +51,7 @@ jobs:
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
           node tests/assist_parity.mjs _site/data
+          node tests/ai.mjs _site
           node tests/smoke.mjs _site
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -102,6 +103,10 @@ jobs:
           # powiadomienia CFD na żywo: od ok. 15 min przed otwarciem USA do zamknięcia (działa jeden przebieg naraz)
           if [ "$dow" -le 5 ] && [ "$hm" -ge 795 ] && [ "$hm" -lt 1260 ]; then
             gh workflow run cfd-live.yml --repo "$GITHUB_REPOSITORY" --ref main || true
+          fi
+          # teksty Gemini (skrót rano, komentarz w weekend, recenzje): skrypt sam pomija to, co już jest zrobione
+          if [ "$dow" -ge 6 ] || { [ "$hm" -ge 415 ] && [ "$hm" -lt 540 ]; }; then
+            gh workflow run ai.yml --repo "$GITHUB_REPOSITORY" --ref main || true
           fi
           echo "czekam ${wait}s"; sleep "$wait"
           gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

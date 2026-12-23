@@ -15,6 +15,7 @@ Pliki:
   puzzles/index.json  – zadania z wykresów (long czy short?) i statystyki układów, puzzles/<id>.json – zadanie
   analysis/index.json – skaner pojęć analizy technicznej (fill the gap, EMA 200, RSI…), analysis/<id>.json
   cfd.json            – laboratorium CFD na otwarcie Nasdaqa (bot/cfd.py)
+  ai/*.json           – teksty Gemini: poranny skrót, komentarz do dziennika, recenzje strategii (bot/ai.py)
   history.json        – dziennik zmian, raporty dzienne i tygodniowe, prognozy
 """
 from __future__ import annotations
@@ -510,6 +511,8 @@ def export(out_dir: Path, live: bool = False) -> dict:
     except Exception as e:  # noqa: BLE001 – laboratorium CFD nie może zatrzymać reszty aplikacji
         import logging
         logging.getLogger(__name__).warning("CFD: %s", e)
+    from . import ai
+    ai.export(out_dir)
     from . import analysis as AN
     an = AN.build(md.prices, {s: _name_only(s) for s in md.prices}, md.market_of, set(syms))
     _write(out_dir / "analysis" / "index.json", an["index"])

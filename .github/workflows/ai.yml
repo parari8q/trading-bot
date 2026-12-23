@@ -1,0 +1,56 @@
+name: Teksty Gemini
+
+# Poranny skrót (dni robocze), komentarz do dziennika (raz w tygodniu, od soboty) i recenzje nowych strategii.
+# Skrypt sam sprawdza, czego brakuje, więc dodatkowe uruchomienia nic nie kosztują. Harmonogram GitHuba bywa
+# spóźniony, dlatego zleca to też łańcuch w pages.yml. Klucz: sekret GEMINI_API_KEY (logi są publiczne).
+on:
+  schedule:
+    - cron: "23 5 * * 1-5"
+    - cron: "23 6 * * 1-6"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Wymuś jedną część"
+        type: choice
+        default: ""
+        options: ["", brief, weekly, review]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ai-texts
+  cancel-in-progress: false
+
+jobs:
+  ai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          FORCE: ${{ inputs.force }}
+        run: python -m bot.ai run ${FORCE:+--force "$FORCE"}
+      - name: Zapisz i odśwież stronę
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p state/ai && git add state/ai
+          git diff --cached --quiet && exit 0
+          git config user.name "trading-bot"
+          git config user.email "trading-bot@users.noreply.github.com"
+          git commit -m "Teksty Gemini $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
