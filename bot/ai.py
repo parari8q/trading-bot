@@ -337,7 +337,9 @@ def _facts_for(rows: pd.DataFrame, since: str) -> dict:
         f["mediana_czasu_min"] = round(float(rows["dur"].median()))
     # Przy ciasnym stopie jedna świeca 5-min jest większa niż cały stop, więc „był na plusie przed stopem” nie da się
     # stwierdzić (ruch na minus wychodzi wtedy wyraźnie większy niż 1 R, co jest niemożliwe). Takich liczb nie podajemy.
-    if {"mfe", "mae"} <= set(rows.columns) and rows["mfe"].notna().any() and (rows["mae"] > 1.3).mean() <= 0.5:
+    # Ten sam próg co jrStats w app.js; strategia bez wyjść na stopie (Szum) może naprawdę zejść poniżej −1 R.
+    if {"mfe", "mae"} <= set(rows.columns) and rows["mfe"].notna().any() and (
+            (rows["mae"].dropna() > 1.3).mean() < 0.2 or not (rows["reason"] == "stop").any()):
         f["srednio_najdalej_na_plus_r"] = round(float(rows["mfe"].mean()), 2)
         f["srednio_najdalej_na_minus_r"] = round(float(rows["mae"].mean()), 2)
         stops, wins = rows[rows["reason"] == "stop"], rows[r > 0]
