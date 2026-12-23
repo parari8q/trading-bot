@@ -34,16 +34,18 @@ const browser = await chromium.launch(process.env.CHROME ? { executablePath: pro
 
 async function scenario(name, opts) {
   const ctx = await browser.newContext({ ...opts, serviceWorkers: "block" });
-  const calls = []; let mode = "ok"; let texts = DATA;
+  const calls = []; let mode = "ok", minuteFrom = 0; let texts = DATA;
   await ctx.route(/data\/ai\//, (r) => r.fulfill({ json: texts[new URL(r.request().url()).pathname.split("/").pop()] || {} }));
   await ctx.route(/^https:\/\/(?!localhost)/, async (r) => {
     const q = r.request(), u = q.url();
     if (!u.includes("generativelanguage")) return r.fulfill({ status: 204, body: "" });
     ok(!u.includes("klucz-test"), `${name}: klucz w adresie zapytania`);
-    if (u.includes("pageSize")) return r.fulfill({ json: { models: ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.8-flash-tts"].map((m) => ({ name: `models/${m}`, supportedGenerationMethods: ["generateContent"] })) } });
+    if (u.includes("pageSize")) return r.fulfill({ json: { models: ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.8-flash-tts", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash", "gemini-3.5-flash-lite"].map((m) => ({ name: `models/${m}`, supportedGenerationMethods: ["generateContent"] })) } });
     calls.push({ u, body: q.postDataJSON(), key: q.headers()["x-goog-api-key"] });
     if (mode === "busy" && u.includes("3.8")) return r.fulfill({ status: 503, body: "{}" });
-    if (mode === "limit") return r.fulfill({ status: 429, body: "{}" });
+    const day = JSON.stringify({ error: { details: [{ violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] }, { retryDelay: "20s" }] } });
+    if (mode === "limit" || (mode === "day" && !u.includes("lite"))) return r.fulfill({ status: 429, body: day });
+    if (mode === "minute") { if (calls.length - minuteFrom >= 5) mode = "ok"; else return r.fulfill({ status: 429, body: JSON.stringify({ error: { details: [{ retryDelay: "1s" }] } }) }); }
     if (mode === "bad") return r.fulfill({ status: 400, body: JSON.stringify({ error: { message: "API key not valid" } }) });
     return r.fulfill({ json: { candidates: [{ content: { parts: [{ text: "myśl", thought: true }, { text: "**Cena wróciła** o 16:10.\n\n- pierwszy\n- <img src=x onerror=alert(1)>" }] } }] } });
   });
@@ -82,9 +84,19 @@ async function scenario(name, opts) {
   mode = "busy"; await page.fill("#aiQ", "A stop?"); await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 2);
   ok(calls.at(-1).u.includes("3.6") && calls.at(-1).body.contents.length === 3, `${name}: brak zapasowego modelu albo historii rozmowy`);
+  // limit na minutę we wszystkich modelach: aplikacja sama czeka i pyta jeszcze raz
+  mode = "minute"; minuteFrom = calls.length; await page.fill("#aiQ", "A cel?"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 3, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak ponowienia po limicie na minutę`));
+  // limit dzienny nowszych modeli: odpowiada Flash-Lite, a następne pytanie idzie od razu do niego
+  await page.waitForTimeout(2100); mode = "day"; await page.fill("#aiQ", "A wejście?"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 4, null, { timeout: 15000 }).catch(() => ok(false, `${name}: Flash-Lite nie przejął rozmowy`));
+  const before = calls.length; await page.fill("#aiQ", "A wyjście?"); await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.querySelectorAll(".aia b").length === 5, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak drugiej odpowiedzi Flash-Lite`));
+  ok(calls.length === before + 1 && calls.at(-1).u.includes("lite"), `${name}: model z wyczerpanym limitem jest pytany ponownie`);
   mode = "limit"; await page.fill("#aiQ", "Jeszcze"); await page.keyboard.press("Enter");
   await page.waitForSelector(".aia.warn");
-  ok(/limit/.test(await page.textContent(".aia.warn")) && (await page.inputValue("#aiQ")) === "Jeszcze", `${name}: limit bez komunikatu albo pytanie przepadło`);
+  ok(/Dzienny darmowy limit.*około \d\d:\d\d/.test(await page.textContent(".aia.warn")) && (await page.inputValue("#aiQ")) === "Jeszcze", `${name}: limit bez komunikatu albo pytanie przepadło`);
+  await shot("limit"); await page.evaluate(() => localStorage.removeItem("gemini-limits"));
   mode = "bad"; await page.keyboard.press("Enter"); await page.waitForSelector("#aiKey");
   ok(!(await page.evaluate(() => localStorage.getItem("gemini-key"))), `${name}: odrzucony klucz nie został usunięty`);
   mode = "ok"; await page.click("[data-x]");

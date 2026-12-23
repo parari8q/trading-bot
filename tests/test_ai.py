@@ -123,3 +123,9 @@ def test_no_excursion_facts_when_stop_is_smaller_than_one_bar():
     tight, wide = pd.DataFrame([{**base, "mae": 5.0}] * 3), pd.DataFrame([{**base, "mae": 1.1}] * 3)
     assert "srednio_najdalej_na_plus_r" not in ai._facts_for(tight, "2026-12-15")
     assert ai._facts_for(wide, "2026-12-15")["w_tym_wczesniej_co_najmniej_1R_na_plusie"] == 3
+
+
+def test_quota_info_names_the_limit():
+    body = json.dumps({"error": {"details": [{"violations": [{"quotaId": "RequestsPerDay-FreeTier", "quotaValue": "20"}]}, {"retryDelay": "9s"}]}})
+    assert ai.quota_info(body) == "RequestsPerDay-FreeTier=20 ponów za 9s"
+    assert ai.quota_info("{}") == "" and ai.quota_info("błąd") == ""
