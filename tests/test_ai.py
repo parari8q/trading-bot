@@ -56,6 +56,7 @@ def test_journal_facts_and_review_inputs_build_from_repo_data():
     subj = ai.review_subjects()
     assert {"orb5", "A_reversal"} <= {s["id"] for s in subj}
     json.dumps(ai._review_input(subj[-1]), default=str)
+    assert all(" do " in w["okres"] for w in ai._review_input(subj[0])["wyniki"].values())
 
 
 def test_run_does_only_what_is_missing(tmp_path, monkeypatch):

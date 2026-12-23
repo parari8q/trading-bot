@@ -392,6 +392,7 @@ Zasady:
 - `zagran` to test na ostatnich sesjach razem z grą na niby, `z_tego_na_niby` to sama gra na niby. Nie myl ich.
 - Porównuj z losowym kierunkiem, jeśli jest podany.
 - Ruch „najdalej na plus/minus” jest szacowany ze świec 5-minutowych, więc pisz o nim „szacunkowo”. Gdy go nie podano, nie pisz o oddawaniu zysków.
+- `srednio_najdalej_na_plus_r` to średnia, więc pisz „średnio najdalej”, a nie „najdalej”.
 - Wynik gorszy od losowego kierunku albo prawie równy opisz wprost jako brak przewagi.
 - 2 do 4 obserwacje, każda o jednej strategii (`strategia` = jej id z FAKTÓW): krótki tytuł i 1–2 zwykłe zdania.
 - `podsumowanie`: 1–2 zdania. `na_co_patrzec`: jedno zdanie, co warto obserwować w następnym tygodniu.
@@ -444,6 +445,7 @@ Zasady:
 - 2 do 4 najważniejsze dziury, od najpoważniejszej. Tylko konkretne dla tej strategii, bez ogólników.
 - Opieraj się na tym, co dostałeś. Jeśli czegoś nie widać, napisz „nie widać, czy…”, zamiast twierdzić, że tego brakuje.
 - Oceniaj tylko strategię z pola `nazwa`. Kod i notatki dotyczą też innych wersji: ich parametrów i wyników nie przypisuj ocenianej.
+- `wyniki` pochodzą tylko z podanego `okres` (jeśli jest). Lata i wyniki z notatek to osobne, dłuższe testy: nie łącz ich z liczbą zagrań z `wyniki`.
 - `jak_sprawdzic`: jeden wykonalny test na danych historycznych.
 - `ocena`: "słaba", gdy wyniki nie są lepsze od losowego kierunku; "mocna" tylko przy setkach zagrań i wyraźnej przewadze po kosztach; inaczej "niepewna".
 - Nie wymyślaj badań, autorów ani liczb."""
@@ -488,9 +490,11 @@ def _review_input(s: dict) -> dict:
         for mid in cfd.MARKETS:
             with cfd.use(mid):
                 rows, _ = cfd.run_history(cfd.load_archive())
-                st = cfd._stats([x for x in rows if x["strategy"] == s["id"]])
+                mine = [x for x in rows if x["strategy"] == s["id"]]
+                st = cfd._stats(mine)
                 if st["n"]:
-                    d["wyniki"][mid] = st
+                    # okres wprost, bo notatki mówią o innych, wieloletnich testach i model mieszał jedno z drugim
+                    d["wyniki"][mid] = {"okres": f"{mine[0]['date']} do {mine[-1]['date']} (ok. {len({x['date'] for x in rows})} sesji)", **st}
                 d.setdefault("koszty", {})[mid] = {"spread_pkt": cfd.M.spread, "poslizg_pkt": cfd.M.slip}
         d["kod"] = "\n".join(inspect.getsource(f) for f in (cfd._cost, cfd._run, cfd._finish, cfd.simulate_day, cfd._noise))
     else:
