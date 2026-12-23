@@ -48,6 +48,9 @@ class GeminiError(Exception):
     pass
 
 
+_BUSY: set[str] = set()      # modele, które w tym przebiegu nie odpowiedziały
+
+
 # --- Gemini -----------------------------------------------------------------------------------
 
 def gemini(system: str, user: str, schema: dict | None = None, temperature: float = 0.3):
@@ -63,16 +66,17 @@ def gemini(system: str, user: str, schema: dict | None = None, temperature: floa
     body = {"systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}], "generationConfig": cfg}
     models = [m for m in [os.environ.get("GEMINI_MODEL"), *MODELS] if m]
+    models.sort(key=lambda m: m in _BUSY)          # modele z wyczerpanym limitem na koniec
     last = "brak odpowiedzi"
     for model in models:
         for attempt in range(2):
             try:
-                r = requests.post(f"{API}/{model}:generateContent", json=body, timeout=180,
+                r = requests.post(f"{API}/{model}:generateContent", json=body, timeout=120,
                                   headers={"x-goog-api-key": key})
             except requests.RequestException as e:
                 last = f"{model}: {type(e).__name__}"
-                time.sleep(5)
-                continue
+                log.info("Gemini %s", last)
+                break                              # drugi raz to samo czekanie; następny model
             if r.status_code == 200:
                 try:
                     parts = r.json()["candidates"][0]["content"]["parts"]
@@ -92,7 +96,10 @@ def gemini(system: str, user: str, schema: dict | None = None, temperature: floa
             if r.status_code in (400, 404):
                 log.info("Gemini %s: %s", last, msg)
                 break
-            time.sleep(20 if r.status_code == 429 else 8)
+            log.info("Gemini %s", last)
+            if attempt == 0:
+                time.sleep(20 if r.status_code == 429 else 8)
+        _BUSY.add(model)
     raise GeminiError(last)
 
 

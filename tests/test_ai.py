@@ -90,3 +90,27 @@ def test_one_failure_does_not_block_the_rest(tmp_path, monkeypatch):
 def test_event_names():
     assert ai.event_name("Final GDP q/q") == "PKB" and ai.event_name("Final GDP Price Index q/q").startswith("Deflator")
     assert ai.event_name("Coś nowego") == "Coś nowego"
+
+
+def test_busy_model_is_tried_last_next_time(monkeypatch):
+    import requests
+    asked = []
+
+    class Resp:
+        def __init__(self, code):
+            self.status_code, self.text = code, "{}"
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+
+    def post(url, **kw):
+        assert "klucz" not in url
+        asked.append(url.split("/")[-1].split(":")[0])
+        return Resp(429 if asked[-1] == ai.MODELS[0] else 200)
+    monkeypatch.setenv("GEMINI_API_KEY", "klucz")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.setattr(requests, "post", post)
+    monkeypatch.setattr(ai.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ai, "_BUSY", set())
+    assert ai.gemini("s", "u") == "ok" and ai.gemini("s", "u") == "ok"
+    assert asked == [ai.MODELS[0]] * 2 + [ai.MODELS[1]] * 2
