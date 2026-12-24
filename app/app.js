@@ -1180,6 +1180,7 @@ async function viewCfd(mid, day) {
     ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted" id="cfdNoChart">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
     <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${m.strategies.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</label>`).join('')}
       <button class="btn small" id="cfdAll">wszystkie</button></div>
+    <div id="cfdFocus" class="small" style="margin:4px 0 2px"></div>
     <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
     <div class="cfdgrid">${cards}</div>
     ${rhythmCard(m)}
@@ -1206,12 +1207,18 @@ async function viewCfd(mid, day) {
     else if (t && t.bars.length) cfdDrawTrades({ ...m, today: t }, t.trades);
   };
   $view.querySelectorAll('#cfdF input').forEach(i => i.onchange = apply);
+  // najechanie myszą na strategię (filtr albo karta) wyróżnia jej zagrania na wykresie
+  const canHover = matchMedia('(hover: hover)').matches;
+  const hov = (el, sid) => { if (!canHover) return; el.onmouseenter = () => { if (cfdShown().has(sid)) cfdFocus(sid); }; el.onmouseleave = () => cfdFocus(null); };
+  $view.querySelectorAll('#cfdF label.chip').forEach(l => { const i = l.querySelector('input'); if (i) hov(l, i.value); });
+  $view.querySelectorAll('.cfdcard').forEach(c => hov(c, c.dataset.s));
+  CFD_FOCUS = null;
   document.getElementById('cfdAll').onclick = () => {
     const xs = [...$view.querySelectorAll('#cfdF input')], all = xs.every(i => i.checked);
     xs.forEach(i => { i.checked = !all; }); apply();
   };
   allBtn();
-  if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
+  if (t && t.bars.length) { await mountCfdChart({ ...m, today: t }); cfdFocusTap(); cfdFocus(null, true); }
   if (!isArch) cfdLive(m, t);
 }
 
@@ -1260,22 +1267,85 @@ function orbLines(groupId, complete, dyn) {
   return `${t0}`;
 }
 
+// Wyróżniona strategia na wykresie Na żywo (zgłoszenie właściciela 24.12.2026: przy wszystkich strategiach wykres był
+// nieczytelny). Bez wyróżnienia: same cienkie kreski wejście→wyjście i strzałki, bez napisów. Najechanie na strategię
+// (filtr, karta) albo dotknięcie zagrania na wykresie pokazuje jej zagrania w całości (napisy, wynik, stop i cel),
+// a resztę przygasza. Dotknięcie pustego miejsca albo „✕” wraca do widoku wszystkich.
+let CFD_FOCUS = null, CFD_LAST = null;
+function cfdFocus(sid, force = false) {
+  if (CFD_FOCUS === sid && !force) return;
+  CFD_FOCUS = sid;
+  if (CFD_LAST) cfdDrawTrades(...CFD_LAST);
+  const box = document.getElementById('cfdFocus');
+  if (box) {
+    const s = CFD_LAST && CFD_LAST[0].strategies.find(x => x.id === sid);
+    box.innerHTML = s ? `<span class="dot" style="background:${CFD_COLOR[sid]}"></span>Wyróżnione: <b>${esc(s.short)}</b> <button class="btn small" id="cfdFocusX">✕ wszystkie</button>`
+      : '<span class="muted small">Najedź na strategię albo dotknij zagrania na wykresie, żeby je wyróżnić.</span>';
+    const x = document.getElementById('cfdFocusX');
+    if (x) x.onclick = () => cfdFocus(null);
+  }
+}
 function cfdDrawTrades(c, trades) {
   if (!chart) return;
+  CFD_LAST = [c, trades];
   chart.removeOverlay({ groupId: 'tr' });
   const short = Object.fromEntries(c.strategies.map(s => [s.id, s.short]));
   const shown = cfdShown();
-  if ((shown.has('orb15') || shown.has('orb15d')) && c.strategies.some(s => s.id === 'orb15')) orbLines('tr', !!(c.today && c.today.complete) || !LV, shown.has('orb15d') && c.assist?.orb15d);
-  for (const tr of trades.filter(x => shown.has(x.strategy))) {
+  const foc = CFD_FOCUS && shown.has(CFD_FOCUS) ? CFD_FOCUS : null;
+  // linie zakresu ORB 15 tylko przy wyróżnieniu ORB 15 albo gdy na wykresie są wyłącznie wersje ORB 15 (inaczej nakładają się napisy)
+  const orbOn = foc ? (foc === 'orb15' || foc === 'orb15d') : ((shown.has('orb15') || shown.has('orb15d')) && [...shown].every(x => x === 'orb15' || x === 'orb15d'));
+  if (orbOn && c.strategies.some(s => s.id === 'orb15')) orbLines('tr', !!(c.today && c.today.complete) || !LV, (foc ? foc === 'orb15d' : shown.has('orb15d')) && c.assist?.orb15d);
+  const list = trades.filter(x => shown.has(x.strategy));
+  // najpierw przygaszone, na końcu wyróżnione (rysowane na wierzchu)
+  list.sort((a, b) => (a.strategy === foc) - (b.strategy === foc));
+  for (const tr of list) {
     const col = CFD_COLOR[tr.strategy];
+    const full = foc === tr.strategy, dim = foc && !full;
     const st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
-    chart.createOverlay({ name: 'simpleAnnotation', groupId: 'tr', lock: true, extendData: `${short[tr.strategy]} ${tr.dir > 0 ? '⬆' : '⬇'}`, styles: st,
+    const arrow = tr.dir > 0 ? '⬆' : '⬇';
+    if (dim) {
+      if (tr.exit_t && !tr.open) chart.createOverlay({ name: 'segment', groupId: 'tr', lock: true, styles: { line: { color: col + '40', size: 1 } }, points: [{ timestamp: tr.entry_t, value: NZ(tr.entry) }, { timestamp: tr.exit_t, value: NZ(tr.exit) }] });
+      continue;
+    }
+    chart.createOverlay({ name: 'simpleAnnotation', groupId: 'tr', lock: true, extendData: full ? `${short[tr.strategy]} ${arrow}` : arrow, styles: st,
       points: [{ timestamp: tr.entry_t, value: NZ(tr.entry) }] });
     if (tr.exit_t && !tr.open) {
-      chart.createOverlay({ name: 'segment', groupId: 'tr', lock: true, styles: { line: { color: col, size: 2 } }, points: [{ timestamp: tr.entry_t, value: NZ(tr.entry) }, { timestamp: tr.exit_t, value: NZ(tr.exit) }] });
-      chart.createOverlay({ name: 'simpleAnnotation', groupId: 'tr', lock: true, extendData: `${tr.r >= 0 ? '+' : ''}${num(tr.r, 1)} R`, styles: st, points: [{ timestamp: tr.exit_t, value: NZ(tr.exit) }] });
+      chart.createOverlay({ name: 'segment', groupId: 'tr', lock: true, styles: { line: { color: col, size: full ? 2 : 1 } }, points: [{ timestamp: tr.entry_t, value: NZ(tr.entry) }, { timestamp: tr.exit_t, value: NZ(tr.exit) }] });
+      if (full) chart.createOverlay({ name: 'simpleAnnotation', groupId: 'tr', lock: true, extendData: `${tr.r >= 0 ? '+' : ''}${num(tr.r, 1)} R`, styles: st, points: [{ timestamp: tr.exit_t, value: NZ(tr.exit) }] });
+    }
+    if (full) {
+      const z = tr.exit_t || tr.entry_t + 30 * 60000;
+      if (tr.stop) chart.createOverlay({ name: 'segment', groupId: 'tr', lock: true, styles: { line: { color: '#ef5350', style: 'dashed', size: 1 } }, points: [{ timestamp: tr.entry_t, value: NZ(tr.stop) }, { timestamp: z, value: NZ(tr.stop) }] });
+      if (tr.target) chart.createOverlay({ name: 'segment', groupId: 'tr', lock: true, styles: { line: { color: '#26a69a', style: 'dashed', size: 1 } }, points: [{ timestamp: tr.entry_t, value: NZ(tr.target) }, { timestamp: z, value: NZ(tr.target) }] });
     }
   }
+}
+function cfdFocusTap() {
+  // dotknięcie / klik (bez przesuwania) w zagranie na wykresie → wyróżnij jego strategię; w puste miejsce → wszystkie
+  const kel = document.getElementById('kchart');
+  if (!kel) return;
+  let down = null;
+  kel.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; };
+  kel.onpointerup = e => {
+    if (!down || !chart || !CFD_LAST) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = Date.now() - down.t;
+    down = null;
+    if (moved > 16 || dt > 900) return;
+    const r = kel.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    const shown = cfdShown();
+    let best = null, bestD = e.pointerType === 'mouse' ? 18 : 34;
+    for (const tr of CFD_LAST[1].filter(t => shown.has(t.strategy))) {
+      for (const [ts, v] of [[tr.entry_t, tr.entry], [tr.exit_t, tr.exit]]) {
+        if (!ts || v == null) continue;
+        const px = chart.convertToPixel([{ timestamp: ts, value: NZ(v) }], { paneId: 'candle_pane' });
+        const p = Array.isArray(px) ? px[0] : px;
+        if (!p || p.x == null) continue;
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < bestD) { bestD = d; best = tr.strategy; }
+      }
+    }
+    cfdFocus(best && best !== CFD_FOCUS ? best : null);
+  };
 }
 
 async function mountCfdChart(c) {

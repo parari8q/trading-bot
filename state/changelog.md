@@ -131,3 +131,7 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   pojedynczy szczęśliwy punkt. Słusznie: średni wynik się nie poprawia; celem jest spokojniejszy przebieg, co ocenią wyniki na niby.
 - **2026-12-24** – Zgłoszenie właściciela: w Na żywo przycisk „wszystkie” w filtrze strategii działa teraz w obie strony –
   gdy wszystko jest zaznaczone, zmienia się na „odznacz wszystkie” i odznacza wszystkie strategie (test w `tests/smoke.mjs`).
+- **2026-12-24** – Zgłoszenie właściciela (wykres Na żywo nieczytelny przy wszystkich strategiach): domyślnie same cienkie kreski
+  wejście→wyjście i strzałki, bez napisów i bez linii zakresu ORB 15. Najechanie na strategię (filtr, karta) albo dotknięcie
+  zagrania na wykresie (telefon) wyróżnia jej zagrania w całości – nazwa, wynik w R, stop i cel – a resztę przygasza;
+  „✕ wszystkie” albo dotknięcie pustego miejsca wraca do widoku wszystkich. Testy w `tests/smoke.mjs`.
