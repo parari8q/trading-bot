@@ -419,6 +419,7 @@ def export(out_dir: Path, live: bool = False) -> dict:
                        for k, s in STRATEGIES.items()},
     }
     meta["breadth"] = breadth(md)
+    meta["featured"] = load_config("featured.yaml")   # najlepiej sprawdzone strategie (na wierzch)
     syms = _chart_symbols(md, variants, signals)
     quotes = {}
     if live:

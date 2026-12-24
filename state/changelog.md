@@ -135,3 +135,9 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   wejście→wyjście i strzałki, bez napisów i bez linii zakresu ORB 15. Najechanie na strategię (filtr, karta) albo dotknięcie
   zagrania na wykresie (telefon) wyróżnia jej zagrania w całości – nazwa, wynik w R, stop i cel – a resztę przygasza;
   „✕ wszystkie” albo dotknięcie pustego miejsca wraca do widoku wszystkich. Testy w `tests/smoke.mjs`.
+- **2026-12-24** – Ekran startowy według ustaleń z właścicielem („aplikacja ma być użyteczna i przyjemna”, nic nie usuwamy):
+  na górze wynik dnia na niby w zł (najlepiej sprawdzone strategie, mniejszym drukiem wszystkie), „Co gra teraz” (otwarte
+  pozycje sprawdzonych strategii z wynikiem) i jedno zdanie o dniu. Reszta niżej, część zwinięta. Najlepiej sprawdzone
+  strategie (`config/featured.yaml` → `meta.json`, wybór według testów odporności z 23–24.12: Szum + stop, Szum + ochrona,
+  ORB 30 zlec., C1, B1, B5, z uzasadnieniem w apce) są też domyślnie na wykresie Na żywo (przyciski „sprawdzone” / „wszystkie”)
+  i na górze rankingu CFD. Pozostałe dalej grają na niby. Bez zmian w strategiach i portfelach.

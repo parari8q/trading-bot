@@ -54,6 +54,7 @@ async function go(hash, name, selector) {
 }
 
 await go("#/", "Dziś", ".today .tcard");
+ok((await page.textContent(".hometop")).includes("Wynik dnia") && (await page.textContent(".daysent")).length > 20, "Dziś: brak wyniku dnia albo zdania o dniu na górze");
 ok(!(await page.textContent("#fresh")).includes("Brak danych"), "Pasek świeżości: brak danych");
 await go("#/chart", "Lista spółek", "#rows tr");
 { // sortowanie po kolumnie „Dzień” (klik w nagłówek, drugi klik odwraca)
@@ -179,6 +180,10 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("asystent") || "{}"); c.key = c.key || "test"; localStorage.setItem("asystent", JSON.stringify(c)); });
   await go("#/cfd/US100", "Na żywo: filtr strategii", "#cfdF");
   await page.waitForTimeout(800);
+  // domyślnie na wykresie tylko najlepiej sprawdzone strategie (config/featured.yaml)
+  const nDef = (await page.$$("#cfdF input:checked")).length, nChips = (await page.$$("#cfdF input")).length;
+  ok(nDef > 0 && nDef < nChips, `Na żywo: domyślnie powinny być zaznaczone tylko sprawdzone strategie (${nDef} z ${nChips})`);
+  await page.click("#cfdAll"); await page.waitForTimeout(600);
   const nAll = await page.evaluate(() => window.appChart.getOverlays().length);
   const allF = await page.$$eval("#cfdF input", xs => xs.map(x => x.value));
   for (const v of allF.filter(x => x !== "noise")) { await page.uncheck(`#cfdF input[value="${v}"]`); await page.waitForTimeout(150); }
