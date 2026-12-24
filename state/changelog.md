@@ -150,11 +150,15 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   przewinięcia, otwartych sekcji, położenia wykresu i wyróżnionej strategii. Test w `tests/smoke.mjs`.
 - **2026-12-24** – Na prośbę właściciela w CFD **S&P 500 (US500) zamiast WIG20**. Warunki z xtb.com: 50 $ za punkt przy
   1 locie, depozyt 5%, najmniej 0,005 lota; spread ok. 0,4 pkt (BrokerChooser, 11.2025), poślizg założony 0,25 pkt.
-  Dane: ^GSPC (5-min z Yahoo), ES=F do „cen jak w XTB”, SPY do VWAP i notowań na żywo. ORB 15 dyn. przeliczone do
-  poziomu indeksu (1,5/4/4 i 1,5/11/3 pkt). WIG20 nie jest już grany ani pokazywany, ale jego archiwum
+  Dane: ^GSPC (5-min z Yahoo), ES=F do „cen jak w XTB”, SPY do VWAP i notowań na żywo. WIG20 nie jest już grany ani pokazywany, ale jego archiwum
   (`data/intraday/WIG20_5m.csv`) i dziennik (`state/cfd/W20_ledger.csv`) zostają bez zmian (`OLD_MARKETS` w `bot/cfd.py`).
   Dziennik na niby US500 zaczyna się od pierwszej pełnej sesji po wdrożeniu, wcześniejsze ~60 sesji to test wstępny.
   Test przed wdrożeniem (`research/wyniki_us500_2026-12-24.txt`, minutowe CFD S&P 500 03–09.2026, 114 sesji, z tym samym
   okresem Nasdaqa): S&P i Nasdaq ruszają się razem (korelacja dzienna 0,89, ten sam kierunek w 80% dni). W tym okresie
   strategie wypadły na S&P gorzej niż na Nasdaqu (Szum + stop −0,26 R vs +0,29 R na zagranie, ORB 30 zlec. −0,14 vs −0,12),
   a koszty ważą na S&P więcej (mniejsze ruchy w punktach). To tylko 6 miesięcy – rozstrzygną wyniki na niby.
+  Recenzja Gemini (PR 61): (1) strategie na US500 traciły w teście – prawda, napisane wyżej; rynek dodany na życzenie
+  właściciela, tylko na niby, ocena po wynikach. (2) ORB 15 dyn. po przeliczeniu do US500 miałby stop 3–4 pkt, a koszt
+  wejścia i wyjścia 0,9 pkt (1,8 w pierwszych 15 min) – policzone: 25–60% ryzyka, słuszna uwaga, więc obie wersje
+  ORB 15 dyn. na US500 nie grają (jak wcześniej na WIG20). (3) Mała próba (114 sesji) – prawda; dłuższej minutowej
+  historii S&P 500 nie ma za darmo, stąd ostrożny opis.

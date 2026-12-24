@@ -38,9 +38,10 @@ OPEN_COST_MULT = 2.0      # pierwsze 15 minut: szerszy spread
 OPEN_COST_MIN = 15
 NOISE_DAYS = 14
 # ORB 15 dynamiczne: (wejście tyle pkt za zakresem, cel w pkt, stop w pkt) – w punktach US100,
-# na US30 i US500 przeliczone proporcjonalnie do poziomu indeksu (~1,8× i ~0,27×).
-ORB15D = {"US100": (5.0, 15.0, 15.0), "US30": (9.0, 27.0, 27.0), "US500": (1.5, 4.0, 4.0)}
-ORB15D2 = {"US100": (5.0, 40.0, 10.0), "US30": (9.0, 72.0, 18.0), "US500": (1.5, 11.0, 3.0)}      # wersja po szlifowaniu (stop 10, cel 40)
+# na US30 przeliczone proporcjonalnie do poziomu indeksu (~1,8×). Na US500 nie gramy: po przeliczeniu stop to 3–4 pkt,
+# a spread z poślizgiem (×2 w pierwszych 15 min) zjadałby 25–60% ryzyka (uwaga recenzenta Gemini, 24.12.2026).
+ORB15D = {"US100": (5.0, 15.0, 15.0), "US30": (9.0, 27.0, 27.0)}
+ORB15D2 = {"US100": (5.0, 40.0, 10.0), "US30": (9.0, 72.0, 18.0)}      # wersja po szlifowaniu (stop 10, cel 40)
 DYN = {"orb15d": ORB15D, "orb15d2": ORB15D2}
 
 
@@ -165,14 +166,14 @@ STRATEGIES = {
         "rule": "Zakres pierwszych 15 minut ({o}–{o15}). Zlecenie oczekujące 5 pkt nad górną granicą (kupno) "
                 "i 5 pkt pod dolną (sprzedaż) – wejście od razu, gdy cena tam dotrze, bez czekania na zamknięcie świecy "
                 "(do {lim}). Cel 15 pkt, stop 15 pkt, najpóźniej koniec sesji ({c}). Na US30 te same odległości "
-                "przeliczone do poziomu indeksu (9 / 27 / 27 pkt), na US500 1,5 / 4 / 4 pkt.",
+                "przeliczone do poziomu indeksu (9 / 27 / 27 pkt); na US500 nie gra (za mały stop wobec kosztów).",
         "source": "Pomysł właściciela (22.12.2026) – szybsza odmiana ORB 15",
         "url": "https://papers.ssrn.com/abstract=4416622",
     },
     "orb15d2": {
         "name": "ORB 15 dynamiczne – ciasny stop", "short": "ORB 15 dyn. 10/40",
         "rule": "Jak ORB 15 dynamiczne (wejście 5 pkt za zakresem pierwszych 15 minut, bez czekania na zamknięcie świecy, "
-                "do {lim}), ale stop 10 pkt i cel 40 pkt, najpóźniej koniec sesji ({c}). Na US30 9 / 18 / 72 pkt, na US500 1,5 / 3 / 11 pkt.",
+                "do {lim}), ale stop 10 pkt i cel 40 pkt, najpóźniej koniec sesji ({c}). Na US30 9 / 18 / 72 pkt; na US500 nie gra (za mały stop wobec kosztów).",
         "source": "Szlifowanie 22.12.2026: 1952 sesje 2019–2026 na świecach 1-min, każdy rok na plusie (research/cfd_polish.py). "
                   "Ostrożnie (23.12.2026): stop 10 pkt jest mniejszy niż typowa minuta wybicia (~33 pkt), więc wynik zależy "
                   "od niesprawdzalnej kolejności ruchów w minucie, a przy kosztach 2 pkt na stronę przewaga znika",
