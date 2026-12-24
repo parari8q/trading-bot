@@ -162,3 +162,6 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   wejścia i wyjścia 0,9 pkt (1,8 w pierwszych 15 min) – policzone: 25–60% ryzyka, słuszna uwaga, więc obie wersje
   ORB 15 dyn. na US500 nie grają (jak wcześniej na WIG20). (3) Mała próba (114 sesji) – prawda; dłuższej minutowej
   historii S&P 500 nie ma za darmo, stąd ostrożny opis.
+  Druga recenzja: obawa o `KeyError` dla US500 bez ORB 15 dyn. – sprawdzone eksportem na archiwum testowym US500:
+  bez błędu, strategie ORB 15 dyn. po prostu się nie pojawiają, asystent = Python (1762 zagrania). Uwaga o małej próbie –
+  jak wyżej (rynek na niby z woli właściciela; dłuższej darmowej historii minutowej S&P 500 nie ma).
