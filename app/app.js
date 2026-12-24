@@ -1192,16 +1192,25 @@ async function viewCfd(mid, day) {
     </details>`;
   const sel = document.getElementById('cfdDay');
   if (sel) sel.onchange = () => { location.hash = sel.value === m.today?.date ? `#/cfd/${m.id}` : `#/cfd/${m.id}/${sel.value}`; };
+  const allBtn = () => {   // jeden przycisk: zaznacz wszystkie / odznacz wszystkie (zgłoszenie właściciela 24.12.2026)
+    const xs = [...$view.querySelectorAll('#cfdF input')], b = document.getElementById('cfdAll');
+    if (b) b.textContent = xs.every(i => i.checked) ? 'odznacz wszystkie' : 'wszystkie';
+  };
   const apply = async () => {
     const on = new Set([...$view.querySelectorAll('#cfdF input:checked')].map(i => i.value));
     localStorage.setItem(CFD_SHOW, JSON.stringify([...on]));
+    allBtn();
     $view.querySelectorAll('.cfdcard').forEach(c => c.classList.toggle('dim', !on.has(c.dataset.s)));
     // w trybie na żywo rysujemy zagrania liczone w przeglądarce; poza sesją (sama cena CFD) – zagrania z danych sesji
     if (LV && !LV.ticker) cfdDrawTrades(m, LV.trades);
     else if (t && t.bars.length) cfdDrawTrades({ ...m, today: t }, t.trades);
   };
   $view.querySelectorAll('#cfdF input').forEach(i => i.onchange = apply);
-  document.getElementById('cfdAll').onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = true; }); apply(); };
+  document.getElementById('cfdAll').onclick = () => {
+    const xs = [...$view.querySelectorAll('#cfdF input')], all = xs.every(i => i.checked);
+    xs.forEach(i => { i.checked = !all; }); apply();
+  };
+  allBtn();
   if (t && t.bars.length) await mountCfdChart({ ...m, today: t });
   if (!isArch) cfdLive(m, t);
 }

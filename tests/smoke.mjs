@@ -191,6 +191,14 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   ok((await page.$$("#cfdF input:checked")).length === allF.length, "Na żywo: przycisk „wszystkie” nie działa");
   const nBack = await page.evaluate(() => window.appChart.getOverlays().length);
   ok(nBack === nAll, `Na żywo: po ponownym zaznaczeniu strategii zagrania nie wracają (${nBack} z ${nAll})`);
+  ok((await page.textContent("#cfdAll")).includes("odznacz"), "Na żywo: przycisk nie zmienia się na „odznacz wszystkie”");
+  await page.click("#cfdAll"); await page.waitForTimeout(600);
+  ok((await page.$$("#cfdF input:checked")).length === 0, "Na żywo: drugie kliknięcie nie odznacza wszystkich strategii");
+  const nNone = await page.evaluate(() => window.appChart.getOverlays().filter(o => o.name !== 'orbLabel').length);
+  await page.click("#cfdAll"); await page.waitForTimeout(600);
+  ok((await page.$$("#cfdF input:checked")).length === allF.length, "Na żywo: trzecie kliknięcie nie zaznacza wszystkich");
+  ok((await page.evaluate(() => window.appChart.getOverlays().length)) === nAll, "Na żywo: po „wszystkie” zagrania nie wracają");
+  void nNone;
   const orb = await page.evaluate(() => window.appChart.getOverlays().filter(o => o.name === 'orbLabel').length);
   ok(orb === 4, `Na żywo: brak linii zakresu ORB 15 (${orb})`);
   check("Na żywo: filtr strategii");
