@@ -336,5 +336,31 @@
     "weight": "średnia"
    }
   ]
+ },
+ "noise1g": {
+  "hash": "d2f655ad7ed3",
+  "date": "2026-12-24",
+  "verdict": "niepewna",
+  "summary": "Strategia dodaje mechanizm ochrony kapitału po osiągnięciu zysku 2 R, jednak w podanym 65-sesyjnym okresie próba zagrań jest mała (79–114 transakcji), a wyniki są statystycznie słabe (wskaźnik t poniżej 1,3). Dodatkowo w kodzie zablokowano test losowego kierunku, przez co nie widać, czy zysk wynika z przewagi reguł, czy ze zwykłego przypadku.",
+  "holes": [
+   {
+    "title": "Brak weryfikacji z losowym wejściem i niska istotność statystyczna",
+    "text": "W wynikach z podanego okresu wartość wskaźnika t wynosi od 0,83 do 1,23 przy zaledwie kilkudziesięciu zagraniach na rynek, co oznacza brak statystycznej pewności, że strategia w ogóle działa. Co gorsza, w kodzie funkcja generująca zlecenia wprost pomija testowanie szumu przy wymuszonym kierunku ('force_dir is None'), a w wynikach pole 'base_avg_r' ma wartość null. Nie widać więc, czy wyniki są lepsze niż losowe otwieranie pozycji.",
+    "test": "Zmodyfikuj kod tak, aby umożliwić test z losowym kierunkiem pozycji (force_dir) dla strategii szumu na danych historycznych i porównaj średni wynik R z wynikiem strategii.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Optymistyczne założenie ceny wyjścia przy obronie zysku",
+    "text": "Gdy rynek cofa się i przebija poziom ochrony ('floor'), algorytm przypisuje transakcji dokładną cenę tego poziomu ('pos.exit = floor'), chyba że doszło do luki na otwarciu świecy. Na szybkim rynku jednominutowym dynamiczne cofnięcia niemal zawsze powodują poślizg cenowy, przez co rzeczywiste wyjście następuje zazwyczaj po gorszej cenie niż teoretyczna linia obrony.",
+    "test": "Przetestuj strategię na danych historycznych, wymuszając realizację wyjścia z ochrony zysku po cenie zamknięcia danej świecy jednominutowej (Close) lub dodając do poziomu floor dodatkowy poślizg równy spreadowi.",
+    "weight": "średnia"
+   },
+   {
+    "title": "Ryzyko przedwczesnego ucinania silnych trendów bez wzrostu ogólnej zyskowności",
+    "text": "Sama notatka do strategii wskazuje, że ochrona zysku nie poprawia średniego wyniku (+0,25 R) w porównaniu z wersją podstawową 'Szum + stop'. Sztywno ustalony próg (aktywacja przy 2 R i wyjście po oddaniu 50%) może wyrzucać pozycję na normalnej, jednominutowej korekcie podczas silnego trendu dziennego, ucinając duże zyski (np. ruchy 4 R lub 5 R) i generując koszty przedwczesnego zamknięcia.",
+    "test": "Zestaw rozkład zysków transakcji wersji bazowej i wersji z ochroną na tych samych danych, aby sprawdzić, ile dużych zysków (powyżej 3 R) zostało zredukowanych przez przedwczesne zamknięcie.",
+    "weight": "średnia"
+   }
+  ]
  }
 }
