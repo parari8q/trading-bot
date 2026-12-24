@@ -1,0 +1,42 @@
+sesji: 1967
+
+=== Szum + stop 1R ===
+obecne wyjście                           n=1134 +0.248R t=+3.05 | wahania 2.74R | największe obsunięcie -24R | trafne 41% | 19-22 +0.166 23-26 +0.336 | koszty×2: +0.189R
+połowa na +1R, reszta dalej              n=1134 +0.166R t=+3.17 | wahania 1.77R | największe obsunięcie -19R | trafne 47% | 19-22 +0.124 23-26 +0.211 | koszty×2: +0.107R
+połowa na +1,5R, reszta dalej            n=1134 +0.176R t=+3.12 | wahania 1.90R | największe obsunięcie -24R | trafne 48% | 19-22 +0.138 23-26 +0.216 | koszty×2: +0.117R
+połowa na +2R, reszta dalej              n=1134 +0.219R t=+3.68 | wahania 2.01R | największe obsunięcie -24R | trafne 48% | 19-22 +0.172 23-26 +0.270 | koszty×2: +0.160R
+oddanie 50% zysku po +1R                 n=1134 +0.180R t=+3.34 | wahania 1.82R | największe obsunięcie -30R | trafne 46% | 19-22 +0.204 23-26 +0.154 | koszty×2: +0.098R
+oddanie 50% zysku po +2R                 n=1134 +0.253R t=+3.92 | wahania 2.17R | największe obsunięcie -26R | trafne 45% | 19-22 +0.220 23-26 +0.289 | koszty×2: +0.186R
+oddanie 33% zysku po +2R                 n=1134 +0.232R t=+3.98 | wahania 1.97R | największe obsunięcie -25R | trafne 46% | 19-22 +0.209 23-26 +0.258 | koszty×2: +0.163R
+połowa na +1R + oddanie 50% po +2R       n=1134 +0.183R t=+3.82 | wahania 1.61R | największe obsunięcie -18R | trafne 50% | 19-22 +0.167 23-26 +0.200 | koszty×2: +0.116R
+wyjście najpóźniej 14:00 NY              n=1031 +0.159R t=+2.81 | wahania 1.82R | największe obsunięcie -28R | trafne 37% | 19-22 +0.216 23-26 +0.097 | koszty×2: +0.121R
+wyjście najpóźniej 15:00 NY              n=1084 +0.123R t=+2.16 | wahania 1.88R | największe obsunięcie -31R | trafne 34% | 19-22 +0.178 23-26 +0.064 | koszty×2: +0.083R
+wyjście najpóźniej 15:30 NY              n=1110 +0.159R t=+2.71 | wahania 1.96R | największe obsunięcie -27R | trafne 34% | 19-22 +0.189 23-26 +0.127 | koszty×2: +0.118R
+
+=== ORB 30 zlecenie na granicy (cel 2R) ===
+obecne wyjście                           n=1904 +0.066R t=+2.66 | wahania 1.08R | największe obsunięcie -22R | trafne 48% | 19-22 +0.056 23-26 +0.076 | koszty×2: +0.053R
+połowa na +1R, reszta dalej              n=1904 +0.060R t=+2.76 | wahania 0.95R | największe obsunięcie -19R | trafne 51% | 19-22 +0.052 23-26 +0.068 | koszty×2: +0.047R
+połowa na +1,5R, reszta dalej            n=1904 +0.063R t=+2.66 | wahania 1.04R | największe obsunięcie -23R | trafne 49% | 19-22 +0.055 23-26 +0.072 | koszty×2: +0.050R
+połowa na +2R, reszta dalej              n=1904 +0.066R t=+2.66 | wahania 1.08R | największe obsunięcie -22R | trafne 48% | 19-22 +0.056 23-26 +0.076 | koszty×2: +0.053R
+oddanie 50% zysku po +1R                 n=1904 +0.062R t=+2.83 | wahania 0.96R | największe obsunięcie -19R | trafne 54% | 19-22 +0.056 23-26 +0.069 | koszty×2: +0.049R
+oddanie 50% zysku po +2R                 n=1904 +0.066R t=+2.66 | wahania 1.08R | największe obsunięcie -22R | trafne 48% | 19-22 +0.056 23-26 +0.076 | koszty×2: +0.053R
+oddanie 33% zysku po +2R                 n=1904 +0.066R t=+2.66 | wahania 1.08R | największe obsunięcie -22R | trafne 48% | 19-22 +0.056 23-26 +0.076 | koszty×2: +0.053R
+połowa na +1R + oddanie 50% po +2R       n=1904 +0.060R t=+2.76 | wahania 0.95R | największe obsunięcie -19R | trafne 51% | 19-22 +0.052 23-26 +0.068 | koszty×2: +0.047R
+bez celu, połowa na +1R, oddanie 50% po +2R n=1904 +0.062R t=+2.79 | wahania 0.96R | największe obsunięcie -18R | trafne 51% | 19-22 +0.051 23-26 +0.072 | koszty×2: +0.048R
+bez celu, oddanie 50% po +2R             n=1904 +0.070R t=+2.67 | wahania 1.14R | największe obsunięcie -20R | trafne 48% | 19-22 +0.054 23-26 +0.085 | koszty×2: +0.056R
+wyjście najpóźniej 11:30 NY              n=1904 +0.030R t=+1.76 | wahania 0.75R | największe obsunięcie -14R | trafne 51% | 19-22 +0.022 23-26 +0.038 | koszty×2: +0.017R
+wyjście najpóźniej 13:30 NY              n=1904 +0.055R t=+2.60 | wahania 0.93R | największe obsunięcie -17R | trafne 51% | 19-22 +0.038 23-26 +0.073 | koszty×2: +0.042R
+
+=== ORB 15 (cel 2R) ===
+obecne wyjście                           n=1932 +0.050R t=+1.92 | wahania 1.15R | największe obsunięcie -34R | trafne 46% | 19-22 +0.060 23-26 +0.039 | koszty×2: +0.036R
+połowa na +1R, reszta dalej              n=1932 +0.040R t=+1.80 | wahania 0.99R | największe obsunięcie -26R | trafne 48% | 19-22 +0.044 23-26 +0.037 | koszty×2: +0.026R
+połowa na +1,5R, reszta dalej            n=1932 +0.048R t=+1.93 | wahania 1.09R | największe obsunięcie -31R | trafne 47% | 19-22 +0.055 23-26 +0.041 | koszty×2: +0.033R
+połowa na +2R, reszta dalej              n=1932 +0.050R t=+1.92 | wahania 1.15R | największe obsunięcie -34R | trafne 46% | 19-22 +0.060 23-26 +0.039 | koszty×2: +0.036R
+oddanie 50% zysku po +1R                 n=1932 +0.038R t=+1.67 | wahania 1.00R | największe obsunięcie -30R | trafne 53% | 19-22 +0.038 23-26 +0.038 | koszty×2: +0.023R
+oddanie 50% zysku po +2R                 n=1932 +0.050R t=+1.92 | wahania 1.15R | największe obsunięcie -34R | trafne 46% | 19-22 +0.060 23-26 +0.039 | koszty×2: +0.036R
+oddanie 33% zysku po +2R                 n=1932 +0.050R t=+1.92 | wahania 1.15R | największe obsunięcie -34R | trafne 46% | 19-22 +0.060 23-26 +0.039 | koszty×2: +0.036R
+połowa na +1R + oddanie 50% po +2R       n=1932 +0.040R t=+1.80 | wahania 0.99R | największe obsunięcie -26R | trafne 48% | 19-22 +0.044 23-26 +0.037 | koszty×2: +0.026R
+bez celu, połowa na +1R, oddanie 50% po +2R n=1932 +0.040R t=+1.74 | wahania 1.00R | największe obsunięcie -28R | trafne 48% | 19-22 +0.040 23-26 +0.040 | koszty×2: +0.025R
+bez celu, oddanie 50% po +2R             n=1932 +0.049R t=+1.77 | wahania 1.21R | największe obsunięcie -32R | trafne 46% | 19-22 +0.052 23-26 +0.045 | koszty×2: +0.034R
+wyjście najpóźniej 11:30 NY              n=1932 +0.019R t=+0.99 | wahania 0.84R | największe obsunięcie -27R | trafne 49% | 19-22 +0.023 23-26 +0.015 | koszty×2: +0.005R
+wyjście najpóźniej 13:30 NY              n=1932 +0.045R t=+1.96 | wahania 1.01R | największe obsunięcie -29R | trafne 48% | 19-22 +0.039 23-26 +0.051 | koszty×2: +0.031R

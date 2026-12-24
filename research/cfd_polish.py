@@ -65,6 +65,10 @@ class Mgmt:
     trail: float | None = None      # stop kroczący: tyle R za najlepszą ceną
     trail_after: float = 0.0        # …włączany po zysku trail_after R
     time_end: int | None = None     # minuta wymuszonego wyjścia (zamknięcie tej minuty)
+    part_at: float | None = None    # zamknięcie części pozycji, gdy zysk dojdzie do part_at R…
+    part_frac: float = 0.5          # …takiej części
+    give: float | None = None       # wyjście, gdy z najlepszego zysku oddamy taki ułamek (np. 0,5 = połowę)…
+    give_after: float = 1.0         # …ale dopiero, gdy najlepszy zysk przekroczył give_after R
 
 
 def cost(price: float, minute: int) -> float:
@@ -84,6 +88,7 @@ def execute(d: dict, dr: int, i: int, entry: float, sd: float, mg: Mgmt, end: in
     tgt = entry + dr * sd * mg.target_r if mg.target_r else None
     best = entry
     ex = None
+    banked, left = 0.0, 1.0
     for j in range(i, end + 1):
         if j == i and entry_close_only:
             # minuta wejścia ze zlecenia oczekującego: nie wiadomo, co było przed wejściem – liczy się zamknięcie
@@ -97,6 +102,16 @@ def execute(d: dict, dr: int, i: int, entry: float, sd: float, mg: Mgmt, end: in
             ex = stop; break
         if tgt is not None and ((dr > 0 and h[j] >= tgt) or (dr < 0 and l[j] <= tgt)):
             ex = tgt; break
+        if mg.part_at is not None and left == 1.0:
+            lvl = entry + dr * mg.part_at * sd
+            if (dr > 0 and h[j] >= lvl) or (dr < 0 and l[j] <= lvl):
+                banked = mg.part_frac * (mg.part_at * sd - cost(lvl, j)); left = 1.0 - mg.part_frac
+        if mg.give is not None:
+            g0 = dr * (best - entry) / sd
+            if g0 >= mg.give_after:
+                floor = entry + dr * (1 - mg.give) * g0 * sd
+                if (dr > 0 and l[j] <= floor) or (dr < 0 and h[j] >= floor):
+                    ex = floor; break
         # aktualizacja stopu po tej minucie (działa od następnej)
         best = max(best, h[j]) if dr > 0 else min(best, l[j])
         gain = dr * (best - entry) / sd
@@ -107,7 +122,7 @@ def execute(d: dict, dr: int, i: int, entry: float, sd: float, mg: Mgmt, end: in
             stop = max(stop, ts) if dr > 0 else min(stop, ts)
     if ex is None:
         ex = c[end]; j = end
-    move = dr * (ex - entry) - cost(entry, i) - cost(ex, j)
+    move = banked + left * (dr * (ex - entry) - cost(ex, j)) - cost(entry, i)
     return move / sd
 
 
@@ -216,15 +231,24 @@ def noise(d, mg=None, band_mult=1.0, step=30, hard_stop=None):
     pos = None
     k_step = step // 5
     for j in range(5, 77):
+        if mg is not None and mg.time_end is not None and 5 * (j + 1) >= mg.time_end:
+            if pos is not None:            # wyjście o stałej godzinie
+                dr, e, i0, sd = pos[:4]
+                lf = pos[6] if len(pos) > 6 else 1.0
+                x = d["o"][mg.time_end]
+                total += (lf * (dr * (x - e) - cost(x, mg.time_end)) - cost(e, i0)) / sd
+                pos = None
+            break
         if (j + 1) % k_step:
             continue
         upper, lower = up_b * (1 + band_mult * sig[j]), lo_b * (1 - band_mult * sig[j])
         if pos is not None:
-            dr, e, i0, sd, stop, best = pos
+            dr, e, i0, sd, stop, best = pos[:6]
             line = max(upper, vwap[j]) if dr > 0 else min(lower, vwap[j])
             if (dr > 0 and c5[j] < line) or (dr < 0 and c5[j] > line):
                 x = o5[j + 1]
-                total += (dr * (x - e) - cost(e, i0) - cost(x, 5 * (j + 1))) / sd
+                lf = pos[6] if len(pos) > 6 else 1.0
+                total += (lf * (dr * (x - e) - cost(x, 5 * (j + 1))) - cost(e, i0)) / sd
                 pos = None
         if pos is None and (c5[j] > upper or c5[j] < lower):
             dr = 1 if c5[j] > upper else -1
@@ -234,13 +258,26 @@ def noise(d, mg=None, band_mult=1.0, step=30, hard_stop=None):
             pos = [dr, e, 5 * (j + 1), sd, None, e]
         # stop wewnątrz 30 min (opcjonalny): sprawdzany na minutach do następnej decyzji
         if pos is not None and (mg is not None or hard_stop):
-            dr, e, i0, sd, stop, best = pos
+            dr, e, i0, sd, stop, best = pos[:6]
             if stop is None:
                 stop = e - dr * (hard_stop or 1e9) * sd
             out = None
             for m in range(max(i0, 5 * (j + 1)), min(5 * (j + 1 + k_step), SESSION - 5)):
                 if (dr > 0 and d["l"][m] <= stop) or (dr < 0 and d["h"][m] >= stop):
                     out = (stop, m); break
+                if mg is not None and mg.time_end is not None and m >= mg.time_end:
+                    out = (d["c"][m], m); break
+                if mg is not None and mg.part_at is not None and len(pos) == 6:
+                    lvl = e + dr * mg.part_at * sd
+                    if (dr > 0 and d["h"][m] >= lvl) or (dr < 0 and d["l"][m] <= lvl):
+                        total += mg.part_frac * (mg.part_at * sd - cost(lvl, m)) / sd
+                        pos.append(1.0 - mg.part_frac)
+                if mg is not None and mg.give is not None:
+                    g0 = dr * (best - e) / sd
+                    if g0 >= mg.give_after:
+                        fl = e + dr * (1 - mg.give) * g0 * sd
+                        if (dr > 0 and d["l"][m] <= fl) or (dr < 0 and d["h"][m] >= fl):
+                            out = (fl, m); break
                 best = max(best, d["h"][m]) if dr > 0 else min(best, d["l"][m])
                 gain = dr * (best - e) / sd
                 if mg is not None and mg.be_at is not None and gain >= mg.be_at:
@@ -249,14 +286,18 @@ def noise(d, mg=None, band_mult=1.0, step=30, hard_stop=None):
                     ts = best - dr * mg.trail * sd
                     stop = max(stop, ts) if dr > 0 else min(stop, ts)
             if out:
-                total += (dr * (out[0] - e) - cost(e, i0) - cost(out[0], out[1])) / sd
+                lf = pos[6] if len(pos) > 6 else 1.0
+                total += (lf * (dr * (out[0] - e) - cost(out[0], out[1])) - cost(e, i0)) / sd
                 pos = None
+                if mg is not None and mg.time_end is not None:
+                    break
             else:
                 pos[4], pos[5] = stop, best
     if pos is not None:
         dr, e, i0, sd = pos[:4]
+        lf = pos[6] if len(pos) > 6 else 1.0
         x = d["c"][SESSION - 1]
-        total += (dr * (x - e) - cost(e, i0) - cost(x, SESSION - 1)) / sd
+        total += (lf * (dr * (x - e) - cost(x, SESSION - 1)) - cost(e, i0)) / sd
         pos = None
     return total if total != 0 else None
 
@@ -540,7 +581,63 @@ def stage4(path):
         row(f"pasmo × {bm}", lambda d: noise(d, band_mult=bm))
 
 
+# ---------------------------------------------------------------- etap 5 (24.12.2026): jak nie oddawać zysku w trakcie sesji
+def _risk_line(s: pd.Series) -> str:
+    eq = s.cumsum()
+    dd = (eq - eq.cummax()).min()
+    day = s.groupby(s.index).sum()
+    t = s.mean() / (s.std(ddof=1) / np.sqrt(len(s)))
+    a, b = s[s.index < "2023-01-01"], s[s.index >= "2023-01-01"]
+    return (f"n={len(s):4d} {s.mean():+.3f}R t={t:+.2f} | wahania {s.std():.2f}R | największe obsunięcie {dd:+.0f}R"
+            f" | trafne {(s > 0).mean():.0%} | 19-22 {a.mean():+.3f} 23-26 {b.mean():+.3f}")
+
+
+def stage5(path):
+    global COST_PTS
+    days = load(path)
+
+    def ser(fn):
+        rows = [(d["date"], fn(d)) for d in days]
+        return pd.Series([r for _, r in rows if r is not None], index=[t for t, r in rows if r is not None], dtype=float)
+
+    def row(name, fn):
+        global COST_PTS
+        s = ser(fn)
+        COST_PTS = 2.0
+        s2 = ser(fn)
+        COST_PTS = 1.0
+        print(f"{name:40s}", _risk_line(s), f"| koszty×2: {s2.mean():+.3f}R", flush=True)
+
+    exits = {
+        "obecne wyjście": {},
+        "połowa na +1R, reszta dalej": dict(part_at=1.0),
+        "połowa na +1,5R, reszta dalej": dict(part_at=1.5),
+        "połowa na +2R, reszta dalej": dict(part_at=2.0),
+        "oddanie 50% zysku po +1R": dict(give=0.5, give_after=1.0),
+        "oddanie 50% zysku po +2R": dict(give=0.5, give_after=2.0),
+        "oddanie 33% zysku po +2R": dict(give=0.33, give_after=2.0),
+        "połowa na +1R + oddanie 50% po +2R": dict(part_at=1.0, give=0.5, give_after=2.0),
+    }
+    print(f"sesji: {len(days)}\n\n=== Szum + stop 1R ===")
+    for name, kw in exits.items():
+        row(name, lambda d: noise(d, Mgmt(None, **kw) if kw else None, hard_stop=1.0))
+    for te, lab in ((270, "14:00"), (330, "15:00"), (360, "15:30")):
+        row(f"wyjście najpóźniej {lab} NY", lambda d: noise(d, Mgmt(None, time_end=te), hard_stop=1.0))
+    for key, fn in (("ORB 30 zlecenie na granicy (cel 2R)", lambda d, mg: orb_stop_entry(d, 6, mg)),
+                    ("ORB 15 (cel 2R)", lambda d, mg: orb_close(d, 3, mg))):
+        print(f"\n=== {key} ===")
+        for name, kw in exits.items():
+            row(name, lambda d: fn(d, Mgmt(2, **kw)))
+        for name, kw in (("bez celu, połowa na +1R, oddanie 50% po +2R", dict(part_at=1.0, give=0.5, give_after=2.0)),
+                         ("bez celu, oddanie 50% po +2R", dict(give=0.5, give_after=2.0))):
+            row(name, lambda d: fn(d, Mgmt(None, **kw)))
+        for te, lab in ((120, "11:30"), (240, "13:30")):
+            row(f"wyjście najpóźniej {lab} NY", lambda d: fn(d, Mgmt(2, time_end=te)))
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[2] == "etap5":
+        stage5(sys.argv[1]); sys.exit()
     if len(sys.argv) > 2 and sys.argv[2] == "etap4":
         stage4(sys.argv[1]); sys.exit()
     if len(sys.argv) > 2 and sys.argv[2] == "etap3":

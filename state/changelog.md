@@ -113,3 +113,10 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   **B1** +75% (t=2,07), przy 3× kosztach +35%; wszystkie sąsiednie ustawienia na plusie (+51…+131%). **B5** +251% (t=3,5),
   przy 3× +116%. **C1** +159% (t=3,2), przy 3× +63%; sąsiedzi +65…+181%. Część sąsiadów B i C wypada lepiej (np. B vol_mult 1,25,
   trail_atr 3,5), ale wybranie ich teraz byłoby dopasowaniem do historii – nie zmieniam (najwyżej jako przyszły pretendent).
+- **2026-12-24** – Na pytanie właściciela „jak nie oddawać zysku w trakcie sesji” (`research/cfd_polish.py etap5`,
+  `research/wyniki_szlif_etap5_2026-12-24.txt`, NAS100 1-min 2019–2026): zamknięcie połowy na +1/+1,5/+2R, wyjście po oddaniu
+  33–50% najlepszego zysku (od +1R lub +2R), wyjście o stałej godzinie. Szum + stop: „wyjście po oddaniu 50% zysku, gdy był ≥ +2R”
+  daje ten sam średni wynik (+0,25R; przy 2× kosztach +0,19R) przy mniejszych wahaniach (2,2R zamiast 2,7R); „połowa na +1R
+  + oddanie 50% po +2R” najspokojniejsze (wahania 1,6R, obsunięcie −18R zamiast −24R, połowa zagrań na plusie), ale średnio
+  +0,18R. Wyjście o stałej godzinie pogarsza wynik. ORB 15 / ORB 30 zlec.: z celem 2R prawie bez różnicy; połowa na +1R
+  zmniejsza wahania kosztem ~0,01R. Nic nie zmieniam (test, właściciel decyduje, czy dodać wersję-pretendenta).
