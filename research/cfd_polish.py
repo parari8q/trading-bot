@@ -18,8 +18,10 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-REF = 28000.0           # poziom indeksu, do którego odnoszą się koszty i punkty (12.2026)
-COST_PTS = 1.0          # na stronę: 0,5 spreadu + 0,5 poślizgu
+import os
+REF = float(os.environ.get("CFD_REF", 28000.0))       # poziom indeksu, do którego odnoszą się koszty i punkty (12.2026)
+BASE_COST = float(os.environ.get("CFD_COST", 1.0))
+COST_PTS = BASE_COST     # na stronę: 0,5 spreadu + 0,5 poślizgu (US500: 0,2 + 0,25)
 PESSIMISTIC = False     # True: w minucie wejścia ze zlecenia oczekującego stop liczy się po high/low (najgorszy przypadek)
 SESSION = 390
 
@@ -27,7 +29,7 @@ SESSION = 390
 # ---------------------------------------------------------------- dane
 def load(path: str) -> list[dict]:
     df = pd.read_parquet(path)
-    df = df[(df.index >= "2018-11-01")]
+    df = df[(df.index >= os.environ.get("CFD_FROM", "2018-11-01"))]
     t = df.index
     mins = (t.hour * 60 + t.minute) - (9 * 60 + 30)
     df = df[(mins >= 0) & (mins < SESSION)].copy()
@@ -54,7 +56,7 @@ def load(path: str) -> list[dict]:
         mv = np.abs(c5 / o5[0] - 1)
         dd["sigma"] = np.mean(hist[-14:], axis=0) if len(hist) >= 7 else None
         hist.append(mv)
-    return [d for d in days if d["date"] >= pd.Timestamp("2019-01-01")]
+    return [d for d in days if d["date"] >= pd.Timestamp(os.environ.get("CFD_START", "2019-01-01"))]
 
 
 # ---------------------------------------------------------------- wykonanie zagrania na 1-min
@@ -449,7 +451,7 @@ def stage2(path):
     for name, fn in cands.items():
         line = []
         for mult in (1.0, 1.5, 2.0, 3.0):
-            COST_PTS = 1.0 * mult
+            COST_PTS = BASE_COST * mult
             rows = [(d["date"], fn(d)) for d in days]
             s = pd.Series([r for _, r in rows if r is not None], index=[t for t, r in rows if r is not None], dtype=float)
             t = s.mean() / (s.std(ddof=1) / np.sqrt(len(s)))
@@ -461,7 +463,7 @@ def stage2(path):
                 line.append(f"n={len(s)} {s.mean():+.3f}R t={t:+.2f} p(popr.)={p_adj:.2f} | lata {yrs}")
             else:
                 line.append(f"koszty×{mult}: {s.mean():+.3f}R")
-        COST_PTS = 1.0
+        COST_PTS = BASE_COST
         print(f"{name:44s}", " | ".join(line))
 
 
@@ -499,10 +501,10 @@ def stage3(path):
     for name, mg in noise_v.items():
         out = []
         for mult in (1.0, 2.0, 3.0):
-            COST_PTS = mult
+            COST_PTS = BASE_COST * mult
             s = ser(lambda d: noise(d, mg, hard_stop=1.0))
             out.append(_line(s) if mult == 1.0 else f"koszty×{mult:.0f}: {s.mean():+.3f}R")
-        COST_PTS = 1.0
+        COST_PTS = BASE_COST
         print(f"{name:28s}", " | ".join(out))
 
     print("\n=== ORB 15 dyn.: sąsiednie ustawienia (odstęp 5 pkt) ===")
@@ -515,15 +517,15 @@ def stage3(path):
     print("\n=== ORB 15 dyn. 10/40: koszty i poślizg (koszt na stronę w pkt: 1 = spread 0,5 + poślizg 0,5) ===")
     fn = lambda d: orb_stop_entry(d, 3, Mgmt(None), off_pts=5, sl_pts=10, tgt_pts=40)
     for c in (1.0, 1.5, 2.0, 3.0):
-        COST_PTS = c
+        COST_PTS = BASE_COST * c
         print(f"{f'koszt {c} pkt/stronę':28s}", _line(ser(fn)))
-    COST_PTS = 1.0
+    COST_PTS = BASE_COST
     PESSIMISTIC = True
     print(f"{'minuta wejścia: stop po high/low':28s}", _line(ser(fn)))
     print(f"{'  … i koszt 2 pkt/stronę':28s}", end=" ")
-    COST_PTS = 2.0
+    COST_PTS = 2 * BASE_COST
     print(_line(ser(fn)))
-    COST_PTS = 1.0
+    COST_PTS = BASE_COST
     PESSIMISTIC = False
 
 
@@ -540,10 +542,10 @@ def stage4(path):
         global COST_PTS
         out = []
         for mult in (1.0, 2.0, 3.0):
-            COST_PTS = mult
+            COST_PTS = BASE_COST * mult
             s = ser(fn)
             out.append(_line(s) if mult == 1.0 else f"koszty×{mult:.0f}: {s.mean():+.3f}R")
-        COST_PTS = 1.0
+        COST_PTS = BASE_COST
         print(f"{name:34s}", " | ".join(out), flush=True)
 
     trails = {
@@ -603,9 +605,9 @@ def stage5(path):
     def row(name, fn):
         global COST_PTS
         s = ser(fn)
-        COST_PTS = 2.0
+        COST_PTS = 2 * BASE_COST
         s2 = ser(fn)
-        COST_PTS = 1.0
+        COST_PTS = BASE_COST
         print(f"{name:40s}", _risk_line(s), f"| koszty×2: {s2.mean():+.3f}R", flush=True)
 
     exits = {

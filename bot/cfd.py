@@ -1,4 +1,4 @@
-"""Laboratorium CFD: Nasdaq 100, Dow Jones i WIG20 od otwarcia do zamknięcia sesji (zakładka „Na żywo”). Wszystko na niby.
+"""Laboratorium CFD: Nasdaq 100, Dow Jones i S&P 500 (do 24.12.2026 także WIG20) od otwarcia do zamknięcia sesji (zakładka „Na żywo”). Wszystko na niby.
 
 Symulacja pięciu strategii z badań (research: dokument „Strategie CFD na otwarcie rynku”) na świecach
 5-minutowych indeksu Nasdaq 100 (CFD US100 w XTB). Każda strategia ma wirtualne 1000 zł, ryzyko 1%
@@ -38,9 +38,9 @@ OPEN_COST_MULT = 2.0      # pierwsze 15 minut: szerszy spread
 OPEN_COST_MIN = 15
 NOISE_DAYS = 14
 # ORB 15 dynamiczne: (wejście tyle pkt za zakresem, cel w pkt, stop w pkt) – w punktach US100,
-# na US30 przeliczone proporcjonalnie do poziomu indeksu (~1,8×). Na WIG20 nie gramy (spread zjadłby cel).
-ORB15D = {"US100": (5.0, 15.0, 15.0), "US30": (9.0, 27.0, 27.0)}
-ORB15D2 = {"US100": (5.0, 40.0, 10.0), "US30": (9.0, 72.0, 18.0)}      # wersja po szlifowaniu (stop 10, cel 40)
+# na US30 i US500 przeliczone proporcjonalnie do poziomu indeksu (~1,8× i ~0,27×).
+ORB15D = {"US100": (5.0, 15.0, 15.0), "US30": (9.0, 27.0, 27.0), "US500": (1.5, 4.0, 4.0)}
+ORB15D2 = {"US100": (5.0, 40.0, 10.0), "US30": (9.0, 72.0, 18.0), "US500": (1.5, 11.0, 3.0)}      # wersja po szlifowaniu (stop 10, cel 40)
 DYN = {"orb15d": ORB15D, "orb15d2": ORB15D2}
 
 
@@ -66,9 +66,18 @@ MARKETS = {
                     ("^NDX", "NQ=F"), "QQQ", "NDX"),
     "US30": Market("US30", "Dow Jones", "US30", "America/New_York", (9, 30), (16, 0), 2.5, 1.0,
                    ("^DJI", "YM=F"), "DIA", "DJI"),
+    # US500 w XTB: 50 $ za punkt przy 1 locie, depozyt 5% (xtb.com/en/indices/us500), spread ok. 0,4 pkt
+    # w szczycie (BrokerChooser, 11.2025); poślizg – założenie ostrożne. Od 24.12.2026 zamiast WIG20 (decyzja właściciela).
+    "US500": Market("US500", "S&P 500", "US500", "America/New_York", (9, 30), (16, 0), 0.4, 0.25,
+                    ("^GSPC", "ES=F"), "SPY", "SPX"),
+}
+# Rynki już nie grane: archiwum i dziennik zostają w data/intraday i state/cfd (można do nich wrócić),
+# ale nie są odświeżane ani pokazywane w aplikacji.
+OLD_MARKETS = {
     "W20": Market("W20", "WIG20", "W20", "Europe/Warsaw", (9, 0), (16, 50), 1.5, 0.5,
                   ("WIG20.WA",), None, "WIG20"),
 }
+ALL_MARKETS = {**MARKETS, **OLD_MARKETS}
 M = MARKETS["US100"]          # rynek bieżącej symulacji (ustawiany przez use())
 
 # Skrócone sesje (zamknięcie wcześniej niż zwykle), czas lokalny giełdy. NYSE/Nasdaq: dzień po Święcie
@@ -76,7 +85,7 @@ M = MARKETS["US100"]          # rynek bieżącej symulacji (ustawiany przez use(
 _US_EARLY = {"2025-07-03": (13, 0), "2025-11-28": (13, 0), "2025-12-24": (13, 0),
              "2026-11-27": (13, 0), "2026-12-24": (13, 0), "2027-11-26": (13, 0),
              "2028-07-03": (13, 0), "2028-11-24": (13, 0)}   # kalendarz NYSE; dopisywać co rok (24.12.2027 i 2028 – giełda zamknięta / niedziela)
-EARLY_CLOSE = {"US100": _US_EARLY, "US30": _US_EARLY}
+EARLY_CLOSE = {"US100": _US_EARLY, "US30": _US_EARLY, "US500": _US_EARLY}
 
 
 def close_for(date: str) -> tuple[int, int]:
@@ -95,7 +104,7 @@ def _smin(day: pd.DataFrame) -> int:
 class use:
     """Kontekst: wszystkie funkcje liczą dla wskazanego rynku."""
     def __init__(self, mid: str):
-        self.m = MARKETS[mid]
+        self.m = ALL_MARKETS[mid]
 
     def __enter__(self):
         global M
@@ -156,14 +165,14 @@ STRATEGIES = {
         "rule": "Zakres pierwszych 15 minut ({o}–{o15}). Zlecenie oczekujące 5 pkt nad górną granicą (kupno) "
                 "i 5 pkt pod dolną (sprzedaż) – wejście od razu, gdy cena tam dotrze, bez czekania na zamknięcie świecy "
                 "(do {lim}). Cel 15 pkt, stop 15 pkt, najpóźniej koniec sesji ({c}). Na US30 te same odległości "
-                "przeliczone do poziomu indeksu (9 / 27 / 27 pkt); na WIG20 nie gra.",
+                "przeliczone do poziomu indeksu (9 / 27 / 27 pkt), na US500 1,5 / 4 / 4 pkt.",
         "source": "Pomysł właściciela (22.12.2026) – szybsza odmiana ORB 15",
         "url": "https://papers.ssrn.com/abstract=4416622",
     },
     "orb15d2": {
         "name": "ORB 15 dynamiczne – ciasny stop", "short": "ORB 15 dyn. 10/40",
         "rule": "Jak ORB 15 dynamiczne (wejście 5 pkt za zakresem pierwszych 15 minut, bez czekania na zamknięcie świecy, "
-                "do {lim}), ale stop 10 pkt i cel 40 pkt, najpóźniej koniec sesji ({c}). Na US30 9 / 18 / 72 pkt; na WIG20 nie gra.",
+                "do {lim}), ale stop 10 pkt i cel 40 pkt, najpóźniej koniec sesji ({c}). Na US30 9 / 18 / 72 pkt, na US500 1,5 / 3 / 11 pkt.",
         "source": "Szlifowanie 22.12.2026: 1952 sesje 2019–2026 na świecach 1-min, każdy rok na plusie (research/cfd_polish.py). "
                   "Ostrożnie (23.12.2026): stop 10 pkt jest mniejszy niż typowa minuta wybicia (~33 pkt), więc wynik zależy "
                   "od niesprawdzalnej kolejności ruchów w minucie, a przy kosztach 2 pkt na stronę przewaga znika",
@@ -276,7 +285,7 @@ def fetch(period: str = "60d") -> pd.DataFrame:
     return _clean(None)
 
 
-FUTURES = {"US100": "NQ=F", "US30": "YM=F"}     # XTB wycenia US100/US30 według kontraktów terminowych
+FUTURES = {"US100": "NQ=F", "US30": "YM=F", "US500": "ES=F"}     # XTB wycenia CFD na indeksy USA według kontraktów terminowych
 
 
 def futures_basis(fut: pd.DataFrame | None = None, idx: pd.DataFrame | None = None) -> dict | None:
@@ -844,7 +853,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
 
 def export(fresh: pd.DataFrame | None = None, now: pd.Timestamp | None = None, md=None,
            markets: tuple[str, ...] | None = None) -> dict:
-    """Plik cfd.json: wszystkie rynki (US100, US30, W20). `fresh` – świeże dane dla każdego rynku
+    """Plik cfd.json: grane rynki (US100, US30, US500). `fresh` – świeże dane dla każdego rynku
     (None = pobierz z Yahoo; pusty DataFrame = tylko archiwum)."""
     now = now or pd.Timestamp.now(tz="UTC")
     out = {"generated_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "markets": []}

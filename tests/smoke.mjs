@@ -137,7 +137,7 @@ check("Analiza zagrań");
 const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.getAttribute("href").split("/").pop()));
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
-for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`, ".cfdcard");
+for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m}`, ".cfdcard");
 {
   await go("#/cfd/US100", "Na żywo US100 (archiwum)", ".cfdcard");
   const opts = await page.$$eval("#cfdDay option", (o) => o.map((x) => x.value));
@@ -146,7 +146,7 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
 }
 {
   // Asystent zleceń: tryb próbny na zapisanej sesji (wszystkie strategie) i połączenie z (podstawionym) Finnhub
-  for (const m of ["US30", "W20"]) await go(`#/asystent/${m}`, `Asystent ${m}`, "#asDemo");
+  for (const m of ["US30", "US500"]) await go(`#/asystent/${m}`, `Asystent ${m}`, "#asDemo");
   await go("#/asystent/US100", "Asystent US100", "#asDemo");
   for (const v of await page.$$eval("#asStrat input", xs => xs.map(x => x.value))) await page.check(`#asStrat input[value="${v}"]`);
   await page.selectOption("#asSpeed", "80");
