@@ -1,0 +1,83 @@
+sesji: 1967
+
+=== ORB 5 (obecnie cel 10R) ===
+cel 5R                             n=1967 +0.080R t=+1.68 p1=0.047 | 19-22 +0.108 23-26 +0.051 | lat na minusie 2/8 | koszty×2: +0.015R | koszty×3: -0.050R
+cel 5R + podążający 1R od +1R      n=1967 +0.032R t=+1.06 p1=0.144 | 19-22 +0.071 23-26 -0.008 | lat na minusie 3/8 | koszty×2: -0.035R | koszty×3: -0.103R
+cel 5R + podążający 1R od +2R      n=1967 +0.034R t=+0.95 p1=0.170 | 19-22 +0.076 23-26 -0.008 | lat na minusie 2/8 | koszty×2: -0.032R | koszty×3: -0.098R
+cel 5R + stop na zero po +1R       n=1967 +0.062R t=+1.56 p1=0.059 | 19-22 +0.101 23-26 +0.023 | lat na minusie 3/8 | koszty×2: -0.004R | koszty×3: -0.070R
+cel 10R                            n=1967 +0.090R t=+1.63 p1=0.051 | 19-22 +0.132 23-26 +0.046 | lat na minusie 1/8 | koszty×2: +0.025R | koszty×3: -0.040R
+cel 10R + podążający 1R od +1R     n=1967 +0.030R t=+0.99 p1=0.162 | 19-22 +0.068 23-26 -0.010 | lat na minusie 3/8 | koszty×2: -0.038R | koszty×3: -0.105R
+cel 10R + podążający 1R od +2R     n=1967 +0.033R t=+0.91 p1=0.182 | 19-22 +0.071 23-26 -0.007 | lat na minusie 2/8 | koszty×2: -0.033R | koszty×3: -0.100R
+cel 10R + stop na zero po +1R      n=1967 +0.085R t=+1.81 p1=0.035 | 19-22 +0.138 23-26 +0.029 | lat na minusie 2/8 | koszty×2: +0.019R | koszty×3: -0.047R
+cel 15R                            n=1967 +0.100R t=+1.74 p1=0.041 | 19-22 +0.122 23-26 +0.078 | lat na minusie 1/8 | koszty×2: +0.035R | koszty×3: -0.030R
+cel 15R + podążający 1R od +1R     n=1967 +0.030R t=+0.99 p1=0.162 | 19-22 +0.068 23-26 -0.010 | lat na minusie 3/8 | koszty×2: -0.038R | koszty×3: -0.105R
+cel 15R + podążający 1R od +2R     n=1967 +0.033R t=+0.91 p1=0.182 | 19-22 +0.071 23-26 -0.007 | lat na minusie 2/8 | koszty×2: -0.033R | koszty×3: -0.100R
+cel 15R + stop na zero po +1R      n=1967 +0.098R t=+1.99 p1=0.023 | 19-22 +0.148 23-26 +0.046 | lat na minusie 1/8 | koszty×2: +0.032R | koszty×3: -0.034R
+
+=== ORB 15 (cel 2R) ===
+cel 1.5R                           n=1932 +0.045R t=+1.87 p1=0.031 | 19-22 +0.049 23-26 +0.042 | lat na minusie 2/8 | koszty×2: +0.031R | koszty×3: +0.017R
+cel 1.5R + podążający 1R od +1R    n=1932 +0.046R t=+2.02 p1=0.021 | 19-22 +0.059 23-26 +0.034 | lat na minusie 2/8 | koszty×2: +0.032R | koszty×3: +0.018R
+cel 1.5R + podążający 1R od +2R    n=1932 +0.045R t=+1.87 p1=0.031 | 19-22 +0.049 23-26 +0.042 | lat na minusie 2/8 | koszty×2: +0.031R | koszty×3: +0.017R
+cel 1.5R + stop na zero po +1R     n=1932 +0.049R t=+2.09 p1=0.018 | 19-22 +0.063 23-26 +0.034 | lat na minusie 3/8 | koszty×2: +0.034R | koszty×3: +0.020R
+cel 2.0R                           n=1932 +0.050R t=+1.92 p1=0.028 | 19-22 +0.060 23-26 +0.039 | lat na minusie 2/8 | koszty×2: +0.036R | koszty×3: +0.021R
+cel 2.0R + podążający 1R od +1R    n=1932 +0.053R t=+2.21 p1=0.014 | 19-22 +0.061 23-26 +0.045 | lat na minusie 2/8 | koszty×2: +0.038R | koszty×3: +0.024R
+cel 2.0R + podążający 1R od +2R    n=1932 +0.050R t=+1.92 p1=0.028 | 19-22 +0.060 23-26 +0.039 | lat na minusie 2/8 | koszty×2: +0.036R | koszty×3: +0.021R
+cel 2.0R + stop na zero po +1R     n=1932 +0.050R t=+2.05 p1=0.020 | 19-22 +0.065 23-26 +0.036 | lat na minusie 3/8 | koszty×2: +0.036R | koszty×3: +0.022R
+cel 2.5R                           n=1932 +0.059R t=+2.14 p1=0.016 | 19-22 +0.069 23-26 +0.048 | lat na minusie 2/8 | koszty×2: +0.044R | koszty×3: +0.030R
+cel 2.5R + podążający 1R od +1R    n=1932 +0.054R t=+2.23 p1=0.013 | 19-22 +0.065 23-26 +0.044 | lat na minusie 2/8 | koszty×2: +0.040R | koszty×3: +0.026R
+cel 2.5R + podążający 1R od +2R    n=1932 +0.055R t=+2.06 p1=0.020 | 19-22 +0.067 23-26 +0.043 | lat na minusie 2/8 | koszty×2: +0.041R | koszty×3: +0.026R
+cel 2.5R + stop na zero po +1R     n=1932 +0.057R t=+2.22 p1=0.013 | 19-22 +0.077 23-26 +0.037 | lat na minusie 2/8 | koszty×2: +0.043R | koszty×3: +0.029R
+
+=== ORB 30 (cel 2R) ===
+cel 1.5R                           n=1803 +0.024R t=+1.09 p1=0.138 | 19-22 +0.030 23-26 +0.018 | lat na minusie 3/8 | koszty×2: +0.012R | koszty×3: +0.001R
+cel 1.5R + podążający 1R od +1R    n=1803 +0.024R t=+1.13 p1=0.128 | 19-22 +0.030 23-26 +0.018 | lat na minusie 3/8 | koszty×2: +0.012R | koszty×3: +0.001R
+cel 1.5R + podążający 1R od +2R    n=1803 +0.024R t=+1.09 p1=0.138 | 19-22 +0.030 23-26 +0.018 | lat na minusie 3/8 | koszty×2: +0.012R | koszty×3: +0.001R
+cel 1.5R + stop na zero po +1R     n=1803 +0.028R t=+1.30 p1=0.097 | 19-22 +0.039 23-26 +0.016 | lat na minusie 3/8 | koszty×2: +0.016R | koszty×3: +0.005R
+cel 2.0R                           n=1803 +0.029R t=+1.29 p1=0.099 | 19-22 +0.027 23-26 +0.032 | lat na minusie 1/8 | koszty×2: +0.018R | koszty×3: +0.006R
+cel 2.0R + podążający 1R od +1R    n=1803 +0.027R t=+1.23 p1=0.109 | 19-22 +0.029 23-26 +0.025 | lat na minusie 2/8 | koszty×2: +0.015R | koszty×3: +0.004R
+cel 2.0R + podążający 1R od +2R    n=1803 +0.029R t=+1.29 p1=0.099 | 19-22 +0.027 23-26 +0.032 | lat na minusie 1/8 | koszty×2: +0.018R | koszty×3: +0.006R
+cel 2.0R + stop na zero po +1R     n=1803 +0.032R t=+1.45 p1=0.073 | 19-22 +0.036 23-26 +0.028 | lat na minusie 2/8 | koszty×2: +0.021R | koszty×3: +0.009R
+cel 2.5R                           n=1803 +0.035R t=+1.48 p1=0.070 | 19-22 +0.029 23-26 +0.041 | lat na minusie 1/8 | koszty×2: +0.024R | koszty×3: +0.012R
+cel 2.5R + podążający 1R od +1R    n=1803 +0.030R t=+1.35 p1=0.088 | 19-22 +0.033 23-26 +0.028 | lat na minusie 3/8 | koszty×2: +0.019R | koszty×3: +0.007R
+cel 2.5R + podążający 1R od +2R    n=1803 +0.034R t=+1.46 p1=0.072 | 19-22 +0.031 23-26 +0.038 | lat na minusie 1/8 | koszty×2: +0.023R | koszty×3: +0.011R
+cel 2.5R + stop na zero po +1R     n=1803 +0.040R t=+1.71 p1=0.043 | 19-22 +0.042 23-26 +0.037 | lat na minusie 2/8 | koszty×2: +0.028R | koszty×3: +0.016R
+
+=== ORB 30 zlecenie na granicy (cel 2R) ===
+cel 1.5R                           n=1904 +0.059R t=+2.55 p1=0.005 | 19-22 +0.053 23-26 +0.066 | lat na minusie 1/8 | koszty×2: +0.046R | koszty×3: +0.033R
+cel 1.5R + podążający 1R od +1R    n=1904 +0.066R t=+2.95 p1=0.002 | 19-22 +0.067 23-26 +0.064 | lat na minusie 1/8 | koszty×2: +0.052R | koszty×3: +0.039R
+cel 1.5R + podążający 1R od +2R    n=1904 +0.059R t=+2.55 p1=0.005 | 19-22 +0.053 23-26 +0.066 | lat na minusie 1/8 | koszty×2: +0.046R | koszty×3: +0.033R
+cel 1.5R + stop na zero po +1R     n=1904 +0.062R t=+2.77 p1=0.003 | 19-22 +0.065 23-26 +0.060 | lat na minusie 1/8 | koszty×2: +0.049R | koszty×3: +0.036R
+cel 2.0R                           n=1904 +0.066R t=+2.66 p1=0.004 | 19-22 +0.056 23-26 +0.076 | lat na minusie 2/8 | koszty×2: +0.053R | koszty×3: +0.040R
+cel 2.0R + podążający 1R od +1R    n=1904 +0.063R t=+2.75 p1=0.003 | 19-22 +0.059 23-26 +0.067 | lat na minusie 1/8 | koszty×2: +0.050R | koszty×3: +0.037R
+cel 2.0R + podążający 1R od +2R    n=1904 +0.066R t=+2.66 p1=0.004 | 19-22 +0.056 23-26 +0.076 | lat na minusie 2/8 | koszty×2: +0.053R | koszty×3: +0.040R
+cel 2.0R + stop na zero po +1R     n=1904 +0.069R t=+2.89 p1=0.002 | 19-22 +0.068 23-26 +0.070 | lat na minusie 1/8 | koszty×2: +0.055R | koszty×3: +0.042R
+cel 2.5R                           n=1904 +0.062R t=+2.42 p1=0.008 | 19-22 +0.046 23-26 +0.078 | lat na minusie 2/8 | koszty×2: +0.049R | koszty×3: +0.036R
+cel 2.5R + podążający 1R od +1R    n=1904 +0.065R t=+2.80 p1=0.003 | 19-22 +0.057 23-26 +0.074 | lat na minusie 1/8 | koszty×2: +0.052R | koszty×3: +0.039R
+cel 2.5R + podążający 1R od +2R    n=1904 +0.071R t=+2.78 p1=0.003 | 19-22 +0.056 23-26 +0.085 | lat na minusie 2/8 | koszty×2: +0.057R | koszty×3: +0.044R
+cel 2.5R + stop na zero po +1R     n=1904 +0.066R t=+2.69 p1=0.004 | 19-22 +0.062 23-26 +0.070 | lat na minusie 2/8 | koszty×2: +0.052R | koszty×3: +0.039R
+
+=== Luka (od 0,3%, cel 1R, do 60 min) ===
+luka od 0.2%, cel 0.75R            n=1365 -0.048R t=-2.04 p1=0.979 | 19-22 -0.070 23-26 -0.026 | lat na minusie 5/8 | koszty×2: -0.098R | koszty×3: -0.148R
+luka od 0.2%, cel 1.0R             n=1365 -0.058R t=-2.32 p1=0.990 | 19-22 -0.083 23-26 -0.032 | lat na minusie 7/8 | koszty×2: -0.107R | koszty×3: -0.157R
+luka od 0.2%, cel 1.25R            n=1365 -0.042R t=-1.60 p1=0.945 | 19-22 -0.070 23-26 -0.013 | lat na minusie 4/8 | koszty×2: -0.091R | koszty×3: -0.140R
+luka od 0.3%, cel 0.75R            n=1188 -0.015R t=-0.83 p1=0.798 | 19-22 -0.022 23-26 -0.008 | lat na minusie 5/8 | koszty×2: -0.039R | koszty×3: -0.063R
+luka od 0.3%, cel 1.0R             n=1188 -0.023R t=-1.14 p1=0.873 | 19-22 -0.026 23-26 -0.020 | lat na minusie 5/8 | koszty×2: -0.046R | koszty×3: -0.070R
+luka od 0.3%, cel 1.25R            n=1188 -0.009R t=-0.43 p1=0.667 | 19-22 -0.016 23-26 -0.002 | lat na minusie 4/8 | koszty×2: -0.033R | koszty×3: -0.056R
+luka od 0.4%, cel 0.75R            n=1010 -0.013R t=-0.68 p1=0.752 | 19-22 -0.028 23-26 +0.003 | lat na minusie 5/8 | koszty×2: -0.032R | koszty×3: -0.052R
+luka od 0.4%, cel 1.0R             n=1010 -0.019R t=-0.95 p1=0.828 | 19-22 -0.037 23-26 -0.000 | lat na minusie 5/8 | koszty×2: -0.038R | koszty×3: -0.057R
+luka od 0.4%, cel 1.25R            n=1010 -0.007R t=-0.34 p1=0.634 | 19-22 -0.026 23-26 +0.013 | lat na minusie 5/8 | koszty×2: -0.026R | koszty×3: -0.045R
+luka od 0,3%, cel 1R + na zero po 0,5R n=1188 -0.022R t=-1.19 p1=0.884 | 19-22 -0.028 23-26 -0.015 | lat na minusie 5/8 | koszty×2: -0.046R | koszty×3: -0.070R
+
+=== Momentum (wejście 15:30 NY, stop 0,4%) ===
+stop 0.3%, wejście 15:00           n=1910 -0.005R t=-0.21 p1=0.582 | 19-22 -0.044 23-26 +0.035 | lat na minusie 4/8 | koszty×2: -0.029R | koszty×3: -0.053R
+stop 0.3%, wejście 15:30           n=1910 -0.028R t=-1.37 p1=0.915 | 19-22 -0.029 23-26 -0.027 | lat na minusie 6/8 | koszty×2: -0.052R | koszty×3: -0.075R
+stop 0.4%, wejście 15:00           n=1910 +0.003R t=+0.16 p1=0.438 | 19-22 -0.004 23-26 +0.011 | lat na minusie 4/8 | koszty×2: -0.015R | koszty×3: -0.033R
+stop 0.4%, wejście 15:30           n=1910 -0.032R t=-1.97 p1=0.976 | 19-22 -0.037 23-26 -0.026 | lat na minusie 7/8 | koszty×2: -0.050R | koszty×3: -0.067R
+stop 0.5%, wejście 15:00           n=1910 -0.005R t=-0.31 p1=0.624 | 19-22 -0.018 23-26 +0.007 | lat na minusie 4/8 | koszty×2: -0.020R | koszty×3: -0.034R
+stop 0.5%, wejście 15:30           n=1910 -0.027R t=-2.01 p1=0.978 | 19-22 -0.031 23-26 -0.024 | lat na minusie 7/8 | koszty×2: -0.042R | koszty×3: -0.056R
+stop 0,4% + podążający 1R od +1R   n=1910 -0.031R t=-2.00 p1=0.977 | 19-22 -0.035 23-26 -0.027 | lat na minusie 7/8 | koszty×2: -0.048R | koszty×3: -0.066R
+
+=== Szum (bez stopu, dla porównania) ===
+pasmo × 0.9                        n=1215 +0.206R t=+2.41 p1=0.008 | 19-22 +0.228 23-26 +0.182 | lat na minusie 0/8 | koszty×2: +0.152R | koszty×3: +0.098R
+pasmo × 1.0                        n=1134 +0.211R t=+2.31 p1=0.010 | 19-22 +0.195 23-26 +0.229 | lat na minusie 0/8 | koszty×2: +0.158R | koszty×3: +0.105R
+pasmo × 1.1                        n=1045 +0.196R t=+2.02 p1=0.022 | 19-22 +0.196 23-26 +0.197 | lat na minusie 0/8 | koszty×2: +0.144R | koszty×3: +0.092R

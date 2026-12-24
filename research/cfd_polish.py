@@ -486,7 +486,63 @@ def stage3(path):
     PESSIMISTIC = False
 
 
+# ---------------------------------------------------------------- etap 4 (24.12.2026): ten sam test odporności dla pozostałych strategii CFD
+def stage4(path):
+    global COST_PTS
+    days = load(path)
+
+    def ser(fn):
+        rows = [(d["date"], fn(d)) for d in days]
+        return pd.Series([r for _, r in rows if r is not None], index=[t for t, r in rows if r is not None], dtype=float)
+
+    def row(name, fn):
+        global COST_PTS
+        out = []
+        for mult in (1.0, 2.0, 3.0):
+            COST_PTS = mult
+            s = ser(fn)
+            out.append(_line(s) if mult == 1.0 else f"koszty×{mult:.0f}: {s.mean():+.3f}R")
+        COST_PTS = 1.0
+        print(f"{name:34s}", " | ".join(out), flush=True)
+
+    trails = {
+        "": None,
+        " + podążający 1R od +1R": dict(trail=1.0, trail_after=1.0),
+        " + podążający 1R od +2R": dict(trail=1.0, trail_after=2.0),
+        " + stop na zero po +1R": dict(be_at=1.0),
+    }
+    print(f"sesji: {len(days)}")
+    print("\n=== ORB 5 (obecnie cel 10R) ===")
+    for tr in (5, 10, 15):
+        for k, ex in trails.items():
+            row(f"cel {tr}R{k}", lambda d: orb5(d, Mgmt(tr, **(ex or {}))))
+    for key, nb in (("ORB 15 (cel 2R)", 3), ("ORB 30 (cel 2R)", 6)):
+        print(f"\n=== {key} ===")
+        for tr in (1.5, 2.0, 2.5):
+            for k, ex in trails.items():
+                row(f"cel {tr}R{k}", lambda d: orb_close(d, nb, Mgmt(tr, **(ex or {}))))
+    print("\n=== ORB 30 zlecenie na granicy (cel 2R) ===")
+    for tr in (1.5, 2.0, 2.5):
+        for k, ex in trails.items():
+            row(f"cel {tr}R{k}", lambda d: orb_stop_entry(d, 6, Mgmt(tr, **(ex or {}))))
+    print("\n=== Luka (od 0,3%, cel 1R, do 60 min) ===")
+    for mg_ in (0.002, 0.003, 0.004):
+        for tr in (0.75, 1.0, 1.25):
+            row(f"luka od {mg_:.1%}, cel {tr}R", lambda d: gap(d, Mgmt(tr), mg_))
+    row("luka od 0,3%, cel 1R + na zero po 0,5R", lambda d: gap(d, Mgmt(1.0, be_at=0.5)))
+    print("\n=== Momentum (wejście 15:30 NY, stop 0,4%) ===")
+    for sp in (0.003, 0.004, 0.005):
+        for st_ in (330, 360):
+            row(f"stop {sp:.1%}, wejście {'15:00' if st_ == 330 else '15:30'}", lambda d: mom(d, Mgmt(None), start=st_, stop_pct=sp))
+    row("stop 0,4% + podążający 1R od +1R", lambda d: mom(d, Mgmt(None, trail=1.0, trail_after=1.0)))
+    print("\n=== Szum (bez stopu, dla porównania) ===")
+    for bm in (0.9, 1.0, 1.1):
+        row(f"pasmo × {bm}", lambda d: noise(d, band_mult=bm))
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[2] == "etap4":
+        stage4(sys.argv[1]); sys.exit()
     if len(sys.argv) > 2 and sys.argv[2] == "etap3":
         stage3(sys.argv[1]); sys.exit()
     src = sys.argv[1] if len(sys.argv) > 1 else "/tmp/nas1m.parquet"

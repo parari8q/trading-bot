@@ -101,3 +101,15 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   sąsiadów; wyniki liczone osobno dla 2019–2022 i 2023–2026 i każdego roku – plus wszędzie, więc nie zmieniam ustawień; (2) i (3)
   odwrócona kolejność ruchów i wyższe koszty były już sprawdzone (−1,0R i +0,04R) – stąd decyzja „tylko obserwacja”; (4) asymetria
   stop/cel w świecy wejścia jest celowa: przy niepewności liczymy na niekorzyść strategii. Nic więcej nie zmieniam.
+- **2026-12-24** – Na prośbę właściciela ten sam test odporności dla **wszystkich strategii** (bez zmian w strategiach).
+  CFD (`research/cfd_polish.py etap4`, NAS100 1-min, 1967 sesji 2019–2026; `research/wyniki_szlif_etap4_2026-12-24.txt`):
+  stop podążający / na zero nie poprawia żadnej strategii w sposób wart zmiany (różnice ±0,01R). Odporne na 3× koszty:
+  Szum (+0,21R, każdy rok na plusie), ORB 30 zlec. (+0,07R, t=2,7, 3×: +0,04R), ORB 15 (+0,05R, t=1,9, 3×: +0,02R).
+  Słabe: ORB 30 po zamknięciu (+0,03R, t=1,3), ORB 5 (+0,09R, t=1,6, przy 3× kosztach na minusie). Na minusie: Luka
+  (−0,02R, 5/8 lat na minusie, przy każdym progu i celu) i Momentum (−0,03R, 7/8 lat). Przy tylu sprawdzonych wariantach
+  t≈2 to za mało, by mówić o pewnej przewadze.
+  Akcje (`research/stocks_robust.py`, 8 lat, poślizg ×1/×2/×3, sąsiednie parametry; `research/wyniki_odpornosc_akcje_2026-12-24.txt`):
+  **A1 (mistrz A) nie ma przewagi**: 0% w 8 lat (t=−0,07), przy 2× kosztach −8%, sąsiednie parametry też ok. zera.
+  **B1** +75% (t=2,07), przy 3× kosztach +35%; wszystkie sąsiednie ustawienia na plusie (+51…+131%). **B5** +251% (t=3,5),
+  przy 3× +116%. **C1** +159% (t=3,2), przy 3× +63%; sąsiedzi +65…+181%. Część sąsiadów B i C wypada lepiej (np. B vol_mult 1,25,
+  trail_atr 3,5), ale wybranie ich teraz byłoby dopasowaniem do historii – nie zmieniam (najwyżej jako przyszły pretendent).
