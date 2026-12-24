@@ -70,7 +70,7 @@ def history():
 def fmt_order(mk, tr, day, name) -> str:
     sd = abs(tr.entry - tr.stop)
     tp = f"{abs(tr.target - tr.entry):.1f} pkt" if tr.target else ("bez TP – zamknięcie, gdy cena wróci do szumu (dam znać)"
-                                                                    if tr.strategy in ("noise", "noise1r") else "bez TP – zamknięcie o czasie (dam znać)")
+                                                                    if tr.strategy in ("noise", "noise1r", "noise1g") else "bez TP – zamknięcie o czasie (dam znać)")
     side = "⬆ KUP" if tr.dir > 0 else "⬇ SPRZEDAJ"
     t = day.index[tr.entry_i].tz_convert("Europe/Warsaw")
     return (f"🔔 {side} {mk.xtb} po rynku\n{name} · sygnał {t:%H:%M}\n"

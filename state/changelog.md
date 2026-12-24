@@ -120,3 +120,7 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   + oddanie 50% po +2R” najspokojniejsze (wahania 1,6R, obsunięcie −18R zamiast −24R, połowa zagrań na plusie), ale średnio
   +0,18R. Wyjście o stałej godzinie pogarsza wynik. ORB 15 / ORB 30 zlec.: z celem 2R prawie bez różnicy; połowa na +1R
   zmniejsza wahania kosztem ~0,01R. Nic nie zmieniam (test, właściciel decyduje, czy dodać wersję-pretendenta).
+- **2026-12-24** – Nowy pretendent CFD **„Szum + ochrona” (`noise1g`)** na wszystkich trzech rynkach (decyzja koordynatora, Ola: „jest ok”):
+  jak „Szum + stop”, ale po dojściu do +2R wyjście, gdy cena odda połowę najlepszego zysku (powód „ochrona zysku”). Na podstawie
+  testu etap5 (ten sam średni wynik, mniejsze wahania). „Szum + stop” bez zmian, powiadomienia Telegram bez zmian. W `bot/cfd.py`
+  i `app/assist.js` (zgodność 1894/1894). Dziennik zagrań porównuje parę noise1r → noise1g. Nowy ledger od dziś, stare bez zmian.

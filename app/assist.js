@@ -142,15 +142,27 @@
     }
     // 5) wyjście z szumu (i wersja z twardym stopem)
     const nd = cfg.noise_days || 14;
-    for (const [nkey, hard] of [['noise', false], ['noise1r', true]]) if (prevClose && sigma && Object.keys(sigma).length) {
+    for (const [nkey, hard, give] of [['noise', false, false], ['noise1r', true, false], ['noise1g', true, true]]) if (prevClose && sigma && Object.keys(sigma).length) {
       const op = O(0), up = Math.max(op, prevClose), dn = Math.min(op, prevClose);
-      let acc = 0, pos = null;
+      let acc = 0, pos = null, best = null;
       for (let j = 0; j < n; j++) {
+        if (give && pos && j >= pos.entryI && j <= eod) {   // ochrona zysku: po +2R wyjście przy oddaniu połowy zysku
+          const g0 = pos.dir * (best - pos.entry) / pos.sd;
+          if (g0 >= 2) {
+            const floor = pos.entry + pos.dir * 0.5 * g0 * pos.sd;
+            if ((pos.dir > 0 && L(j) <= floor) || (pos.dir < 0 && H(j) >= floor)) {
+              const gap = (pos.dir > 0 && O(j) < floor) || (pos.dir < 0 && O(j) > floor);
+              pos.exitI = j; pos.exitT = bars[j][0]; pos.exit = gap ? O(j) : floor; pos.reason = 'ochrona zysku';
+              out.push(finish(pos)); pos = null;
+            }
+          }
+        }
         if (hard && pos && j >= pos.entryI && j <= eod && ((pos.dir > 0 && L(j) <= pos.stop) || (pos.dir < 0 && H(j) >= pos.stop))) {
           const gap = (pos.dir > 0 && O(j) < pos.stop) || (pos.dir < 0 && O(j) > pos.stop);
           pos.exitI = j; pos.exitT = bars[j][0]; pos.exit = gap ? O(j) : pos.stop; pos.reason = 'stop';
           out.push(finish(pos)); pos = null;
         }
+        if (pos && j >= pos.entryI) best = pos.dir > 0 ? Math.max(best, H(j)) : Math.min(best, L(j));
         acc += (H(j) + L(j) + C(j)) / 3;
         const vwap = acc / (j + 1), k = off(j);
         if (k < 25 || (k + BM) % 30) continue;
@@ -170,6 +182,7 @@
           const sd = Math.max(Math.abs(O(j + 1) - line), 0.002 * O(j + 1));
           pos = { strategy: nkey, dir: d, entryI: j + 1, entryT: bars[j + 1][0], entry: O(j + 1), stop: O(j + 1) - d * sd,
             target: null, sd, exitI: null, exitT: null, exit: null, reason: '', r: null, open: false, upper, lower };
+          best = O(j + 1);
         }
       }
       if (pos) {

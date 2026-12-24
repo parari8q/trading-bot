@@ -1100,7 +1100,7 @@ async function viewConcept(id) {
 }
 
 // --- laboratorium CFD na otwarcie Nasdaqa (na niby) --------------------------------------------
-const CFD_COLOR = { orb5: '#4c9aff', orb15: '#9ccc65', orb15d: '#f06292', orb15d2: '#ba68c8', orb30: '#f2c14e', orb30s: '#ffb74d', noise1r: '#7986cb', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
+const CFD_COLOR = { orb5: '#4c9aff', orb15: '#9ccc65', orb15d: '#f06292', orb15d2: '#ba68c8', orb30: '#f2c14e', orb30s: '#ffb74d', noise1r: '#7986cb', noise1g: '#4db6ac', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
 const hm = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
 const rr = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} R</span>`;
 const zl = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} zł</span>`;
@@ -1479,7 +1479,7 @@ function trFinish() {
   if (TR.timer) { clearInterval(TR.timer); TR.timer = null; }
   const sumR = TR.trades.reduce((s, x) => s + x.r, 0);
   const st = trLoad(); st.played++; st.sumR = +(st.sumR + sumR).toFixed(3); trSave(st);
-  const CN = { orb5: 'Wybicie z 5 min', orb15: 'Wybicie z 15 min', orb15d: 'ORB 15 dynamiczne', orb15d2: 'ORB 15 dyn. 10/40', orb30s: 'ORB 30 – zlecenie', noise1r: 'Szum + stop', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
+  const CN = { orb5: 'Wybicie z 5 min', orb15: 'Wybicie z 15 min', orb15d: 'ORB 15 dynamiczne', orb15d2: 'ORB 15 dyn. 10/40', orb30s: 'ORB 30 – zlecenie', noise1r: 'Szum + stop', noise1g: 'Szum + ochrona', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
   const bots = {};
   for (const x of TR.s.bots) (bots[x.strategy] ||= []).push(x);
   for (const x of TR.s.bots) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: CFD_COLOR[x.strategy], style: 'dashed' } },
@@ -2276,8 +2276,8 @@ async function cfdLive(m, t0) {
 // powód wyjścia, czas trwania) i porównanie starych wersji z nowymi. Wnioski dopiero od 50 zagrań –
 // mniej to głównie przypadek. Poprawek nie wprowadzamy automatycznie: sprawdzamy je na danych z kilku lat.
 const JR_MIN = 50;
-const VERSIONS = [['orb15d', 'orb15d2'], ['orb30', 'orb30s'], ['noise', 'noise1r']];
-const REASON_PL = { stop: 'stop', cel: 'cel', czas: 'koniec czasu', 'powrót do szumu': 'powrót do szumu' };
+const VERSIONS = [['orb15d', 'orb15d2'], ['orb30', 'orb30s'], ['noise', 'noise1r'], ['noise1r', 'noise1g']];
+const REASON_PL = { stop: 'stop', cel: 'cel', czas: 'koniec czasu', 'powrót do szumu': 'powrót do szumu', 'ochrona zysku': 'ochrona zysku' };
 function jrStats(rows) {
   const n = rows.length, rs = rows.map(x => x.r);
   const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
