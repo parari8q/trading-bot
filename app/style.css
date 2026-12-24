@@ -254,3 +254,12 @@ td.wrap { white-space: normal; }
 tr[data-tr].on td { background: var(--panel2); }
 tr.trdet td { padding: 6px 0 10px; white-space: normal; }
 .chartbox.trchart { height: 300px; }
+/* ekran startowy: wynik dnia, co gra teraz, zdanie o dniu (24.12.2026) */
+.hometop { margin-bottom: 8px; }
+.hometop .tcard .v { font-size: 24px; }
+.daysent { margin: 8px 2px 4px; font-size: 15px; }
+.chip .feat { color: var(--up, #26a69a); font-weight: 700; }
+.hometop .today { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+@media (max-width: 640px) { .hometop .today { grid-template-columns: 1fr; } .hometop .tcard .v { font-size: 22px; } }
+.playlist { line-height: 1.7; color: var(--text); font-size: 14px; }
+.playlist a { color: inherit; }

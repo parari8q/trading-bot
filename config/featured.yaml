@@ -1,0 +1,12 @@
+# Najlepiej sprawdzone strategie – na wierzchu ekranu startowego i wykresu Na żywo (decyzja właściciela 24.12.2026:
+# „zostawmy te, które się najlepiej sprawdziły”, wybór według danych, nie ulubione). Pozostałe dalej grają na niby
+# i są pod „pokaż wszystkie”. Zasada wyboru: długi test (lata danych) na plusie, przy 3× wyższych kosztach nadal na plusie,
+# sąsiednie ustawienia też na plusie (research/stocks_robust.py, research/cfd_polish.py etap3–5). Aktualizować po nowych testach.
+cfd:
+  noise1r: "Szum + stop: +0,25 R na zagranie w latach 2019–2026, każdy rok na plusie, przy 3× kosztach +0,13 R"
+  noise1g: "Szum + ochrona: ten sam wynik co Szum + stop, ale spokojniejszy (mniejsze wahania)"
+  orb30s: "ORB 30 zlec.: mała, ale stała przewaga (+0,07 R, 7 z 8 lat na plusie), przy 3× kosztach nadal na plusie"
+akcje:
+  C1: "C – powrót nad średnią 20: +159% w 8 lat, przy 3× kosztach +63%, wszystkie sąsiednie ustawienia na plusie"
+  B1: "B – wybicie: +75% w 8 lat, przy 3× kosztach +35%, wszystkie sąsiednie ustawienia na plusie"
+  B5: "B na WIG20 + mWIG40: +251% w 8 lat, przy 3× kosztach +116%"

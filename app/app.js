@@ -123,10 +123,74 @@ async function todayStrip(nSig, live) {
   return `<div class="today">${tiles.join('')}</div>`;
 }
 
-// --- Pulpit ----------------------------------------------------------------------------------
+// --- Pulpit: na górze wynik dnia, co gra teraz i jedno zdanie (ustalenia z właścicielem 24.12.2026) ----------
+const zlTxt = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${num(Math.abs(x), 2)} zł`;
+const zlSpan = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'down' : 'muted'}">${zlTxt(x)}</span>`;
+function homeTop(c, variants, nSig) {
+  const F = FEATURED, featV = id => id in (F.akcje || {});
+  let featSum = 0, allSum = 0;
+  const playing = [], extra = { n: 0 };
+  // CFD: dzisiejsza (albo ostatnia) sesja każdego rynku – zamknięte zagrania + niezrealizowany wynik otwartych
+  const cfdDays = new Set();
+  for (const m of (c?.markets || [])) {
+    const t = m.today;
+    if (!t) continue;
+    cfdDays.add(t.date);
+    const name = Object.fromEntries(m.strategies.map(x => [x.id, x.short]));
+    for (const x of t.trades || []) {
+      const v = x.open ? (x.notes?.unreal_pnl || 0) : (x.pnl || 0);
+      allSum += v;
+      if (isFeatCfd(x.strategy)) featSum += v;
+      if (x.open) {
+        if (isFeatCfd(x.strategy)) playing.push({ href: `#/cfd/${m.id}`, what: `${name[x.strategy] || x.strategy} · ${m.xtb} ${x.dir > 0 ? '⬆ kupno' : '⬇ sprzedaż'}`, v, r: x.notes?.unreal_r });
+        else extra.n++;
+      }
+    }
+  }
+  // Akcje: zmiana kapitału wersji od poprzedniej sesji
+  let stockDay = null;
+  for (const v of variants.filter(v => v.role !== 'retired')) {
+    const eq = v.equity || [];
+    if (eq.length < 2) continue;
+    const d = eq[eq.length - 1][1] - eq[eq.length - 2][1];
+    stockDay = eq[eq.length - 1][0];
+    allSum += d;
+    if (featV(v.id)) featSum += d;
+    for (const p of v.positions || []) {
+      if (featV(v.id)) playing.push({ href: `#/chart/${encodeURIComponent(p.symbol)}`, what: `${p.name} · ${v.id}`, pct: p.change_pct });
+      else extra.n++;
+    }
+  }
+  const up = playing.filter(x => (x.v ?? x.pct ?? 0) > 0).length;
+  const sessOn = (c?.markets || []).filter(m => m.session === 'trwa').map(m => m.xtb);
+  const sentence = [
+    sessOn.length ? `Trwa sesja (${sessOn.join(', ')}).` : 'Rynki CFD teraz zamknięte.',
+    playing.length ? `Gra ${playing.length} ${playing.length === 1 ? 'pozycja' : playing.length < 5 ? 'pozycje' : 'pozycji'} wybranych strategii, ${up} na plusie.` : 'Wybrane strategie nie mają teraz otwartych pozycji.',
+    nSig ? `Akcje: ${nSig} ${nSig === 1 ? 'sygnał' : nSig < 5 ? 'sygnały' : 'sygnałów'} na następną sesję.` : 'Akcje: bez nowych sygnałów.',
+  ].join(' ');
+  const when = [...cfdDays].sort().slice(-1)[0];
+  const feat = [...Object.entries(F.cfd || {}), ...Object.entries(F.akcje || {})];
+  const short = {};
+  for (const m of (c?.markets || [])) for (const x of m.strategies) short[x.id] = x.short;
+  return `<section class="hometop">
+    <div class="today">
+      <div class="tcard"><div class="k">💰 Wynik dnia na niby</div><div class="v">${zlSpan(featSum)}</div>
+        <div class="s">wybrane strategie${when ? ` · CFD ${dmy(when)}` : ''}${stockDay ? ` · akcje ${dmy(stockDay)}` : ''}<br><span class="muted">wszystkie strategie: ${zlTxt(allSum)}</span></div></div>
+      <div class="tcard"><div class="k">▶️ Co gra teraz</div>
+        ${playing.length ? `<div class="playlist">${playing.slice(0, 6).map(x => `<div class="row spread"><a href="${x.href}">${esc(x.what)}</a><span>${x.v != null ? zlSpan(x.v) : pct(x.pct)}</span></div>`).join('')}</div>${playing.length > 6 ? `<div class="s muted">+ ${playing.length - 6} więcej</div>` : ''}` : '<div class="v muted">nic</div>'}
+        ${extra.n ? `<div class="s muted">+ ${extra.n} u pozostałych strategii</div>` : ''}</div>
+    </div>
+    <p class="daysent">${esc(sentence)}</p>
+    ${feat.length ? `<details class="small"><summary>Dlaczego na wierzchu te strategie: ${feat.map(([id]) => esc(short[id] || id)).join(', ')}</summary>
+      <ul>${feat.map(([id, why]) => `<li>${esc(why)}</li>`).join('')}</ul>
+      <p class="muted">Wybrane według wyników na latach danych (zarabiają nawet przy 3× wyższych kosztach), nie według ostatnich dni. Pozostałe strategie dalej grają na niby – są niżej i w zakładce Strategie.</p></details>` : ''}
+  </section>`;
+}
+
 async function viewHome() {
-  const [signals, variants] = await Promise.all([load('signals.json'), load('variants.json'), loadEarn()]);
+  const [signals, variants] = await Promise.all([load('signals.json'), load('variants.json'), loadEarn(), loadFeatured()]);
   const live = await load('live.json').catch(() => null);
+  const cfd = await load('cfd.json').catch(() => null);
   const active = variants.filter(v => v.role !== 'retired');
   // ten sam sygnał u kilku wersji = jedna karta z listą wersji
   const grouped = {};
@@ -167,12 +231,15 @@ async function viewHome() {
       : `<p class="muted small">${anyOpen ? 'Na razie żadna strategia nie daje wstępnego sygnału.' : 'Brak wstępnych sygnałów.'}</p>`}
     ${live.positions.length ? `<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Pozycja na niby</th><th>Wersja</th><th class="num">Teraz</th><th class="num">Od wejścia</th><th class="num">SL</th><th>Stan</th></tr></thead><tbody>
       ${live.positions.map(p => `<tr class="click" onclick="location.hash='#/chart/${encodeURIComponent(p.symbol)}'"><td>${esc(p.name)}${earnTag(p.symbol)}</td><td>${p.variant}</td><td class="num">${num(p.price)}</td><td class="num">${pct(p.change_pct)}</td><td class="num">${num(p.stop)}</td><td>${STATUS[p.status]}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
-  $view.innerHTML = '<div data-ai="brief"></div>' + (await todayStrip(main.length, live)) + liveHtml + `
+  $view.innerHTML = homeTop(cfd, variants, main.length) + `
+    <details class="sect"><summary><h2>Rynek, dziennik i nauka</h2></summary>${await todayStrip(main.length, live)}</details>
+    <div data-ai="brief"></div>
+    ${liveHtml ? `<details class="sect"><summary><h2>Akcje w trakcie sesji</h2></summary>${liveHtml}</details>` : ''}
     <h2 id="sig">Akcje: sygnały na następną sesję</h2>
     ${main.length ? `<div class="grid">${main.map(card).join('')}</div>` : '<p class="muted">Mistrzowie nie mają dziś sygnałów.</p>'}
     ${other.length ? `<details class="sect" ${isSmall() ? '' : 'open'}><summary><h2>Sygnały pretendentów i eksperymentów (${other.length}) <span class="muted small">tylko na niby</span></h2></summary><div class="grid">${other.map(card).join('')}</div></details>` : ''}
-    <h2>Otwarte pozycje na niby</h2>
-    ${posRows ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th class="hide-sm">Wersje</th><th class="hide-sm">Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>${posRows}</tbody></table></div>` : '<p class="muted">Brak otwartych pozycji.</p>'}`;
+    <details class="sect"><summary><h2>Wszystkie otwarte pozycje akcji na niby</h2></summary>
+    ${posRows ? `<div class="tablewrap"><table><thead><tr><th>Spółka</th><th class="hide-sm">Wersje</th><th class="hide-sm">Wejście</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">Zmiana</th><th class="num">SL</th></tr></thead><tbody>${posRows}</tbody></table></div>` : '<p class="muted">Brak otwartych pozycji.</p>'}</details>`;
 }
 
 // --- Wykresy ---------------------------------------------------------------------------------
@@ -617,10 +684,12 @@ async function viewVariants(sub) {
 const lastEq = s => (s.equity && s.equity.length ? s.equity[s.equity.length - 1][1] : 1000);
 async function viewCfdStrategies() {
   const c = await load('cfd.json');
+  await loadFeatured();
   const all = c.markets.flatMap(m => m.strategies.map(s => ({ m, s, eq: lastEq(s) })));
-  const rows = [...all].sort((a, b) => (a.s.id === 'mom') - (b.s.id === 'mom') || b.eq - a.eq).map(   // Momentum na dole: słabsze od losowego kierunku (23.12.2026)
+  // sprawdzone na latach danych na górze, Momentum na dole (słabsze od losowego kierunku, 23.12.2026)
+  const rows = [...all].sort((a, b) => isFeatCfd(b.s.id) - isFeatCfd(a.s.id) || (a.s.id === 'mom') - (b.s.id === 'mom') || b.eq - a.eq).map(
     ({ m, s, eq }) => `<tr class="click" onclick="location.hash='#/cfdstrat/${m.id}/${s.id}'">
-      <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span></td>
+      <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span>${isFeatCfd(s.id) ? ' <span class="chip feat" title="Najlepiej sprawdzona na latach danych">✓ sprawdzona</span>' : ''}</td>
       <td class="num">${num(eq, 0)} zł</td><td class="num">${pct((eq / 1000 - 1) * 100)}</td><td class="num hide-sm">${(s.test.n || 0) + (s.live.n || 0)}</td>
       <td class="num hide-sm">${s.test.n ? rr(s.test.avg_r) : '–'}</td><td>${spark((s.equity || []).map((p, i) => [i, p[1]]), isSmall() ? 70 : 120)}</td></tr>`).join('');
   const groups = c.markets[0].strategies.map(s0 => `
@@ -1130,7 +1199,17 @@ function cfdStats(st, label) {
 const MKT_KEY = 'cfd-m';
 // które strategie widać na wykresie Na żywo (wybór zapamiętany w przeglądarce)
 const CFD_SHOW = 'cfd-show';
-const cfdShown = () => { try { const v = JSON.parse(localStorage.getItem(CFD_SHOW)); if (Array.isArray(v)) return new Set(v); } catch { /* domyślnie wszystkie */ } return new Set(Object.keys(CFD_COLOR)); };
+// Najlepiej sprawdzone strategie (config/featured.yaml → meta.json): na wierzchu ekranu startowego i wykresu Na żywo.
+let FEATURED = { cfd: {}, akcje: {} };
+async function loadFeatured() {
+  const meta = await load('meta.json').catch(() => null);
+  if (meta && meta.featured) FEATURED = { cfd: meta.featured.cfd || {}, akcje: meta.featured.akcje || {} };
+  return FEATURED;
+}
+const isFeatCfd = id => id in (FEATURED.cfd || {});
+const featFirst = list => [...list].sort((a, b) => isFeatCfd(b.id) - isFeatCfd(a.id));
+const cfdShown = () => { try { const v = JSON.parse(localStorage.getItem(CFD_SHOW)); if (Array.isArray(v)) return new Set(v); } catch { /* domyślnie sprawdzone */ }
+  const f = Object.keys(FEATURED.cfd || {}); return new Set(f.length ? f : Object.keys(CFD_COLOR)); };
 function pickMarket(c, mid) {
   const ms = c.markets || [];
   const m = ms.find(x => x.id === mid) || ms.find(x => x.id === localStorage.getItem(MKT_KEY)) || ms[0];
@@ -1152,6 +1231,7 @@ function rhythmCard(m) {
 
 async function viewCfd(mid, day) {
   const c = await load('cfd.json');
+  await loadFeatured();
   const m = pickMarket(c, mid);
   if (!m) { $view.innerHTML = '<p class="muted">Brak danych CFD.</p>'; return; }
   let t = m.today;
@@ -1163,7 +1243,7 @@ async function viewCfd(mid, day) {
   NZOFF = isArch ? 0 : xtbOff(m.id);
   const STATE = { 'trwa': '🟢 sesja trwa', 'przed otwarciem': `⏳ przed otwarciem (${m.hours[0]})`, 'zamknięta': '⚪ sesja zamknięta' };
   const lastBar = t ? new Date(t.last_bar) : null;
-  const cards = m.strategies.map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
+  const cards = featFirst(m.strategies).map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
       <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
       <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t)}</div>
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
@@ -1178,8 +1258,8 @@ async function viewCfd(mid, day) {
     <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · <span id="cfdState">${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}</span>
       ${NZOFF ? `<span class="muted small" title="XTB wycenia ${esc(m.xtb)} według kontraktu terminowego">· ceny jak w XTB (indeks ${NZOFF > 0 ? '+' : ''}${num(NZOFF, 1)} pkt)</span> ` : ''}<span class="muted" id="cfdLiveInfo">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min (darmowych notowań GPW na żywo nie ma)' : ''}`}</span></p>
     ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted" id="cfdNoChart">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
-    <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${m.strategies.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}</label>`).join('')}
-      <button class="btn small" id="cfdAll">wszystkie</button></div>
+    <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${featFirst(m.strategies).map(s => `<label class="chip"${isFeatCfd(s.id) ? ` title="${esc(FEATURED.cfd[s.id])}"` : ''}><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}${isFeatCfd(s.id) ? ' <span class="feat">✓</span>' : ''}</label>`).join('')}
+      <button class="btn small" id="cfdAll">wszystkie</button>${Object.keys(FEATURED.cfd).length ? ' <button class="btn small" id="cfdFeat" title="Najlepiej sprawdzone na latach danych">sprawdzone</button>' : ''}</div>
     <div id="cfdFocus" class="small" style="margin:4px 0 2px"></div>
     <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
     <div class="cfdgrid">${cards}</div>
@@ -1213,6 +1293,8 @@ async function viewCfd(mid, day) {
   $view.querySelectorAll('#cfdF label.chip').forEach(l => { const i = l.querySelector('input'); if (i) hov(l, i.value); });
   $view.querySelectorAll('.cfdcard').forEach(c => hov(c, c.dataset.s));
   CFD_FOCUS = null;
+  const fb = document.getElementById('cfdFeat');
+  if (fb) fb.onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = isFeatCfd(i.value); }); apply(); };
   document.getElementById('cfdAll').onclick = () => {
     const xs = [...$view.querySelectorAll('#cfdF input')], all = xs.every(i => i.checked);
     xs.forEach(i => { i.checked = !all; }); apply();
