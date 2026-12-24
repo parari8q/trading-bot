@@ -129,3 +129,5 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   obciążone jest spreadem i poślizgiem (`_cost`); przy 2× kosztach +0,19R. (3) Dopasowanie: sąsiednie ustawienia (od +1,5…3R,
   oddanie 40–60%) dają +0,19…+0,26R, wszystkie z mniejszymi wahaniami niż „Szum + stop” (2,0–2,3R zamiast 2,7R) – to nie
   pojedynczy szczęśliwy punkt. Słusznie: średni wynik się nie poprawia; celem jest spokojniejszy przebieg, co ocenią wyniki na niby.
+- **2026-12-24** – Zgłoszenie właściciela: w Na żywo przycisk „wszystkie” w filtrze strategii działa teraz w obie strony –
+  gdy wszystko jest zaznaczone, zmienia się na „odznacz wszystkie” i odznacza wszystkie strategie (test w `tests/smoke.mjs`).
