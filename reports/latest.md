@@ -18,8 +18,7 @@ B – wybicie (👑 B1): brak sygnałów
   • A: PGE – brak ~4.8% spadku względem indeksu; sygnał w 5 ses.: 5% (n=7524); po sygnale (spokojnie): 60% zysk., śr. +0.3% (n=192)
 
 ⚠️ Dane:
-  • GPW: brak świeżych notowań, pomijane: Text (TXT)
-  • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Amphenol (APH), IBM, Eli Lilly (LLY), Micron Technology (MU), Nvidia (NVDA), Bio-Techne (TECH)
+  • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
 
 💼 Na niby (start 1000 zł):
