@@ -124,3 +124,8 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   jak „Szum + stop”, ale po dojściu do +2R wyjście, gdy cena odda połowę najlepszego zysku (powód „ochrona zysku”). Na podstawie
   testu etap5 (ten sam średni wynik, mniejsze wahania). „Szum + stop” bez zmian, powiadomienia Telegram bez zmian. W `bot/cfd.py`
   i `app/assist.js` (zgodność 1894/1894). Dziennik zagrań porównuje parę noise1r → noise1g. Nowy ledger od dziś, stare bez zmian.
+  Recenzja Gemini (PR 55): (1) szczyt/dołek z bieżącej świecy nie wchodzi do poziomu wyjścia celowo – nie wiadomo, czy w świecy
+  był najpierw szczyt, czy spadek; liczenie z tej samej świecy byłoby zbyt optymistyczne. (2) Poślizg: wyjście jak każde inne
+  obciążone jest spreadem i poślizgiem (`_cost`); przy 2× kosztach +0,19R. (3) Dopasowanie: sąsiednie ustawienia (od +1,5…3R,
+  oddanie 40–60%) dają +0,19…+0,26R, wszystkie z mniejszymi wahaniami niż „Szum + stop” (2,0–2,3R zamiast 2,7R) – to nie
+  pojedynczy szczęśliwy punkt. Słusznie: średni wynik się nie poprawia; celem jest spokojniejszy przebieg, co ocenią wyniki na niby.
