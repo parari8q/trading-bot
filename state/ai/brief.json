@@ -1,86 +1,70 @@
 {
- "date": "2026-12-23",
- "generated_utc": "2026-12-23T07:05:27Z",
+ "date": "2026-12-24",
+ "generated_utc": "2026-12-24T07:05:25Z",
  "calendar_ok": true,
- "calendar": [
-  {
-   "time": "14:30",
-   "country": "USA",
-   "name": "Inflacja bazowa PCE",
-   "title": "Core PCE Price Index m/m",
-   "impact": "High",
-   "forecast": "0.2%",
-   "previous": "0.3%"
-  },
-  {
-   "time": "14:30",
-   "country": "USA",
-   "name": "PKB",
-   "title": "Final GDP q/q",
-   "impact": "High",
-   "forecast": "4.3%",
-   "previous": "4.3%"
-  },
-  {
-   "time": "14:30",
-   "country": "USA",
-   "name": "Deflator PKB (zmiana cen)",
-   "title": "Final GDP Price Index q/q",
-   "impact": "Medium",
-   "forecast": "1.9%",
-   "previous": "1.9%"
-  }
- ],
+ "calendar": [],
  "quotes": [
   {
    "name": "kontrakt na Nasdaq 100",
-   "date": "2026-12-23",
-   "value": 27674.75,
-   "change_pct": -0.5
+   "date": "2026-12-24",
+   "value": 28134.5,
+   "change_pct": -0.03
   },
   {
    "name": "kontrakt na Dow Jones",
-   "date": "2026-12-23",
-   "value": 50181.0,
-   "change_pct": 0.01
+   "date": "2026-12-24",
+   "value": 50619.0,
+   "change_pct": 0.27
   },
   {
    "name": "Nasdaq 100",
-   "date": "2026-12-21",
-   "value": 27897.92,
-   "change_pct": 0.26
+   "date": "2026-12-23",
+   "value": 27865.04,
+   "change_pct": 1.22
   },
   {
    "name": "Dow Jones",
-   "date": "2026-12-21",
-   "value": 49799.83,
-   "change_pct": 0.45
+   "date": "2026-12-23",
+   "value": 50106.46,
+   "change_pct": 0.65
   },
   {
    "name": "VIX",
-   "date": "2026-12-21",
-   "value": 17.0,
-   "change_pct": -2.24
+   "date": "2026-12-23",
+   "value": 15.68,
+   "change_pct": -9.63
   },
   {
    "name": "rentowność 10-letnich obligacji USA",
-   "date": "2026-12-21",
-   "value": 5.01,
-   "change_pct": 0.62
+   "date": "2026-12-23",
+   "value": 5.03,
+   "change_pct": 0.34
   }
  ],
- "lead": "Rynki amerykańskie notują presję spadkową związaną z restrykcjami na eksport chipów oraz oczekiwaniem na kluczowe dane makroekonomiczne z USA.",
+ "lead": "Dzisiejszy kalendarz makroekonomiczny jest pusty, a rynki znajdują się pod wpływem ostatnich wzrostów w USA oraz przedświątecznych zwyżek na polskiej giełdzie.",
  "points": [
   {
    "markets": [
     "US100",
     "US30"
    ],
-   "text": "Kontrakt na Nasdaq 100 notuje spadek o -0,5%, a amerykańskie giełdy znajdują się pod presją przez ograniczenia eksportu chipów sztucznej inteligencji oraz spadki spółek technologicznych.",
+   "text": "Kontrakt na Dow Jones rośnie o 0,27%, a kontrakt na Nasdaq 100 notuje niewielki spadek o 0,03%. Wzrosty akcji technologicznych ścierają się z obawami o inflację i dalsze podwyżki stóp procentowych przez Fed, co może wywołać wahania cen.",
    "src": [
     "Q",
     "N1",
-    "N6"
+    "N2",
+    "N9"
+   ]
+  },
+  {
+   "markets": [
+    "WIG20"
+   ],
+   "text": "Indeks WIG20 wzrósł na zamknięciu w środę o 1,00% i znalazł się powyżej poziomu 4 100 pkt. Dalszy ruch na polskim rynku może zależeć od zachowania giełd zagranicznych w okresie przedświątecznym.",
+   "src": [
+    "N25",
+    "N30",
+    "N31"
    ]
   },
   {
@@ -88,53 +72,62 @@
     "US100",
     "US30"
    ],
-   "text": "W godzinach popołudniowych o godzinie 14:30 zostaną opublikowane ważne dane z USA, w tym inflacja bazowa PCE oraz finalny PKB.",
+   "text": "Rentowność 10-letnich obligacji USA wynosi 5,03 przy wzroście o 0,34%, a indeks zmienności VIX spadł o 9,63% do poziomu 15,68. Zmiany na rynku obligacji i oczekiwania wobec stóp procentowych mogą generować większy ruch na indeksach.",
    "src": [
-    "K",
-    "N5"
-   ]
-  },
-  {
-   "markets": [
-    "WIG20"
-   ],
-   "text": "Indeks WIG20 wzrósł o 0,08% na zamknięciu we wtorek, a na GPW widoczny jest przedświąteczny spadek obrotów.",
-   "src": [
-    "N26",
-    "N30"
+    "Q",
+    "N12",
+    "N15"
    ]
   }
  ],
  "news": [
   {
    "id": "N1",
-   "title": "S&P 500, Nasdaq end lower on chip-export curbs, Nvidia downgrade",
+   "title": "Wall St ends higher on Nvidia but trade choppy as inflation data spurs caution",
    "source": "Reuters",
-   "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNWHgwTDBtbDl5UnlKTnhOS3p5bjBBV1JMUHpkRzJZWV9Ra3EwejlwUEg1R2F4RmlkNDExV2hKRnJOOWpDYmg2V1FOazVjd0Itd21GSkxUSzBYZEFMbXU2TjBnanoxanZvQnJIZUE3X19IdjVzMkdKMXR1Mm9QSWVDOWtKd2lod2M0NzVsYTdlak1MM2s2X3ljcXcyMnc5VENpZGdVT0d0WHFPYk5Tbllqdnh1UnZjYzdZ?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNRkh3N2FNMUlBWm9nSTJVYlRjeUpiUGlZYm9BZ1ozVXhkMFFzRU02VFVzejBEYlBkMW40dFl4WUxvUEd4N25WVUttTGUzbE9nY0lLZkZPMFFqSWl4cVhWcVZHd1l4QW1scnNYREZJWkZmSUNocVkyeThEbUVEYmR4MEwwZVEwMGdyS2w4WTVuRTZkSmNsS1VWeVpOSWlNRWk0a3ZUMXRyRzlwVEE?oc=5"
   },
   {
-   "id": "N5",
-   "title": "U.S. stock futures dip after Wall St falls on AI chip export curbs; PCE data looms",
+   "id": "N2",
+   "title": "U.S. stock futures steady after Wall St gains on trade truce extension",
    "source": "Investing.com",
-   "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxOaFRzclh3WjV6TTZTREhQU3ZWcHZLd3pEb05XMnA3eHNORUxTMDBGWVktaWhuR0gxYkNvS1JvZzhqZ01xZVRQVlJjUVRsc0lGcEhLTVlHSnAzdWVyNmFtZnI2VDhBb01xUlkwS2MyYm9JZlpoRDNZYWlEdU90bUQ5MVVKUTU3a2l1WEI1bGZqVWdTUUQwUWVSSlBvcnVoVUpxc0pmUkZFSExKYzFxTF9sUml4WWRzSHEwQVJ6c1MxQmlTUDRjc3c?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNRGhvcTlIZUdpdEREUDVqeldzVnY2OFJib1BxRDdiWGx4NlF5WVh5SzZRcXd3djZwRzRfZk91dzJTeDdkU21LclRNajYxU3dXTGs3S21iLWZ0emFZb0UxZkJ0NklOREl0TkM3SzV5QlNWeDZoOThwS2tjekt2QVU2LVdPVVR1bUl4VDVidzZrYTZXcm5hV0pmRmV6Sk45bVREd185SUNFVjBtYS1KajdIZl9XSUtNNmhBeWg5ZGtHRmNYVjA?oc=5"
   },
   {
-   "id": "N6",
-   "title": "Nasdaq Futures Fall 0.65% After Wall Street Tech Selloff; Nvidia and AMD Shares Slide on US Chip Export Bill",
-   "source": "Kotak Neo",
-   "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOakxiYWZPQkVYMTlaSnc1YTlPTmNyaUhYWGVhWXNEWVd5U0pUSFlaVENwX1kwYmRzd3h2eXBzTm5Jd0pRRmJnVWVkeVdRaVN3NmZ3MDdQWUFqbW1lUE9yRDhzdnZYeVd6X0ZCYkNzODF6OUVHcndEbklqX1g2S2pMenZCM1FMTmV5XzlmdC0xc1l5Q2VKVmM4dldvY1RMd3BqVVBkaTAxYk42SW5uR0ZYWXlHN2g2NWF1VXZkYkFGTlNLMlIydUhEa2hRWjRxVmFxTG5DVTFCSlg0blZBVWNBYnFGaXpLajk4eHVhN0t5UzE?oc=5"
+   "id": "N9",
+   "title": "Sticky US inflation keeps Fed on track for 2027 rate hikes",
+   "source": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNVDRRWHVwVV9YWWJHc1FpQ0JiMWx2M1hSS2xIbkc5dVdqaDYzeGc4XzRMUVozMTBpZWdGc0E3TWVCdEtzSkpNZ3VDNTJBandZZzNPOC0zanc5MVNkc3VGZFI0aTdELU9TVTNreE5vVUY0MUZzWnNIMjI1SHRFcEwtdEc1a0FZYjVnb05RMnhaS3g3R2c5?oc=5"
   },
   {
-   "id": "N26",
-   "title": "Indeks WIG20 wzrósł o 0,08% na zamknięciu we wtorek",
+   "id": "N12",
+   "title": "Perps roundup: Tech stocks climb even as inflation keeps Fed rate hikes in play",
+   "source": "Kalshi News",
+   "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOMGdndU5aWWtWaXluWXlETUlBUEVHRG1JQUU5MlMwZHhyWkU5anFDSlZUa1NqWWxuUVJmOC1lWW96V2RDOTVWVUcweGphNTJ0NkJhbVJyRlA3blZEX3dEZTJaNzZZeUpZT1RwSlhEcXI3ck1YclpjVldQWWxSazl6bWp3?oc=5"
+  },
+  {
+   "id": "N15",
+   "title": "Financial Stocks Rise As Rate Hike Expectations Grow",
+   "source": "Finimize",
+   "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPZnlGY2d6SGR4anZXY2FMQWdBSXlBRFh5UHhiM2REdWxDOWFBMkEzN3ZYZjczbzlsR183dUltNEhrcm1DNUhLak5XV2Q5MUJnUHpoMjd3ZDJGWFd3a1pIa2dJQi1vMFhqb3RpWS0tbWlLakdIRnhxNmdVbFpiYzlUNHlSU2dPSjZ2?oc=5"
+  },
+  {
+   "id": "N25",
+   "title": "GPW przed świętami w kolorze zielonym. WIG20 powyżej 4 100 pkt, NewConnect przyspiesza",
    "source": "Inwestycje.pl",
-   "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPZy0xSEtGdzdyRFY5enE5TXljQnM4andOYVhBVnI4RTNTQUUyekhpbjhDY3dXZHdCVk4tcnI4ZDY3OGxBTjc5ZWgzNmNNb1ZnMDVZSXJlTGtsM2FLeV81R09wU01ZTUVxUjFlb0FHNzdKeUpjNWl5MmlpVVVxR090elQ0cE1yZw?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNOC01cWY5Q3R0VWU2WkEwazJjM3h0NzdPdmIwMUI4Y3dwTlV3WFh2dnRmT1IwU19qbDVWbEIzVU80SW43UjA3NXd4RzZSSHpjYlVUbHpya3NhQjRJOXVDMkd3dWRjeU5CdV9meTBxV2ZjQnpuNm9UN0xTZlZmcVhOZXhBQnZjTEFjNE9OSDNIaGVJWTdQMVlrb1BGZGFfMVdoYXR2UHZyanM2RUlvNEN1eVcxRVE?oc=5"
   },
   {
    "id": "N30",
-   "title": "Orlen sprzedaje jeden z biznesów, Kombinat ciąży WIG20, a Asbis mWIG40. Przedświąteczny spadek obrotów na GPW",
-   "source": "Bankier.pl",
-   "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxNT1FZdlc2NUNZaFNPdkt0R3JRY2tselZBQnR6QThvZjBqemxxdnVqekV2cFQtckZwckpNd29zbjNvVXF0aDkxXzgyTWlVRkxtbHRQRDZWblRJbEJ0OXptR2RwZkpHYkdQMHhxd2t0UXhXS1ZPSEVOUC04U1pVMkh6enNldE00clg5X09hZk9rM0Y1M3dwTkRINFJWS1JnbDU1ZWxXVl9qbmFmdTkwcGJSYmI5ZXhZV0tNY0pfVTVHOG9uUThGeVhtZzRoZEJGZkYxTGlrakFfMzhnUFBWWm9QcDZCTzhpdlk?oc=5"
+   "title": "Indeks WIG20 wzrósł o 1,00% na zamknięciu w środę",
+   "source": "Inwestycje.pl",
+   "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQSWhCVmJIMGtUai1JOGFHcjIzU09wT1l1cW55UjRvTVY4UDBBZjhIajBJQ3RrS0I3WHRiRy1YRzZsYzNzT2prTVFJUFMyWV9RRlZoWDQ3Q3NzdUM5dFBHRC1VbFJRRUhZLUZ0a19BN0FEbVo2U0VleGszN0pVWWl0R2xFSTZDZw?oc=5"
+  },
+  {
+   "id": "N31",
+   "title": "Indeksy w Warszawie podążają śladem zagranicy. mWIG40 z nowym rekordem",
+   "source": "Parkiet.com",
+   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQd3lmSUxYUnJfYktDNkdwYTN2S3VPR1BYWjdUZERocGExb3RmTm1hY2FDUnhEMlVUN29WUlNLQWs4d2ZJbl9lWXhUcVBOeWtwdVB5WFR0YVVSdllIR0xwODc0YkRZWXNaVHk2Ukw3ek0zZ29yVU9kWUQ0RS1LZ2xRMFdfZ0s2ZEgwZVZuem1DVUpUakZQMU95enlQNUFYOXh5d2I2VXREaVRSNmRDS2NTRzFR?oc=5"
   }
  ],
  "dropped": 0
