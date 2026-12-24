@@ -1,23 +1,9 @@
 {
   "variant": "C1",
-  "last_date": "2026-12-22",
-  "cash": 280.192043,
-  "equity": 993.83707,
+  "last_date": "2026-12-23",
+  "cash": 563.04213,
+  "equity": 1002.352123,
   "positions": [
-    {
-      "symbol": "OPL.WA",
-      "market": "GPW",
-      "shares": 15.0,
-      "entry_date": "2026-11-25",
-      "entry_price": 16.6799835015,
-      "stop": 17.111799992761114,
-      "initial_stop": 15.428177979126547,
-      "cost_pln": 250.1997525225,
-      "risk_pln": 18.77708283560181,
-      "days_held": 20,
-      "pending_exit": "time",
-      "last_close": 18.700001
-    },
     {
       "symbol": "DNP.WA",
       "market": "GPW",
@@ -28,9 +14,9 @@
       "initial_stop": 34.12259203581635,
       "cost_pln": 222.33300000000003,
       "risk_pln": 17.597447785101892,
-      "days_held": 6,
+      "days_held": 7,
       "pending_exit": null,
-      "last_close": 37.080002
+      "last_close": 37.360001
     },
     {
       "symbol": "PGE.WA",
@@ -42,10 +28,20 @@
       "initial_stop": 14.897088551445574,
       "cost_pln": 213.25939698050004,
       "risk_pln": 19.59724581170759,
-      "days_held": 4,
+      "days_held": 5,
       "pending_exit": null,
-      "last_close": 16.205
+      "last_close": 16.549999
     }
   ],
-  "pending": []
+  "pending": [
+    {
+      "symbol": "PZU.WA",
+      "market": "GPW",
+      "date": "2026-12-23",
+      "close": 67.559998,
+      "stop": 63.988754332923136,
+      "score": 1.0171033749733602,
+      "atr": 1.4284974668307442
+    }
+  ]
 }

@@ -1,34 +1,37 @@
 {
-  "data_until": "2026-12-22",
+  "data_until": "2026-12-23",
   "variants": {
     "A1": {
       "strategy": "A_reversal",
       "role": "champion",
       "paper_start": "2026-11-06",
       "trades": 2,
-      "final_equity": 989.49,
-      "return_pct": -1.05,
+      "final_equity": 989.6,
+      "return_pct": -1.04,
       "max_drawdown_pct": -1.5,
-      "return_after_tax_pct": -1.05,
-      "sharpe": -2.94,
+      "return_after_tax_pct": -1.04,
+      "sharpe": -2.86,
       "win_rate_pct": 0.0,
       "avg_r": -0.432,
       "profit_factor": 0.0,
       "avg_days": 2.5,
       "t_stat": -7.98,
-      "open_positions": [],
-      "signals_next_session": [
+      "open_positions": [
         {
           "symbol": "PCO.WA",
-          "close": 49.01,
-          "stop": 43.4964,
-          "score": 1.2816
-        },
+          "entry_date": "2026-12-23",
+          "entry_price": 49.0735,
+          "stop": 43.4864,
+          "days": 1,
+          "pending_exit": null
+        }
+      ],
+      "signals_next_session": [
         {
           "symbol": "ZAB.WA",
-          "close": 31.42,
-          "stop": 30.7485,
-          "score": 1.1176
+          "close": 31.44,
+          "stop": 30.7907,
+          "score": 1.1148
         }
       ]
     },
@@ -37,11 +40,11 @@
       "role": "champion",
       "paper_start": "2026-11-06",
       "trades": 2,
-      "final_equity": 966.31,
-      "return_pct": -3.37,
+      "final_equity": 966.17,
+      "return_pct": -3.38,
       "max_drawdown_pct": -4.07,
-      "return_after_tax_pct": -3.37,
-      "sharpe": -4.51,
+      "return_after_tax_pct": -3.38,
+      "sharpe": -4.46,
       "win_rate_pct": 0.0,
       "avg_r": -1.019,
       "profit_factor": 0.0,
@@ -52,8 +55,8 @@
           "symbol": "OPL.WA",
           "entry_date": "2026-12-15",
           "entry_price": 18.4176,
-          "stop": 17.1118,
-          "days": 6,
+          "stop": 17.1735,
+          "days": 7,
           "pending_exit": null
         }
       ],
@@ -68,7 +71,7 @@
       "return_pct": -0.71,
       "max_drawdown_pct": -1.16,
       "return_after_tax_pct": -0.72,
-      "sharpe": -2.11,
+      "sharpe": -2.08,
       "win_rate_pct": 0.0,
       "avg_r": -0.453,
       "profit_factor": 0.0,
@@ -82,31 +85,33 @@
       "role": "challenger",
       "paper_start": "2026-11-11",
       "trades": 0,
-      "final_equity": 1000.0,
-      "return_pct": 0.0,
+      "final_equity": 1000.11,
+      "return_pct": 0.01,
       "max_drawdown_pct": 0.0,
-      "return_after_tax_pct": 0.0,
-      "sharpe": 0.0,
-      "open_positions": [],
-      "signals_next_session": [
+      "return_after_tax_pct": 0.01,
+      "sharpe": 2.95,
+      "open_positions": [
         {
           "symbol": "PCO.WA",
-          "close": 49.01,
-          "stop": 43.4964,
-          "score": 1.2816
+          "entry_date": "2026-12-23",
+          "entry_price": 49.0735,
+          "stop": 43.4864,
+          "days": 1,
+          "pending_exit": null
         }
-      ]
+      ],
+      "signals_next_session": []
     },
     "B4": {
       "strategy": "B_breakout",
       "role": "challenger",
       "paper_start": "2026-11-11",
       "trades": 1,
-      "final_equity": 985.19,
-      "return_pct": -1.48,
+      "final_equity": 985.05,
+      "return_pct": -1.5,
       "max_drawdown_pct": -2.18,
-      "return_after_tax_pct": -1.48,
-      "sharpe": -3.19,
+      "return_after_tax_pct": -1.5,
+      "sharpe": -3.17,
       "win_rate_pct": 0.0,
       "avg_r": -1.017,
       "profit_factor": 0.0,
@@ -117,8 +122,8 @@
           "symbol": "OPL.WA",
           "entry_date": "2026-12-15",
           "entry_price": 18.4176,
-          "stop": 17.1118,
-          "days": 6,
+          "stop": 17.1735,
+          "days": 7,
           "pending_exit": null
         }
       ],
@@ -128,32 +133,24 @@
       "strategy": "C_reclaim",
       "role": "champion",
       "paper_start": "2026-11-11",
-      "trades": 3,
-      "final_equity": 993.84,
-      "return_pct": -0.62,
+      "trades": 4,
+      "final_equity": 1002.35,
+      "return_pct": 0.24,
       "max_drawdown_pct": -4.0,
-      "return_after_tax_pct": -0.62,
-      "sharpe": -0.32,
-      "win_rate_pct": 0.0,
-      "avg_r": -0.831,
-      "profit_factor": 0.0,
-      "avg_days": 12.3,
-      "t_stat": -3.69,
+      "return_after_tax_pct": 0.24,
+      "sharpe": 0.21,
+      "win_rate_pct": 25.0,
+      "avg_r": -0.188,
+      "profit_factor": 0.96,
+      "avg_days": 14.2,
+      "t_stat": -0.28,
       "open_positions": [
-        {
-          "symbol": "OPL.WA",
-          "entry_date": "2026-11-25",
-          "entry_price": 16.68,
-          "stop": 17.1118,
-          "days": 20,
-          "pending_exit": "time"
-        },
         {
           "symbol": "DNP.WA",
           "entry_date": "2026-12-15",
           "entry_price": 37.0555,
           "stop": 34.2087,
-          "days": 6,
+          "days": 7,
           "pending_exit": null
         },
         {
@@ -161,22 +158,29 @@
           "entry_date": "2026-12-17",
           "entry_price": 16.4046,
           "stop": 14.8971,
-          "days": 4,
+          "days": 5,
           "pending_exit": null
         }
       ],
-      "signals_next_session": []
+      "signals_next_session": [
+        {
+          "symbol": "PZU.WA",
+          "close": 67.56,
+          "stop": 63.9888,
+          "score": 1.0171
+        }
+      ]
     },
     "B5": {
       "strategy": "B_breakout",
       "role": "challenger",
       "paper_start": "2026-11-13",
       "trades": 2,
-      "final_equity": 991.78,
-      "return_pct": -0.82,
+      "final_equity": 997.64,
+      "return_pct": -0.24,
       "max_drawdown_pct": -3.68,
-      "return_after_tax_pct": -0.82,
-      "sharpe": -0.96,
+      "return_after_tax_pct": -0.24,
+      "sharpe": -0.23,
       "win_rate_pct": 0.0,
       "avg_r": -1.019,
       "profit_factor": 0.0,
@@ -187,24 +191,24 @@
           "symbol": "OPL.WA",
           "entry_date": "2026-12-15",
           "entry_price": 18.4176,
-          "stop": 17.1118,
-          "days": 6,
+          "stop": 17.1735,
+          "days": 7,
           "pending_exit": null
         },
         {
           "symbol": "CBF.WA",
           "entry_date": "2026-12-15",
           "entry_price": 232.8966,
-          "stop": 227.9491,
-          "days": 6,
+          "stop": 229.4099,
+          "days": 7,
           "pending_exit": null
         },
         {
           "symbol": "GPP.WA",
           "entry_date": "2026-12-18",
           "entry_price": 59.6785,
-          "stop": 55.5682,
-          "days": 3,
+          "stop": 57.349,
+          "days": 4,
           "pending_exit": null
         }
       ],
@@ -214,32 +218,24 @@
       "strategy": "C_reclaim",
       "role": "challenger",
       "paper_start": "2026-11-13",
-      "trades": 4,
-      "final_equity": 1039.24,
-      "return_pct": 3.92,
+      "trades": 5,
+      "final_equity": 1045.22,
+      "return_pct": 4.52,
       "max_drawdown_pct": -4.85,
-      "return_after_tax_pct": 3.92,
-      "sharpe": 2.2,
-      "win_rate_pct": 25.0,
-      "avg_r": -0.05,
-      "profit_factor": 0.69,
-      "avg_days": 10.2,
-      "t_stat": -0.07,
+      "return_after_tax_pct": 4.17,
+      "sharpe": 2.46,
+      "win_rate_pct": 40.0,
+      "avg_r": 0.307,
+      "profit_factor": 1.4,
+      "avg_days": 12.2,
+      "t_stat": 0.44,
       "open_positions": [
-        {
-          "symbol": "OPL.WA",
-          "entry_date": "2026-11-25",
-          "entry_price": 16.68,
-          "stop": 17.1118,
-          "days": 20,
-          "pending_exit": "time"
-        },
         {
           "symbol": "APR.WA",
           "entry_date": "2026-12-15",
           "entry_price": 28.2344,
           "stop": 28.4468,
-          "days": 6,
+          "days": 7,
           "pending_exit": null
         },
         {
@@ -247,61 +243,59 @@
           "entry_date": "2026-12-17",
           "entry_price": 16.4046,
           "stop": 14.8971,
-          "days": 4,
+          "days": 5,
           "pending_exit": null
-        }
-      ],
-      "signals_next_session": [
+        },
         {
           "symbol": "VOX.WA",
-          "close": 151.8,
-          "stop": 139.251,
-          "score": 1.1881
-        }
-      ]
-    },
-    "C3": {
-      "strategy": "C_reclaim",
-      "role": "challenger",
-      "paper_start": "2026-11-20",
-      "trades": 1,
-      "final_equity": 1026.7,
-      "return_pct": 2.67,
-      "max_drawdown_pct": -1.63,
-      "return_after_tax_pct": 2.66,
-      "sharpe": 2.11,
-      "win_rate_pct": 100.0,
-      "avg_r": 0.026,
-      "profit_factor": null,
-      "avg_days": 20.0,
-      "t_stat": 0.0,
-      "open_positions": [
-        {
-          "symbol": "OPL.WA",
-          "entry_date": "2026-11-25",
-          "entry_price": 16.68,
-          "stop": 16.5824,
-          "days": 20,
-          "pending_exit": "time"
-        },
-        {
-          "symbol": "PCO.WA",
-          "entry_date": "2026-11-27",
-          "entry_price": 50.2152,
-          "stop": 48.2493,
-          "days": 18,
-          "pending_exit": null
-        },
-        {
-          "symbol": "DNP.WA",
-          "entry_date": "2026-12-22",
-          "entry_price": 36.8051,
-          "stop": 33.9726,
+          "entry_date": "2026-12-23",
+          "entry_price": 152.2554,
+          "stop": 139.9025,
           "days": 1,
           "pending_exit": null
         }
       ],
       "signals_next_session": []
+    },
+    "C3": {
+      "strategy": "C_reclaim",
+      "role": "challenger",
+      "paper_start": "2026-11-20",
+      "trades": 3,
+      "final_equity": 1026.85,
+      "return_pct": 2.68,
+      "max_drawdown_pct": -1.63,
+      "return_after_tax_pct": 2.25,
+      "sharpe": 2.08,
+      "win_rate_pct": 66.7,
+      "avg_r": 0.416,
+      "profit_factor": 3.25,
+      "avg_days": 19.3,
+      "t_stat": 0.61,
+      "open_positions": [
+        {
+          "symbol": "DNP.WA",
+          "entry_date": "2026-12-22",
+          "entry_price": 36.8051,
+          "stop": 33.9726,
+          "days": 2,
+          "pending_exit": null
+        }
+      ],
+      "signals_next_session": [
+        {
+          "symbol": "PGE.WA",
+          "close": 16.55,
+          "stop": 15.1096,
+          "score": 1.3243
+        },
+        {
+          "symbol": "PZU.WA",
+          "close": 67.56,
+          "stop": 63.9888,
+          "score": 1.0171
+        }
+      ]
     }
   }
 }
