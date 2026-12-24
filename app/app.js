@@ -2562,21 +2562,40 @@ $fresh.onclick = () => $fresh.classList.toggle('open');
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 renderFresh();
 route();
-// Odświeżanie co 5 minut (dane z sesji pojawiają się co ~15 min); wykres nie jest przeładowywany.
-setInterval(async () => {
+// Odświeżanie danych co minutę, ale widok przebudowuje się TYLKO gdy przyszły nowe dane (nowy eksport, co ~15 min)
+// i tylko na ekranach z danymi na bieżąco (Dziś, Na żywo, Strategie). Nauka, Zadania, dziennik, wykres spółki,
+// asystent i Na żywo co do sekundy nie są ruszane. Gdy ktoś coś wpisuje, przebudowa czeka na następną okazję.
+// Zgłoszenie właściciela 24.12.2026: „strona co jakiś czas się resetuje”.
+let LAST_GEN = null;
+load('meta.json').then(m => { LAST_GEN = m.generated_utc; }).catch(() => {});
+const AUTO_PAGES = new Set(['', 'cfd', 'variants']);
+async function refreshIfNew() {
   if (document.hidden) return;
+  let gen = null;
+  try { gen = (await fetch('data/meta.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null))?.generated_utc; } catch { return; }
+  if (!gen || gen === LAST_GEN) return;                                  // nic nowego – nic nie ruszamy
+  const ae = document.activeElement;
+  if (ae && $view.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;   // ktoś pisze – spróbujemy za minutę
+  LAST_GEN = gen;
   for (const k of Object.keys(cache)) delete cache[k];
   renderFresh();
-  if (location.hash.startsWith('#/chart/') || location.hash.startsWith('#/asystent') || LV) return;
-  // po odświeżeniu danych widok zostaje: przewinięcie strony, otwarte sekcje i – jeśli ktoś cofnął wykres – jego położenie
-  const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open) };
+  const [, page = ''] = location.hash.split('/');
+  if (!AUTO_PAGES.has(page) || (page === 'cfd' && /^\d{4}-/.test(location.hash.split('/')[3] || '')) || LV) return;
+  // widok zostaje: przewinięcie strony, otwarte sekcje, wyróżniona strategia i – jeśli ktoś cofnął wykres – jego położenie
+  const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open), focus: CFD_FOCUS, hash: location.hash };
   if (chart) {
     const list = chart.getDataList(), vr = chart.getVisibleRange();
     if (list.length && vr.realTo < list.length - 1) keep.chart = { space: chart.getBarSpace().bar, ts: list[Math.max(0, vr.realTo - 1)].timestamp };
   }
   await route();
+  if (location.hash !== keep.hash) return;
   $view.querySelectorAll('details').forEach((d, i) => { if (keep.open[i] != null) d.open = keep.open[i]; });
   if (keep.chart && chart) { chart.setBarSpace(keep.chart.space); chart.scrollToTimestamp(keep.chart.ts, 0); }
+  if (keep.focus && page === 'cfd') cfdFocus(keep.focus, true);
   window.scrollTo(0, keep.y);
-}, 5 * 60e3);
+}
+setInterval(refreshIfNew, 60e3);
+window.appRefresh = refreshIfNew;   // do testów
+window.appFocus = sid => cfdFocus(sid, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshIfNew(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
