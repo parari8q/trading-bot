@@ -17,6 +17,9 @@ async function load(name) {
       return r.json();
     }).then(j => {
       if (name === 'cfd.json') for (const m of j.markets || []) if (m.assist && m.assist.basis) BASIS[m.id] = m.assist.basis;
+      // emerytowane wersje już nie grają – nie pokazujemy ich w aplikacji (decyzja właściciela 24.12.2026);
+      // ich historia zostaje w repozytorium (state/ledger, state/portfolios, changelog)
+      if (name === 'variants.json' && Array.isArray(j)) return j.filter(v => v.role !== 'retired');
       return j;
     }).catch(e => { delete cache[name]; throw e; });
   }

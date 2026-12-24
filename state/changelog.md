@@ -141,3 +141,5 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   strategie (`config/featured.yaml` → `meta.json`, wybór według testów odporności z 23–24.12: Szum + stop, Szum + ochrona,
   ORB 30 zlec., C1, B1, B5, z uzasadnieniem w apce) są też domyślnie na wykresie Na żywo (przyciski „sprawdzone” / „wszystkie”)
   i na górze rankingu CFD. Pozostałe dalej grają na niby. Bez zmian w strategiach i portfelach.
+- **2026-12-24** – Na prośbę właściciela emerytowane wersje (dziś A2 i B2, w przyszłości kolejne) nie są już pokazywane
+  w aplikacji – już nie grają. Ich historia zostaje bez zmian w `state/ledger/`, `state/portfolios/`, `state/variants.json` i changelogu.
