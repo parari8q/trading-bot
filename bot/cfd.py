@@ -184,6 +184,14 @@ STRATEGIES = {
         "source": "Szlifowanie 22.12.2026: 1134 zagrania 2019–2026, lepiej niż bez stopu w obu okresach (research/cfd_polish.py)",
         "url": "https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy",
     },
+    "noise1g": {
+        "name": "Wyjście z szumu – ochrona zysku", "short": "Szum + ochrona",
+        "rule": "Jak „Szum + stop”, ale gdy zysk dojdzie do 2 R, pozycja zamyka się, jeśli cena odda połowę najlepszego "
+                "zysku (np. było +3 R → wyjście przy +1,5 R). Reszta zasad bez zmian.",
+        "source": "Test 24.12.2026: 1134 zagrania 2019–2026 na świecach 1-min – ten sam średni wynik co „Szum + stop” "
+                  "(+0,25 R) przy mniejszych wahaniach (research/cfd_polish.py etap5). Pretendent.",
+        "url": "https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy",
+    },
     "orb30": {
         "name": "Wybicie z 30 minut", "short": "ORB 30",
         "rule": "Zakres pierwszych 30 minut ({o}–{o30}). Zamknięcie świecy nad zakresem = kupno, pod zakresem = "
@@ -518,10 +526,15 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
     if force_dir is None and prev_close and len(prev_days) >= NOISE_DAYS // 2:
         out.extend(_noise(day, prev_close, prev_days, equity.get("noise", CAPITAL), complete, eod))
         out.extend(_noise(day, prev_close, prev_days, equity.get("noise1r", CAPITAL), complete, eod, key="noise1r", hard=True))
+        out.extend(_noise(day, prev_close, prev_days, equity.get("noise1g", CAPITAL), complete, eod, key="noise1g", hard=True,
+                          give=True))
     return out
 
 
-def _noise(day, prev_close, prev_days, eq, complete, eod, key="noise", hard=False) -> list[Trade]:
+GIVE_AFTER_R, GIVE_FRAC = 2.0, 0.5     # Szum z ochroną zysku: po dojściu do +2R wyjście, gdy oddamy połowę zysku
+
+
+def _noise(day, prev_close, prev_days, eq, complete, eod, key="noise", hard=False, give=False) -> list[Trade]:
     sig = _sigma(prev_days)
     o = day["Open"].to_numpy(); c = day["Close"].to_numpy(); hh = day["High"].to_numpy(); ll = day["Low"].to_numpy()
     op = o[0]
@@ -531,13 +544,26 @@ def _noise(day, prev_close, prev_days, eq, complete, eod, key="noise", hard=Fals
     vwap = tp.expanding().mean().to_numpy()          # brak wolumenu indeksu: VWAP ≈ średnia cena typowa
     trades: list[Trade] = []
     pos: Trade | None = None
+    best = None
     for j in range(len(day)):
+        if give and pos is not None and j >= pos.entry_i and j <= eod:
+            sd0 = pos.notes["_sd"]
+            g0 = pos.dir * (best - pos.entry) / sd0
+            if g0 >= GIVE_AFTER_R:
+                floor = pos.entry + pos.dir * (1 - GIVE_FRAC) * g0 * sd0
+                if (pos.dir > 0 and ll[j] <= floor) or (pos.dir < 0 and hh[j] >= floor):
+                    gap = (pos.dir > 0 and o[j] < floor) or (pos.dir < 0 and o[j] > floor)
+                    pos.exit_i, pos.exit, pos.reason = j, float(o[j] if gap else floor), "ochrona zysku"
+                    trades.append(_finish(pos, day, eq, pos.notes.pop("_sd")))
+                    pos = None
         if hard and pos is not None and j >= pos.entry_i and j <= eod and (
                 (pos.dir > 0 and ll[j] <= pos.stop) or (pos.dir < 0 and hh[j] >= pos.stop)):
             gap = (pos.dir > 0 and o[j] < pos.stop) or (pos.dir < 0 and o[j] > pos.stop)
             pos.exit_i, pos.exit, pos.reason = j, float(o[j] if gap else pos.stop), "stop"
             trades.append(_finish(pos, day, eq, pos.notes.pop("_sd")))
             pos = None
+        if pos is not None and j >= pos.entry_i:
+            best = max(best, hh[j]) if pos.dir > 0 else min(best, ll[j])
         if offs[j] < 25 or (offs[j] + BAR_MIN) % 30:
             continue                                  # decyzje co 30 min od otwarcia, na zamknięciu świecy
         k = offs[j]
@@ -556,6 +582,7 @@ def _noise(day, prev_close, prev_days, eq, complete, eod, key="noise", hard=Fals
             sd = max(abs(o[j + 1] - line), 0.002 * o[j + 1])
             pos = Trade(key, d, j + 1, float(o[j + 1]), float(o[j + 1] - d * sd), None)
             pos.notes["_sd"] = sd
+            best = pos.entry
             pos.notes["upper"] = round(upper, 2)
             pos.notes["lower"] = round(lower, 2)
     if pos is not None:
