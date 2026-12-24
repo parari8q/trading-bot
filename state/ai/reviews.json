@@ -26,27 +26,27 @@
   ]
  },
  "orb15d": {
-  "hash": "c3c4fbc91200",
-  "date": "2026-12-23",
+  "hash": "81c7a7cd02dc",
+  "date": "2026-12-24",
   "verdict": "słaba",
-  "summary": "Strategia generuje systematyczne straty na obu indeksach (US100 i US30) oraz traci w każdym rocznym okresie testowym. Symulacja zawiera istotne błędy wykonawcze na danych 5-minutowych, które zniekształcają rzeczywiste zachowanie zleceń w trakcie trwania świecy.",
+  "summary": "Strategia traci pieniądze na obu rynkach w teście, a jej założenia cierpią na podstawowe wady mikrostruktury: stop loss i cel są zbyt małe w stosunku do kosztów transakcyjnych i typowej wielkości świecy.",
   "holes": [
    {
-    "title": "Systematyczne straty i brak przewagi rynkowej",
-    "text": "Wyniki strategii są ujemne dla obu badanych aktywów (US100: -0,091 R, US30: -0,216 R). Z notatek z testów wynika, że ten konkretny wariant parametrów (5/15/15) przynosił straty w każdym badanym roku od 2019 do 2026 ze średnią -0,13 R i statystycznie istotnym współczynnikiem t = -5,7.",
-    "test": "Uruchom test na danych 1-minutowych i porównaj skumulowane R strategii z losowym wyborem kierunku pozycji (force_dir) przy tych samych poziomach stop i cel.",
+    "title": "Zbyt ciasny stop w relacji do spreadu i poślizgu",
+    "text": "Stop 15 pkt i cel 15 pkt (stosunek zysku do ryzyka 1:1) przy koszcie wejścia i wyjścia 1,5 pkt na US100 oznaczają, że same opłaty zabierają co najmniej 10-20% planowanego ruchu. Przy skuteczności na poziomie 50% matematycznie gwarantuje to ciągłą stratę, co widać w ujemnym wyniku (-0,123 R na US100 i -0,183 R na US30).",
+    "test": "Przelicz w arkuszu próg rentowności: sprawdź, jakiej skuteczności (win rate) wymaga strategia przy celu 15 pkt, stopie 15 pkt i realnym koszcie 1,5 pkt w obie strony, a następnie porównaj to z 50% uzyskanym w teście.",
     "weight": "wysoka"
    },
    {
-    "title": "Nierealistyczna symulacja wyjść w świecy wejścia",
-    "text": "Kod w funkcji `_run` w świecy otwarcia pozycji (`j == i`) ocenia realizację stop-lossa i celu dopiero po cenie zamknięcia świecy (`c[j]`). Przy świecach 5-minutowych cena mogła najpierw uderzyć w stop-loss lub cel, a dopiero potem zamknąć się w zupełnie innym miejscu, co daje błędne wyniki w backteście.",
-    "test": "Przeprowadź symulację z użyciem danych tickowych lub 1-sekundowych wyłącznie dla świec, w których nastąpiło aktywowanie zlecenia oczekującego.",
+    "title": "Nierealistyczne rozstrzyganie zleceń wewnątrz jednej świecy",
+    "text": "Wejście następuje ze zlecenia oczekującego w trakcie trwania świecy, a stop wynosi zaledwie 15 pkt. Zakres pojedynczej świecy często przekracza cały stop, więc kod musi zgadywać kolejność ruchów (np. za pomocą uproszczenia O-L-H-C). Na rzeczywistym rynku cena mogła najpierw wybić stop, a w teście zostaje zaliczona jako zysk, lub odwrotnie.",
+    "test": "Przetestuj te same wejścia na danych tickowych lub sekundowych zamiast 1-minutowych/5-minutowych i porównaj, ile razy stop został trafiony przed osiągnięciem celu.",
     "weight": "wysoka"
    },
    {
-    "title": "Ignorowanie świec z obustronnym wybiciem zakresu",
-    "text": "W funkcji `pending()` warunek `if up and dn: return` całkowicie odrzuca sesje, w których pojedyncza świeca wybiła zarówno górny, jak i dolny poziom zlecenia oczekującego. W realnym handlu doszłoby do aktywacji zlecenia (a często obu zleceń z zaliczeniem dwóch stop-lossów), co zaniża ujemne wyniki w testach.",
-    "test": "Zmień kod symulacji tak, aby w przypadku zakreślenia obu poziomów w jednej świecy dopisywał pełną stratę (1 R) i sprawdź wpływ na całkowity wynik.",
+    "title": "Brak przewagi nad rynkiem w zrealizowanych testach",
+    "text": "Strategia w próbie około 65 sesji osiągnęła ujemne wyniki na obu badanych indeksach (US100: -78,94 pkt, US30: -111,55 pkt) przy skuteczności około 49-51%. Wyniki są gorsze niż losowe rzucanie monetą bez kosztów.",
+    "test": "Wykonaj test z losowym kierunkiem pozycji (force_dir) z tym samym stopem i celem na tym samym okresie i sprawdź, czy wynik dynamicznego ORB różni się istotnie statystycznie od losowych wejść po odliczeniu prowizji.",
     "weight": "średnia"
    }
   ]
@@ -84,33 +84,33 @@
   ]
  },
  "orb15d2": {
-  "hash": "e43eeaee134d",
-  "date": "2026-12-23",
+  "hash": "a41e235b097a",
+  "date": "2026-12-24",
   "verdict": "niepewna",
-  "summary": "Strategia ORB 15 dynamiczne (orb15d2) polega na wyznaczaniu barier po pierwszych 15 minutach i szybkim wejściu ze sztywnym stopem 10 pkt oraz celem 40 pkt. Choć wyniki na US100 wykazują zysk, strategia posiada poważne błędy w kodzie symulacji świecy wejścia, jest skrajnie podatna na poślizgi cenowe przy tak ciasnym stopie oraz nosi silne znamiona przetrenowania (dopasowania parametrów pod historię).",
+  "summary": "Strategia charakteryzuje się bardzo ciasnym stopem (10 pkt), przez co jej wyniki są niezwykle wrażliwe na koszty transakcyjne oraz niepewność wynikającą z braku danych tickowych. Ostatni okres testowy obejmuje jedynie około 65 zagrań, co jest zbyt małą próbą, by potwierdzić trwałą przewagę rynkową. Dodatkowo strategia traci na indeksie US30.",
   "holes": [
    {
-    "title": "Nierealistyczna egzekucja na świecy wejścia (ryzyko zaglądania w przyszłość)",
-    "text": "W kodzie funkcji _run na świecy wejścia (gdy j == i oraz podano entry_px) symulacja nie sprawdza zasięgów High i Low, lecz używa ceny zamknięcia Close (c[j]). Przy stopie 10 pkt rynkowy szum na 1-minutowej świecy bardzo często uderza w stop loss przed powrotem cena do zamknięcia, co symulacja ignoruje i błędnie zalicza pozycję jako otwartą lub zyskowną.",
-    "test": "Przetestuj historię wybić na świecach sekundowych lub danych tickowych, aby policzyć, w ilu przypadkach cena w tej samej minucie uderzyła w stop loss 10 pkt przed osiągnięciem celu.",
+    "title": "Zależność od niedokładnych danych minutowych (kolejność ruchów cen)",
+    "text": "Stop loss wynosi tylko 10 punktów, podczas gdy typowa świeca 1-minutowa w momencie wybicia ma zasięg około 33 punktów. Jeśli aktywacja zlecenia i zaliczenie stopa lub celu następuje na tej samej świecy 1-minutowej, dane minutowe nie pokazują, co stało się wcześniej. Przyjęcie optymistycznej kolejności ruchów zawyża wyniki.",
+    "test": "Przeprowadź test strategii na danych tickowych (co do milisekundy) dla całego okresu, aby zweryfikować rzeczywistą kolejność uderzeń w stop loss i cel.",
     "weight": "wysoka"
    },
    {
-    "title": "Skrajna wrażliwość na koszty i poślizgi cenowe",
-    "text": "Stop loss na poziomie 10 pkt powoduje, że już sam bazowy spread i poślizg (1.5 pkt) zabierają 15% dystansu stopa. Z notatek wynika, że przy dwukrotnym wzroście kosztów przewaga spada do zera. Na realnym rynku dynamiczne wybicia niemal zawsze generują większe poślizgi na zleceniach oczekujących.",
-    "test": "Uruchom symulację ze zwiększonym poślizgiem cenowym o dodatkowe 1-2 punkty na wejściu oraz wyjściu i sprawdź, czy końcowy PnL nie spadnie poniżej zera.",
+    "title": "Brak odporności na realne koszty transakcyjne",
+    "text": "Przy stopie 10 punktów koszty spreadu i poślizgu cenowego pożerają znaczną część przewagi. Testy wykazały, że przy nieznacznym zwiększeniu spreadu zysk spada niemal do zera lub zamienia się w stratę.",
+    "test": "Zwiększ w kodzie poślizg cenowy (poslizg_pkt) o 1-2 punkty dla każdej transakcji i sprawdź, czy oczekiwany zysk (avg_r) pozostaje dodatni.",
     "weight": "wysoka"
    },
    {
-    "title": "Przetrenowanie parametrów na danych historycznych (overfitting)",
-    "text": "Wariant został wybrany z ponad 100 przetestowanych kombinacji. Z notatek wynika, że zmiana stopa z 15 pkt na 10 pkt całkowicie odwróciła wynik – z ujemnego (-0.13 R) na dodatni (+0.24 R). Tak wysoka wrażliwość na pojedyncze punkty świadczy o dopasowaniu stopa do szumu historycznego.",
-    "test": "Sprawdź wyniki dla parametrów sąsiednich (stop 8, 9, 11, 12 pkt, cel 35, 45 pkt) na nieznanym zbieżnym okresie historycznym i zweryfikuj stabilność średniego zysku.",
-    "weight": "wysoka"
+    "title": "Brak uniwersalności na innych indeksach",
+    "text": "Strategia przynosi straty na indeksie US30 (avg_r wynosi -0.218 przy 63 zagraniach), a na US500 w ogóle nie działa ze względu na zbyt mały stop w stosunku do kosztów. Działa wyłącznie na jednym wybranym indeksie.",
+    "test": "Przetestuj strategię z tymi samymi proporcjami stopu do celu na innych zmiennych indeksach (np. GER40) i porównaj średni wynik transakcji.",
+    "weight": "średnia"
    },
    {
-    "title": "Mala próba zagrań i brak powtarzalności między indeksami",
-    "text": "Wyniki opierają się na zaledwie 63 zagraniach dla US100 i 61 dla US30. Strategia na US30 jest stratna (-0.184 R), a statystyka t=1.69 dla US100 jest zbyt niska, by jednoznacznie wykluczyć przypadek.",
-    "test": "Przeprowadź test out-of-sample na kolejnych 150-200 sesjach i sprawdź, czy statystyka t wzrośnie powyżej poziomu 2.0.",
+    "title": "Zbyt mała próba w ostatnich wynikach",
+    "text": "Przedstawiony test z okresu wrzesień-grudzień 2026 zawiera jedynie 65 zagrań dla US100, a wynik t=1.57 nie osiąga progu istotności statystycznej. Może to być efekt losowej serii zysków.",
+    "test": "Uruchom symulację z narzuconym losowym kierunkiem zagrań (parametr force_dir) na tej samej próbie i porównaj zysk z obecnym wynikiem.",
     "weight": "średnia"
    }
   ]
