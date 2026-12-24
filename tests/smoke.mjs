@@ -198,8 +198,30 @@ for (const m of ["US100", "US30", "W20"]) await go(`#/cfd/${m}`, `Na żywo ${m}`
   await page.click("#cfdAll"); await page.waitForTimeout(600);
   ok((await page.$$("#cfdF input:checked")).length === allF.length, "Na żywo: trzecie kliknięcie nie zaznacza wszystkich");
   ok((await page.evaluate(() => window.appChart.getOverlays().length)) === nAll, "Na żywo: po „wszystkie” zagrania nie wracają");
+  // wyróżnianie strategii: najechanie na filtr i kliknięcie w zagranie na wykresie
+  const hv = allF.find(v => v !== "noise") || allF[0];
+  await page.hover(`#cfdF label.chip:has(input[value="${hv}"])`); await page.waitForTimeout(300);
+  ok((await page.textContent("#cfdFocus")).includes("Wyróżnione"), "Na żywo: najechanie na strategię jej nie wyróżnia");
+  await page.mouse.move(5, 5); await page.waitForTimeout(300);
+  ok(!(await page.textContent("#cfdFocus")).includes("Wyróżnione"), "Na żywo: po zjechaniu wyróżnienie zostaje");
+  const tp = await page.evaluate(() => {
+    const ov = window.appChart.getOverlays().find(o => o.name === 'simpleAnnotation');
+    if (!ov) return null;
+    const px = window.appChart.convertToPixel([ov.points[0]], { paneId: 'candle_pane' });
+    const r = document.getElementById('kchart').getBoundingClientRect(), p = Array.isArray(px) ? px[0] : px;
+    return { x: r.left + p.x, y: r.top + p.y };
+  });
+  if (tp) {
+    await page.mouse.click(tp.x, tp.y); await page.waitForTimeout(400);
+    ok((await page.textContent("#cfdFocus")).includes("Wyróżnione"), "Na żywo: kliknięcie w zagranie nie wyróżnia strategii");
+    await page.click("#cfdFocusX"); await page.waitForTimeout(300);
+    ok(!(await page.textContent("#cfdFocus")).includes("Wyróżnione"), "Na żywo: „✕ wszystkie” nie wyłącza wyróżnienia");
+  }
   void nNone;
+  ok((await page.evaluate(() => window.appChart.getOverlays().filter(o => o.name === 'orbLabel').length)) === 0, "Na żywo: linie ORB 15 zaśmiecają widok wszystkich strategii");
+  await page.hover('#cfdF label.chip:has(input[value="orb15d"])'); await page.waitForTimeout(300);
   const orb = await page.evaluate(() => window.appChart.getOverlays().filter(o => o.name === 'orbLabel').length);
+  await page.mouse.move(5, 5); await page.waitForTimeout(200);
   ok(orb === 4, `Na żywo: brak linii zakresu ORB 15 (${orb})`);
   check("Na żywo: filtr strategii");
 }
