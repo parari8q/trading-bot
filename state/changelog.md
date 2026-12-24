@@ -143,3 +143,8 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   i na górze rankingu CFD. Pozostałe dalej grają na niby. Bez zmian w strategiach i portfelach.
 - **2026-12-24** – Na prośbę właściciela emerytowane wersje (dziś A2 i B2, w przyszłości kolejne) nie są już pokazywane
   w aplikacji – już nie grają. Ich historia zostaje bez zmian w `state/ledger/`, `state/portfolios/`, `state/variants.json` i changelogu.
+- **2026-12-24** – Zgłoszenie właściciela: „strona co jakiś czas się resetuje”. Przyczyna: co 5 minut aplikacja budowała
+  ekran od nowa, nawet gdy dane się nie zmieniły (gubiąc m.in. wyróżnioną strategię i rozwinięte wiersze). Teraz co minutę
+  sprawdza tylko, czy jest nowy eksport; widok przebudowuje się wyłącznie przy nowych danych, wyłącznie na Dziś / Na żywo /
+  Strategie (nie w Nauce, Zadaniach, dzienniku, wykresie spółki ani asystencie), nigdy w trakcie pisania, z zachowaniem
+  przewinięcia, otwartych sekcji, położenia wykresu i wyróżnionej strategii. Test w `tests/smoke.mjs`.

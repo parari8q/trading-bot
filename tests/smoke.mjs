@@ -381,6 +381,34 @@ for (const id of pzIds) {
   await m.close();
 }
 
+// odświeżanie danych nie resetuje widoku (zgłoszenie właściciela 24.12.2026)
+{
+  // bez klucza Finnhub (z kluczem Na żywo aktualizuje się samo, co do sekundy)
+  const savedKey = await page.evaluate(() => { const k = Object.keys(localStorage).find((x) => /asyst|assist/i.test(x)); const v = k && localStorage.getItem(k); if (k) localStorage.removeItem(k); return [k, v]; });
+  await go("#/cfd", "Odświeżanie: Na żywo", "#kchart");
+  await page.evaluate(() => { document.getElementById("view").firstElementChild.dataset.mark = "1"; });
+  await page.evaluate(() => window.appRefresh());
+  ok(await page.evaluate(() => document.getElementById("view").firstElementChild?.dataset.mark === "1"), "Odświeżanie: widok przebudowany, choć dane się nie zmieniły");
+  const sid = await page.evaluate(() => document.querySelector("#cfdF input:checked")?.value);
+  if (sid) await page.evaluate((s) => window.appFocus(s), sid);
+  await page.route("**/data/meta.json", async (r) => { const res = await r.fetch(); const j = await res.json(); j.generated_utc = "2099-01-01T00:00:00Z"; await r.fulfill({ json: j }); });
+  await page.evaluate(() => window.appRefresh());
+  await page.waitForTimeout(800);
+  ok(await page.evaluate(() => !document.getElementById("view").firstElementChild?.dataset.mark), "Odświeżanie: nowe dane nie odświeżyły Na żywo");
+  if (sid) ok((await page.textContent("#cfdFocus")).includes("Wyróżnione"), "Odświeżanie: wyróżniona strategia znika po odświeżeniu");
+  await page.unroute("**/data/meta.json");
+  // Zadania nie są przebudowywane, nawet gdy przyjdą nowe dane
+  await go("#/zadania", "Odświeżanie: Zadania", ".btn.primary");
+  await page.evaluate(() => { document.getElementById("view").firstElementChild.dataset.mark = "1"; });
+  await page.route("**/data/meta.json", async (r) => { const res = await r.fetch(); const j = await res.json(); j.generated_utc = "2099-01-02T00:00:00Z"; await r.fulfill({ json: j }); });
+  await page.evaluate(() => window.appRefresh());
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => document.getElementById("view").firstElementChild?.dataset.mark === "1"), "Odświeżanie: Zadania przebudowane w trakcie");
+  await page.unroute("**/data/meta.json");
+  if (savedKey[0]) await page.evaluate(([k, v]) => localStorage.setItem(k, v), savedKey);
+  check("Odświeżanie bez resetu");
+}
+
 // okno zgłoszeń
 await page.click(".poebug");
 ok(await page.isVisible(".poebugd"), "Zgłoś błąd: okno się nie otwiera");
