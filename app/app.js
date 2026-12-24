@@ -706,7 +706,7 @@ async function viewCfdStrategies() {
         <div class="row spread"><span>${num(eq, 0)} zł ${pct((eq / 1000 - 1) * 100)}</span>${spark((s.equity || []).map((p, i) => [i, p[1]]))}</div>
         <p class="small muted">${s.test.n ? `${s.test.n} zagrań · średnio ${rr(s.test.avg_r)}${s.test.base_avg_r != null ? ` · losowo ${rr(s.test.base_avg_r)}` : ''}` : 'jeszcze bez zagrań'}</p></a>`; }).join('')}</div>`).join('');
   $view.innerHTML = SEG('cfd') + `
-    <p class="small muted">Pięć strategii z badań nad sesją giełdową, grane na niby na trzech indeksach (Nasdaq 100, Dow Jones, WIG20) po kosztach XTB. Każda para strategia–rynek ma ${num(1000, 0)} zł i ryzyko 1% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
+    <p class="small muted">Pięć strategii z badań nad sesją giełdową, grane na niby na trzech indeksach (Nasdaq 100, Dow Jones, S&P 500) po kosztach XTB. Każda para strategia–rynek ma ${num(1000, 0)} zł i ryzyko 1% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
     <h2>Ranking <span class="muted small">(start 1000 zł, test na ostatnich ~60 sesjach + na niby)</span></h2>
     <div class="tablewrap"><table><thead><tr><th>Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zagrania</th><th class="num hide-sm">Średnio</th><th>Przebieg</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${groups}
@@ -1484,9 +1484,9 @@ async function viewNauka() {
       <a class="step" href="#/zadania"><span class="n">2</span>
         <span style="flex:1"><b>Trening: long czy short?</b><span class="small muted">Prawdziwe wykresy do dnia decyzji, odpowiedź i wyjaśnienie. Rozwiązane: ${sc.n}/${sc.total}${sc.n ? ` · trafne ${Math.round(sc.ok / sc.n * 100)}%` : ''}</span>${bar(sc.n, sc.total)}</span></a>
       <a class="step" href="#/trening"><span class="n">3</span>
-        <span style="flex:1"><b>🎮 Zagraj sesję</b><span class="small muted">Prawdziwa sesja Nasdaqa, Dow Jones albo WIG20 świeca po świecy: kupujesz, sprzedajesz, zamykasz. Na końcu wynik i porównanie z naszymi strategiami.${trLoad().played ? ` Rozegrane: ${trLoad().played}` : ''}</span></span></a>
+        <span style="flex:1"><b>🎮 Zagraj sesję</b><span class="small muted">Prawdziwa sesja Nasdaqa, Dow Jones albo S&P 500 świeca po świecy: kupujesz, sprzedajesz, zamykasz. Na końcu wynik i porównanie z naszymi strategiami.${trLoad().played ? ` Rozegrane: ${trLoad().played}` : ''}</span></span></a>
       <a class="step" href="#/cfd"><span class="n">4</span>
-        <span style="flex:1"><b>Obserwuj na żywo</b><span class="small muted">Strategie CFD na Nasdaq 100, Dow Jones i WIG20 przez całą sesję – zagrania na wykresie, koszty XTB, archiwum sesji.</span></span></a>
+        <span style="flex:1"><b>Obserwuj na żywo</b><span class="small muted">Strategie CFD na Nasdaq 100, Dow Jones i S&P 500 przez całą sesję – zagrania na wykresie, koszty XTB, archiwum sesji.</span></span></a>
     </div>`;
 }
 
@@ -1495,7 +1495,7 @@ const TR_KEY = 'trener';
 const trSave = d => localStorage.setItem(TR_KEY, JSON.stringify(d));
 const trLoad = () => JSON.parse(localStorage.getItem(TR_KEY) || '{"played":0,"sumR":0,"bots":0}');
 let TR = null;
-const STOPS = { US100: [15, 30, 60], US30: [40, 80, 160], W20: [5, 10, 20] };
+const STOPS = { US100: [15, 30, 60], US30: [40, 80, 160], US500: [4, 8, 16], W20: [5, 10, 20] };
 
 async function viewTrener(mid) {
   const c = await load('cfd.json');
@@ -1667,7 +1667,7 @@ const jrLoad = () => JSON.parse(localStorage.getItem(JR_KEY) || '[]');
 const jrSave = a => localStorage.setItem(JR_KEY, JSON.stringify(a));
 const SETUPS = ['A – odbicie', 'B – wybicie', 'C – powrót nad średnią', 'Wybicie z 5 min', 'Wybicie z 30 min', 'Zamknięcie luki', 'Wyjście z szumu', 'Momentum dnia', 'EMA 200', 'Formacja', 'Inny'];
 const MISTAKES = ['FOMO (gonienie ceny)', 'Przesunięty stop', 'Brak stopu', 'Za wcześnie zamknięte', 'Za duża pozycja', 'Odegranie się po stracie', 'Poza planem'];
-const CFD_IDX = { US100: 'Nasdaq 100 (US100)', US30: 'Dow Jones (US30)', W20: 'WIG20 (W20)' };
+const CFD_IDX = { US100: 'Nasdaq 100 (US100)', US30: 'Dow Jones (US30)', US500: 'S&P 500 (US500)', W20: 'WIG20 (W20)' };
 function jrCalc(t) {
   const d = t.dir === 'short' ? -1 : 1, risk = Math.abs(t.entry - t.stop);
   const out = { d, risk };
@@ -1825,10 +1825,10 @@ const asCfg = () => { try { return JSON.parse(localStorage.getItem(AS_KEY) || '{
 const asSet = x => localStorage.setItem(AS_KEY, JSON.stringify({ ...asCfg(), ...x }));
 const asLog = () => { try { return JSON.parse(localStorage.getItem(AS_LOG) || '[]'); } catch { return []; } };
 const asLogSave = l => localStorage.setItem(AS_LOG, JSON.stringify(l.slice(-500)));
-const LIVE_SRC = { US100: 'QQQ', US30: 'DIA' };
+const LIVE_SRC = { US100: 'QQQ', US30: 'DIA', US500: 'SPY' };
 // CFD notowane prawie całą dobę (OANDA przez Finnhub – forex/CFD) – cena bliska XTB także poza sesją USA, jeśli darmowy klucz je obejmuje
-const CFD_SRC = { US100: 'OANDA:NAS100_USD', US30: 'OANDA:US30_USD' };          // ETF-y z notowaniami na żywo (Finnhub, za darmo)
-const PT_VALUE = { US100: 72, US30: 18, W20: 20 };       // zł za 1 pkt przy 1 locie (orientacyjnie: 20 $ / 5 $ / 20 zł)
+const CFD_SRC = { US100: 'OANDA:NAS100_USD', US30: 'OANDA:US30_USD', US500: 'OANDA:SPX500_USD' };          // ETF-y z notowaniami na żywo (Finnhub, za darmo)
+const PT_VALUE = { US100: 72, US30: 18, US500: 180, W20: 20 };       // zł za 1 pkt przy 1 locie (orientacyjnie: 20 $ / 5 $ / 50 $ / 20 zł)
 let AS = null, actx = null;
 
 function stopAssist() {
@@ -1862,13 +1862,16 @@ function asNotify(title, body, up) {
 }
 
 const tzDate = (ms, tz) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+// najmniejsza pozycja w XTB (US500: 0,005 lota wg xtb.com, reszta 0,01)
+const MIN_LOT = { US500: 0.005 };
+const minLot = m => MIN_LOT[m.id] || 0.01;
 const lots = (m, sd) => {
   const c = asCfg(), cap = +(c.capital || 1000), risk = +(c.risk || 1), pv = +(c['pv-' + m.id] || PT_VALUE[m.id] || 20);
-  const riskZl = cap * risk / 100, raw = riskZl / (sd * pv), lot = Math.floor(raw * 100) / 100;
-  return { lot, riskZl, min: sd * pv * 0.01, pv, cap };
+  const ml = minLot(m), riskZl = cap * risk / 100, raw = riskZl / (sd * pv), lot = Math.floor(raw / ml + 1e-9) * ml;
+  return { lot, riskZl, min: sd * pv * ml, ml, pv, cap };
 };
 // depozyt w XTB dla klienta detalicznego (ESMA): główne indeksy dźwignia 1:20 = 5% wartości, WIG20 1:10 = 10%
-const MARGIN = { US100: 0.05, US30: 0.05, W20: 0.10 };
+const MARGIN = { US100: 0.05, US30: 0.05, US500: 0.05, W20: 0.10 };
 const marginZl = (m, lot, price, pv) => lot * price * pv * (MARGIN[m.id] || 0.1);
 
 async function viewAssist(mid) {
@@ -2047,8 +2050,8 @@ function asOrders(trades, sname, now) {
   const open = trades.filter(t => !t.final), done = trades.filter(t => t.final);
   const card = t => {
     const L = lots(m, t.sd), buy = t.dir > 0, tp = t.target != null ? Math.abs(t.target - t.entry) : null;
-    const size = L.lot >= 0.01 ? `<b>${num(L.lot, 2)} lota</b> <span class="muted">(ryzyko ok. ${num(L.lot * t.sd * L.pv, 0)} zł)</span>`
-      : `<span class="down">nawet 0,01 lota to ryzyko ok. ${num(L.min, 0)} zł – więcej niż ${num(L.riskZl, 0)} zł z ustawień</span>`;
+    const size = L.lot >= L.ml ? `<b>${num(L.lot, 3).replace(/0$/, '')} lota</b> <span class="muted">(ryzyko ok. ${num(L.lot * t.sd * L.pv, 0)} zł)</span>`
+      : `<span class="down">nawet ${num(L.ml, 3).replace(/0$/, '')} lota to ryzyko ok. ${num(L.min, 0)} zł – więcej niż ${num(L.riskZl, 0)} zł z ustawień</span>`;
     return `<div class="card asorder ${buy ? 'buy' : 'sell'}" data-key="${t.strategy}|${t.entryT}" style="border-left:5px solid ${CFD_COLOR[t.strategy]}">
       <div class="row spread"><span class="asdir">${t.fresh ? `${buy ? '⬆ KUP' : '⬇ SPRZEDAJ'} ${esc(m.xtb)} po rynku` : `${buy ? '⬆ long' : '⬇ short'} ${esc(m.xtb)} – pozycja trwa`}</span><span class="small muted">${esc(sname[t.strategy])} · ${hm(t.entryT)}</span></div>
       <div class="asgrid">
@@ -2057,8 +2060,8 @@ function asOrders(trades, sname, now) {
         <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `${PX(m.id)}: ${num(D(m.id, t.target), 1)}` : t.strategy.startsWith('noise') ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
         <span>Wielkość</span>${size}<span></span>
       </div>
-      ${(() => { const lot = Math.max(L.lot, 0.01), dep = marginZl(m, lot, t.entry, L.pv), sh = dep / L.cap * 100;
-        return sh >= 30 ? `<div class="why ${sh >= 80 ? 'down' : ''}">💰 Depozyt w XTB ok. <b>${num(dep, 0)} zł</b> za ${num(lot, 2)} lota (dźwignia 1:${Math.round(1 / (MARGIN[m.id] || 0.1))}) – to ${num(sh, 0)}% kapitału ${num(L.cap, 0)} zł.${sh >= 100 ? ' Za mało środków na tę pozycję.' : ' Mały stop = duża pozycja, więc niewielki ruch przeciw zjada dużą część konta.'}</div>` : ''; })()}
+      ${(() => { const lot = Math.max(L.lot, L.ml), dep = marginZl(m, lot, t.entry, L.pv), sh = dep / L.cap * 100;
+        return sh >= 30 ? `<div class="why ${sh >= 80 ? 'down' : ''}">💰 Depozyt w XTB ok. <b>${num(dep, 0)} zł</b> za ${num(lot, 3).replace(/0$/, "")} lota (dźwignia 1:${Math.round(1 / (MARGIN[m.id] || 0.1))}) – to ${num(sh, 0)}% kapitału ${num(L.cap, 0)} zł.${sh >= 100 ? ' Za mało środków na tę pozycję.' : ' Mały stop = duża pozycja, więc niewielki ruch przeciw zjada dużą część konta.'}</div>` : ''; })()}
       ${t.closeNow ? '<div class="why down">⏰ Czas strategii mija – zamknij pozycję po rynku.</div>' : !t.fresh ? `<div class="small muted">Sygnał z ${hm(t.entryT)} (wejście po ${num(D(m.id, t.entry), 1)}). Wg zasad pozycja wciąż trwa, teraz ${rr(t.unrealR)} – wejście teraz byłoby po innej cenie.</div>` : '<div class="small up">Nowy sygnał – wpisz zlecenie teraz.</div>'}
     </div>`;
   };

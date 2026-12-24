@@ -120,3 +120,15 @@ def test_early_close_session_is_full_and_closes_on_time():
         trades = C.simulate_day(day, 19900.0, [], {}, True)
         assert trades and all(tr.exit_i is not None for tr in trades)
         assert C.close_for("2026-12-24") == (13, 0) and C.close_for("2026-12-23") == (16, 0)
+
+
+def test_us500_replaces_w20_but_w20_history_stays():
+    # 24.12.2026 (właściciel): w CFD S&P 500 zamiast WIG20; WIG20 nie jest grany ani pokazywany,
+    # ale jego archiwum i dziennik zostają, a use("W20") dalej działa
+    assert tuple(C.MARKETS) == ("US100", "US30", "US500") and "W20" in C.OLD_MARKETS
+    with C.use("US500"):
+        assert C._archive_path().name == "SPX_5m.csv" and C._ledger_path().name == "US500_ledger.csv"
+        assert C.M.tz == "America/New_York" and C.FUTURES["US500"] == "ES=F" and C.M.volume_from == "SPY"
+    with C.use("W20"):
+        assert C._archive_path().name == "WIG20_5m.csv"
+    assert all(m["id"] != "W20" for m in C.export(fresh=pd.DataFrame(), markets=None)["markets"])
