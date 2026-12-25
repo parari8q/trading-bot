@@ -1,133 +1,115 @@
 {
- "date": "2026-12-24",
- "generated_utc": "2026-12-24T07:05:25Z",
+ "date": "2026-12-25",
+ "generated_utc": "2026-12-25T07:06:18Z",
  "calendar_ok": true,
- "calendar": [],
+ "calendar": [
+  {
+   "time": null,
+   "country": "USA",
+   "name": "Bank Holiday",
+   "title": "Bank Holiday",
+   "impact": "Holiday",
+   "forecast": null,
+   "previous": null
+  }
+ ],
  "quotes": [
   {
    "name": "kontrakt na Nasdaq 100",
    "date": "2026-12-24",
-   "value": 28134.5,
-   "change_pct": -0.03
+   "value": 28272.5,
+   "change_pct": 0.46
   },
   {
    "name": "kontrakt na Dow Jones",
    "date": "2026-12-24",
-   "value": 50619.0,
-   "change_pct": 0.27
+   "value": 50880.0,
+   "change_pct": 0.78
   },
   {
    "name": "Nasdaq 100",
-   "date": "2026-12-23",
-   "value": 27865.04,
-   "change_pct": 1.22
+   "date": "2026-12-24",
+   "value": 28003.51,
+   "change_pct": 0.5
   },
   {
    "name": "Dow Jones",
-   "date": "2026-12-23",
-   "value": 50106.46,
-   "change_pct": 0.65
+   "date": "2026-12-24",
+   "value": 50539.15,
+   "change_pct": 0.86
   },
   {
    "name": "VIX",
-   "date": "2026-12-23",
-   "value": 15.68,
-   "change_pct": -9.63
+   "date": "2026-12-24",
+   "value": 14.82,
+   "change_pct": -5.48
   },
   {
    "name": "rentowność 10-letnich obligacji USA",
-   "date": "2026-12-23",
+   "date": "2026-12-24",
    "value": 5.03,
-   "change_pct": 0.34
+   "change_pct": 0.0
   }
  ],
- "lead": "Dzisiejszy kalendarz makroekonomiczny jest pusty, a rynki znajdują się pod wpływem ostatnich wzrostów w USA oraz przedświątecznych zwyżek na polskiej giełdzie.",
+ "lead": "Dzisiejsza sesja w USA stoi pod znakiem dnia wolnego od pracy, co oznacza brak tradycyjnego handlu na tamtejszych giełdach.",
  "points": [
   {
    "markets": [
-    "US100",
-    "US30"
+    "US30",
+    "US100"
    ],
-   "text": "Kontrakt na Dow Jones rośnie o 0,27%, a kontrakt na Nasdaq 100 notuje niewielki spadek o 0,03%. Wzrosty akcji technologicznych ścierają się z obawami o inflację i dalsze podwyżki stóp procentowych przez Fed, co może wywołać wahania cen.",
+   "text": "Poprzednia sesja przed świąteczną przerwą przyniosła wzrosty, w trakcie których indeks Dow Jones zyskał 0,86%, a Nasdaq 100 wzrósł o 0,5% na tle optymizmu dotyczącego relacji handlowych z Chinami.",
    "src": [
     "Q",
     "N1",
     "N2",
-    "N9"
-   ]
-  },
-  {
-   "markets": [
-    "WIG20"
-   ],
-   "text": "Indeks WIG20 wzrósł na zamknięciu w środę o 1,00% i znalazł się powyżej poziomu 4 100 pkt. Dalszy ruch na polskim rynku może zależeć od zachowania giełd zagranicznych w okresie przedświątecznym.",
-   "src": [
-    "N25",
-    "N30",
-    "N31"
+    "N4"
    ]
   },
   {
    "markets": [
     "US100",
-    "US30"
+    "US30",
+    "US500"
    ],
-   "text": "Rentowność 10-letnich obligacji USA wynosi 5,03 przy wzroście o 0,34%, a indeks zmienności VIX spadł o 9,63% do poziomu 15,68. Zmiany na rynku obligacji i oczekiwania wobec stóp procentowych mogą generować większy ruch na indeksach.",
+   "text": "Indeks zmienności VIX spadł o 5,48% do poziomu 14,82, a rentowność 10-letnich obligacji USA wyniosła 5,03%, podczas gdy inwestorzy analizują dalsze perspektywy stóp procentowych Fed.",
    "src": [
     "Q",
-    "N12",
-    "N15"
+    "N9",
+    "N10"
    ]
   }
  ],
  "news": [
   {
    "id": "N1",
-   "title": "Wall St ends higher on Nvidia but trade choppy as inflation data spurs caution",
+   "title": "Wall Street ends higher on Christmas Eve on trade optimism, megacap gains",
    "source": "Reuters",
-   "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNRkh3N2FNMUlBWm9nSTJVYlRjeUpiUGlZYm9BZ1ozVXhkMFFzRU02VFVzejBEYlBkMW40dFl4WUxvUEd4N25WVUttTGUzbE9nY0lLZkZPMFFqSWl4cVhWcVZHd1l4QW1scnNYREZJWkZmSUNocVkyeThEbUVEYmR4MEwwZVEwMGdyS2w4WTVuRTZkSmNsS1VWeVpOSWlNRWk0a3ZUMXRyRzlwVEE?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOR3ZJV0FWVFd5VzAtN3EtRV8tTllKZkNSTmF5OHFMbkp4eVc5bUJLNGhLTWlzNVh1UXNXbUZsM0R3VEd2NTZ1SlNtMlZZN0FsNi11M2JyZjJoT21sZ1F0OXJTSVJ3MDE3MFd6S09fczFXa0c3dGxVeEN0bjhhYTQ2dUItczU3a0FvTUlJckFSR09GRUFIZ3J3Q2dhRk9xU1VKZnJWRjlETENIbzBCYXZlR2JPbw?oc=5"
   },
   {
    "id": "N2",
-   "title": "U.S. stock futures steady after Wall St gains on trade truce extension",
-   "source": "Investing.com",
-   "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNRGhvcTlIZUdpdEREUDVqeldzVnY2OFJib1BxRDdiWGx4NlF5WVh5SzZRcXd3djZwRzRfZk91dzJTeDdkU21LclRNajYxU3dXTGs3S21iLWZ0emFZb0UxZkJ0NklOREl0TkM3SzV5QlNWeDZoOThwS2tjekt2QVU2LVdPVVR1bUl4VDVidzZrYTZXcm5hV0pmRmV6Sk45bVREd185SUNFVjBtYS1KajdIZl9XSUtNNmhBeWg5ZGtHRmNYVjA?oc=5"
+   "title": "Dow Jones Today: China Trade Truce Lifts Tech, but Chip Bill Could Sink Stocks",
+   "source": "Yahoo Finance",
+   "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOcERyaDBVUUNBY3AxUEs4X2x2QUhoMXpwUEo5SjFxcFhZOC1wMWI2d29iajMzcVhrYUpENHMyLU1OUWUwOUJpa3VrS3g1R3pYSllFbGxLOGRJc2lsZVRGMzRicUg3Si1kZlRPaVBvMnVEV1FQckRlZW1CcnM4aGo2bFRrMTJWV2U3SmtGZUlQSnM3bGtOR05n?oc=5"
+  },
+  {
+   "id": "N4",
+   "title": "Stock Market Today: Dow, S&P 500, Nasdaq Futures Rise on Trade Truce Extension With China — BLIN, SPCX, C",
+   "source": "Benzinga",
+   "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxPdVhGb3NiTmU4cU8wcmJQMkVtdngxTjFqSEZpSElSNlJ4WEZ2VE1BaHNlcEgxOERtVnZtTncxQ1prcnNsRm9PMldtUVA3anZTVTU4UGNOd0w1Wl9BdDNQNHNRXzZ1dWxocUh1OGxEcUNnZmk1RWJaU090WnVZWmRfN2Y1cW1NcTlIVGdQNExRcmtmRXpnRlRBVDU0M1hWSUNNdFo1Z0hmbjhvMHlqMVNlRUJNTThrbW9GRkVHUFV5dkFuSk5TWFo4YTJMRlJPb2J3WXhpWFo3TkxoT0ZCMFRlNC1vdjZ6RlVpaVE2Z1NBMkc5RXBTMGEwQ0JB?oc=5"
   },
   {
    "id": "N9",
-   "title": "Sticky US inflation keeps Fed on track for 2027 rate hikes",
+   "title": "Dollar heads for best year since 2022 on Fed rate outlook, yuan gains",
    "source": "Reuters",
-   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNVDRRWHVwVV9YWWJHc1FpQ0JiMWx2M1hSS2xIbkc5dVdqaDYzeGc4XzRMUVozMTBpZWdGc0E3TWVCdEtzSkpNZ3VDNTJBandZZzNPOC0zanc5MVNkc3VGZFI0aTdELU9TVTNreE5vVUY0MUZzWnNIMjI1SHRFcEwtdEc1a0FZYjVnb05RMnhaS3g3R2c5?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNSTV0bERUNHV5QVIxUUswY01oa2dLVGxHSlVUUHR5VXgzRGZLRTJhbERqM0tCSVJrWjVTY2ZnWXRJZW10UUlyVW1DY1M3M0ZwcmpfNWFZUGlvNU0yMVpTeDV1YmVtQWFCODYyd3pEN2dTdHFVVE13UzZHZi10QTlTaU9rYw?oc=5"
   },
   {
-   "id": "N12",
-   "title": "Perps roundup: Tech stocks climb even as inflation keeps Fed rate hikes in play",
-   "source": "Kalshi News",
-   "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOMGdndU5aWWtWaXluWXlETUlBUEVHRG1JQUU5MlMwZHhyWkU5anFDSlZUa1NqWWxuUVJmOC1lWW96V2RDOTVWVUcweGphNTJ0NkJhbVJyRlA3blZEX3dEZTJaNzZZeUpZT1RwSlhEcXI3ck1YclpjVldQWWxSazl6bWp3?oc=5"
-  },
-  {
-   "id": "N15",
-   "title": "Financial Stocks Rise As Rate Hike Expectations Grow",
-   "source": "Finimize",
-   "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPZnlGY2d6SGR4anZXY2FMQWdBSXlBRFh5UHhiM2REdWxDOWFBMkEzN3ZYZjczbzlsR183dUltNEhrcm1DNUhLak5XV2Q5MUJnUHpoMjd3ZDJGWFd3a1pIa2dJQi1vMFhqb3RpWS0tbWlLakdIRnhxNmdVbFpiYzlUNHlSU2dPSjZ2?oc=5"
-  },
-  {
-   "id": "N25",
-   "title": "GPW przed świętami w kolorze zielonym. WIG20 powyżej 4 100 pkt, NewConnect przyspiesza",
-   "source": "Inwestycje.pl",
-   "url": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNOC01cWY5Q3R0VWU2WkEwazJjM3h0NzdPdmIwMUI4Y3dwTlV3WFh2dnRmT1IwU19qbDVWbEIzVU80SW43UjA3NXd4RzZSSHpjYlVUbHpya3NhQjRJOXVDMkd3dWRjeU5CdV9meTBxV2ZjQnpuNm9UN0xTZlZmcVhOZXhBQnZjTEFjNE9OSDNIaGVJWTdQMVlrb1BGZGFfMVdoYXR2UHZyanM2RUlvNEN1eVcxRVE?oc=5"
-  },
-  {
-   "id": "N30",
-   "title": "Indeks WIG20 wzrósł o 1,00% na zamknięciu w środę",
-   "source": "Inwestycje.pl",
-   "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQSWhCVmJIMGtUai1JOGFHcjIzU09wT1l1cW55UjRvTVY4UDBBZjhIajBJQ3RrS0I3WHRiRy1YRzZsYzNzT2prTVFJUFMyWV9RRlZoWDQ3Q3NzdUM5dFBHRC1VbFJRRUhZLUZ0a19BN0FEbVo2U0VleGszN0pVWWl0R2xFSTZDZw?oc=5"
-  },
-  {
-   "id": "N31",
-   "title": "Indeksy w Warszawie podążają śladem zagranicy. mWIG40 z nowym rekordem",
-   "source": "Parkiet.com",
-   "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQd3lmSUxYUnJfYktDNkdwYTN2S3VPR1BYWjdUZERocGExb3RmTm1hY2FDUnhEMlVUN29WUlNLQWs4d2ZJbl9lWXhUcVBOeWtwdVB5WFR0YVVSdllIR0xwODc0YkRZWXNaVHk2Ukw3ek0zZ29yVU9kWUQ0RS1LZ2xRMFdfZ0s2ZEgwZVZuem1DVUpUakZQMU95enlQNUFYOXh5d2I2VXREaVRSNmRDS2NTRzFR?oc=5"
+   "id": "N10",
+   "title": "Investors eye Fed minutes to close out volatile US stocks year",
+   "source": "Merced Sun-Star",
+   "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQSE00N2tHSG5FOWlfTGQ2RWs5R3FId0tObTd6VzZ3MnB5TzlnV0FMTDlKQ2p4VUNkOC1yd05sUGtVdUxiS0ZKUmt5bW5mVXhaaE1SWFdob2NUV082SDBFTFhwRVE2b0lzRXA3dmpnUTUwd1ZOdGhEWWtQTWxoeEd5Y29SQ0g?oc=5"
   }
  ],
  "dropped": 0
