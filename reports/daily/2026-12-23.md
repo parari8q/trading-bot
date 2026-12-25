@@ -1,5 +1,5 @@
-📊 Plan: GPW 28.12, USA 24.12 (zamknięcie 23.12)
-🌡 VIX 15.7 – spokojnie (-34% w tydzień)
+📊 Plan: GPW 28.12, USA 24.12 (zamknięcia: GPW 23.12, USA 23.12)
+🌡 VIX 14.8 – spokojnie (-27% w tydzień)
 
 A – odbicie (👑 A1):
   🟢 KUP Żabka (ZAB): limit 31.44 zł, SL 30.79 zł (-2.1%), 15 szt. = ~472 zł, ryzyko ~10 zł
@@ -18,6 +18,7 @@ B – wybicie (👑 B1): brak sygnałów
   • A: PGE – brak ~4.8% spadku względem indeksu; sygnał w 5 ses.: 5% (n=7524); po sygnale (spokojnie): 60% zysk., śr. +0.3% (n=192)
 
 ⚠️ Dane:
+  • USA: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 23.12, portfele z tym rynkiem czekają
   • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
 
