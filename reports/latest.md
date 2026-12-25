@@ -1,4 +1,4 @@
-📊 Plan: GPW 28.12, USA 24.12 (zamknięcia: GPW 23.12, USA 23.12)
+📊 Plan: GPW 28.12, USA 25.12 (zamknięcie 24.12)
 🌡 VIX 14.8 – spokojnie (-27% w tydzień)
 
 A – odbicie (👑 A1):
@@ -14,11 +14,10 @@ B – wybicie (👑 B1): brak sygnałów
 
 🔍 Prawie sygnały (info; szanse z 12 lat historii):
   • B: Allegro (ALE) – brak ~0.4% wzrostu do rocznego szczytu; sygnał w 5 ses.: 22% (n=371); po sygnale (spokojnie): 44% zysk., śr. +0.3% (n=239)
+  • B: Visa (V) – brak ~0.0% wzrostu do rocznego szczytu; sygnał w 5 ses.: 19% (n=59); po sygnale (spokojnie): 49% zysk., śr. +1.4% (n=199)
   • B: CD Projekt (CDR) – brak ~1.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1546); po sygnale (spokojnie): 44% zysk., śr. +0.3% (n=239)
-  • A: PGE – brak ~4.8% spadku względem indeksu; sygnał w 5 ses.: 5% (n=7524); po sygnale (spokojnie): 60% zysk., śr. +0.3% (n=192)
 
 ⚠️ Dane:
-  • USA: brak notowań z ostatniej sesji (Yahoo się spóźnia) – dane z 23.12, portfele z tym rynkiem czekają
   • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
 
@@ -39,7 +38,6 @@ B – wybicie (👑 B1): brak sygnałów
      • Cyber_Folks (CBF) 1 szt. 15.12 po 232.90 zł, teraz +9.5%, SL 229.41 zł
      • Grupa Pracuj (GPP) 3 szt. 18.12 po 59.68 zł, teraz +5.2%, SL 57.35 zł
   🧪 C2: 1045 zł (+4.5%), 5 tr., od 13.11
-     ✔️ zamknięta: Orange Polska (OPL) +13.2% (+32.65 zł), limit czasu, 20 ses.
      • Auto Partner (APR) 8 szt. 15.12 po 28.23 zł, teraz +9.8%, SL 28.45 zł
      • PGE 13 szt. 17.12 po 16.40 zł, teraz +0.9%, SL 14.90 zł
      • Voxel (VOX) 1 szt. 23.12 po 152.26 zł, teraz +1.8%, SL 139.90 zł
