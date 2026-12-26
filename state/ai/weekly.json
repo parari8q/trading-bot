@@ -1,6 +1,54 @@
 {
  "reports": [
   {
+   "date": "2026-12-26",
+   "week": "2026-12-26",
+   "generated_utc": "2026-12-26T00:18:07Z",
+   "trades": 1929,
+   "min_trades": 50,
+   "summary": "Część analizowanych strategii, takich jak ORB 15 i Momentum, wykazuje brak przewagi wobec losowego kierunku. W układach typu Szum widoczne jest regularne oddawanie wygenerowanych zysków przed wyjściem z pozycji.",
+   "watch": "W następnym tygodniu warto obserwować wielkość oddawanego zysku od najlepszego momentu w strategiach operujących na szumie rynkowym.",
+   "items": [
+    {
+     "id": "orb15",
+     "kind": "CFD",
+     "name": "ORB 15",
+     "n": 186,
+     "enough": true,
+     "title": "Brak przewagi i oddawanie zysków",
+     "text": "Strategia przy 186 zagraniach osiągnęła średni wynik -0,03 R przy losowym kierunku równym 0,03 R, co oznacza brak przewagi. Zyskowne pozycje oddawały średnio 0,38 R od najlepszego momentu, przy czym szacunkowo średnio najdalej na plus wynosiło 0,83 R."
+    },
+    {
+     "id": "noise",
+     "kind": "CFD",
+     "name": "Szum",
+     "n": 185,
+     "enough": true,
+     "title": "Znaczne oddawanie zysków",
+     "text": "W 185 zagraniach strategia uzyskała średni wynik 0,36 R, a w samej grze na niby (9 zagrań) było to 1,52 R. Wygrane pozycje oddawały średnio aż 1,09 R od najlepszego momentu, mimo że szacunkowo średnio najdalej na plus wyniosło 1,76 R."
+    },
+    {
+     "id": "mom",
+     "kind": "CFD",
+     "name": "Momentum",
+     "n": 189,
+     "enough": true,
+     "title": "Brak przewagi w Momentum",
+     "text": "Przy 189 zagraniach strategia wygenerowała średni wynik -0,12 R. Wynik gorszy od losowego kierunku (-0,01 R) wskazuje na brak przewagi rynkowej tej metody."
+    },
+    {
+     "id": "C2",
+     "kind": "akcje",
+     "name": "C2",
+     "n": 5,
+     "enough": false,
+     "title": "Wczesna obserwacja na akcjach",
+     "text": "Strategia ma na koncie dopiero 5 zagrań ze średnim wynikiem 0,31 R. Ze względu na małą próbę jest to tylko wczesna obserwacja, więc nie należy wyciągać z niej wniosków ani zmieniać zasad."
+    }
+   ],
+   "dropped": 0
+  },
+  {
    "date": "2026-12-23",
    "week": "2026-12-19",
    "generated_utc": "2026-12-23T00:49:18Z",
