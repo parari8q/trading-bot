@@ -110,20 +110,26 @@ for (const [i, s] of syms.entries()) {
 
 {
   // ostrzeżenie o wynikach spółki: podstawione terminy (bliski, przedział, daleki, miniony)
-  const day = (n) => new Date(Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date())) + n * 864e5).toISOString().slice(0, 10);
+  // dzień liczony w strefie giełdy spółki – tak jak w aplikacji (earnInfo): GPW/Xetra wg Warszawy, reszta wg Nowego Jorku.
+  // Wcześniej wszystko wg Nowego Jorku, więc między północą w Warszawie a północą w NY „jutro” dla spółki z GPW
+  // wychodziło „dziś” i samotest padał (nocne publikacje 24–26.12.2026).
+  const tzOf = (s) => (/\.(WA|DE)$/.test(s || "") ? "Europe/Warsaw" : "America/New_York");
+  const day = (n, s) => new Date(Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: tzOf(s) }).format(new Date())) + n * 864e5).toISOString().slice(0, 10);
   const vs = await (await fetch(`${URL0}data/variants.json`)).json();
   const held = vs.filter((v) => v.role !== "retired").flatMap((v) => v.positions.map((p) => p.symbol))[0];
-  const E = { AAPL: [day(3)], MSFT: [day(2), day(6)], NVDA: [day(40)], AMZN: [day(-1)], "PKN.WA": [day(4)], ...(held ? { [held]: [day(1)] } : {}) };
+  const E = { AAPL: [day(3)], MSFT: [day(2), day(6)], NVDA: [day(40)], AMZN: [day(-1)], "PKN.WA": [day(4, "PKN.WA")], ...(held ? { [held]: [day(1, held)] } : {}) };
   await page.route(/data\/earnings\.json/, (r) => r.fulfill({ json: E }));
   await page.reload();
-  const text = async (s) => { await go(`#/chart/${s}`, `Wyniki ${s}`, "#kchart canvas"); return page.textContent("#view"); };
-  ok(/Uwaga, wyniki za 3 dni/.test(await text("AAPL")), "Wyniki spółki: brak ostrzeżenia przy bliskim terminie");
-  ok(/Uwaga, wyniki między/.test(await text("MSFT")), "Wyniki spółki: brak ostrzeżenia przy przedziale dat");
-  const far = await text("NVDA");
+  // widok może się jeszcze dorysować (np. notowania na żywo w publikacji) – czekamy chwilę na oczekiwany napis
+  const waitView = (re) => page.waitForFunction(([src, fl]) => new RegExp(src, fl).test(document.querySelector("#view")?.textContent || ""), [re.source, re.flags], { timeout: 5000 }).catch(() => null);
+  const text = async (s, re) => { await go(`#/chart/${s}`, `Wyniki ${s}`, "#kchart canvas"); if (re) await waitView(re); return page.textContent("#view"); };
+  ok(/Uwaga, wyniki za 3 dni/.test(await text("AAPL", /Uwaga, wyniki za 3 dni/)), "Wyniki spółki: brak ostrzeżenia przy bliskim terminie");
+  ok(/Uwaga, wyniki między/.test(await text("MSFT", /Uwaga, wyniki między/)), "Wyniki spółki: brak ostrzeżenia przy przedziale dat");
+  const far = await text("NVDA", /Najbliższe wyniki kwartalne/);
   ok(/Najbliższe wyniki kwartalne/.test(far) && !/Uwaga, wyniki/.test(far), "Wyniki spółki: zły opis dalekiego terminu");
-  ok(/Uwaga, wyniki.*Termin wg Yahoo jest przybliżony/.test(await text("PKN.WA")), "Wyniki spółki: brak dopisku o przybliżonym terminie GPW");
+  ok(/Uwaga, wyniki.*Termin wg Yahoo jest przybliżony/.test(await text("PKN.WA", /Uwaga, wyniki.*Termin wg Yahoo jest przybliżony/)), "Wyniki spółki: brak dopisku o przybliżonym terminie GPW");
   ok(!/yniki kwartalne|Uwaga, wyniki/.test(await text("AMZN")), "Wyniki spółki: pokazuje miniony termin");
-  if (held) { await go("#/", "Pulpit z wynikami", ".today"); ok(/wyniki jutro/.test(await page.textContent("#view")), "Wyniki spółki: brak znaku przy otwartej pozycji"); }
+  if (held) { await go("#/", "Pulpit z wynikami", ".today"); await waitView(/wyniki jutro/); ok(/wyniki jutro/.test(await page.textContent("#view")), "Wyniki spółki: brak znaku przy otwartej pozycji"); }
   await page.unroute(/data\/earnings\.json/);
   await page.reload(); await page.waitForTimeout(800);
 }

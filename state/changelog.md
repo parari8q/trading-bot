@@ -165,3 +165,9 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   Druga recenzja: obawa o `KeyError` dla US500 bez ORB 15 dyn. – sprawdzone eksportem na archiwum testowym US500:
   bez błędu, strategie ORB 15 dyn. po prostu się nie pojawiają, asystent = Python (1762 zagrania). Uwaga o małej próbie –
   jak wyżej (rynek na niby z woli właściciela; dłuższej darmowej historii minutowej S&P 500 nie ma).
+- **2026-12-26** – Naprawa samotestu strony (`tests/smoke.mjs`), przez który od 24.12 część publikacji aplikacji się nie udała
+  (7 z ~90 uruchomień, m.in. wszystkie nocne 25–26.12 – aplikacja pokazywała wtedy starsze dane). Przyczyna: test podstawiał
+  terminy wyników według daty w Nowym Jorku, a aplikacja (słusznie) liczy dni dla spółek z GPW według Warszawy. Między
+  północą w Warszawie a północą w NY „wyniki jutro” dla otwartej pozycji z GPW (PCO.WA) wychodziło „dziś” i test padał.
+  Teraz test liczy datę w strefie giełdy spółki i czeka do 5 s na dorysowanie widoku (dwa dzienne błędy z 24 i 25.12
+  wyglądają na sprawdzenie, zanim widok się dorysował – nie udało się ich odtworzyć). Aplikacja i strategie bez zmian.
