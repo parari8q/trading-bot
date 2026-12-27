@@ -718,7 +718,7 @@ async function viewCfdStrategies() {
     <p class="small muted" style="margin-top:12px">60 sesji to za mało, żeby ocenić strategię. Prawdziwy sprawdzian to wynik na niby po kilku miesiącach.</p>`;
 }
 
-// dziennik zmian (raporty dzienne i tygodniowe usunięte z apki – decyzja właściciela 23.12.2026; zostają w repo i na Telegramie)
+// dziennik zmian (raporty dzienne i tygodniowe usunięte z apki – decyzja właściciela 23.12.2026; zostają w repo)
 async function viewHistory() {
   const h = await load('history.json');
   $view.innerHTML = `<h1>📜 Dziennik zmian</h1>` + h.changelog.map(e => `<div class="log"><div class="d">${dmyy(e.date)}</div>${md(e.text)}</div>`).join('');
@@ -1935,7 +1935,6 @@ async function viewAssist(mid) {
     if (go.dataset.on) { stopAssist(); asSet({ on: false }); asToggleUi(false); asStatus('Asystent wyłączony.'); return; }
     asLive(m, document.getElementById('asKey').value.trim());
   };
-  document.addEventListener('pointerdown', () => { try { actx && actx.resume(); } catch { /* bez dźwięku */ } }, { once: true });
   if (go && cfg.on && cfg.key) asLive(m, cfg.key);      // był włączony – wznawiamy po powrocie na stronę
   document.getElementById('asDemo').onclick = () => {
     if (go && go.dataset.on) { asSet({ on: false }); asToggleUi(false); }
@@ -2039,13 +2038,16 @@ function asEval(redraw) {
     t.closeNow = !t.final && lastOff >= closeAt;
     if (!old) {
       if (t.fresh) {
-        asNotify(`${t.dir > 0 ? '⬆ KUP' : '⬇ SPRZEDAJ'} ${m.xtb}`, `${sname[t.strategy]}: stop ${num(t.sd, 1)} pkt${t.target != null ? `, cel ${num(Math.abs(t.target - t.entry), 1)} pkt` : ''}`, t.dir > 0);
+        if (!AS.demo) window.NOTIFY.cfdIn(m, m.strategies.find(s => s.id === t.strategy), t);
+        else asNotify(`${t.dir > 0 ? '⬆ KUP' : '⬇ SPRZEDAJ'} ${m.xtb}`, `${sname[t.strategy]}: stop ${num(t.sd, 1)} pkt${t.target != null ? `, cel ${num(Math.abs(t.target - t.entry), 1)} pkt` : ''}`, t.dir > 0);
         if (!AS.demo) { asLogAdd(m, t); if (t.final) asLogClose(m, t); }
       }
     } else if (!old.final && t.final) {
-      if (t.reason !== 'czas' || !old.closeNow) asNotify(`${m.xtb}: ${t.reason === 'stop' ? 'stop loss' : t.reason === 'cel' ? 'cel osiągnięty' : 'zamknij pozycję'}`, `${sname[t.strategy]}: ${rr(t.r).replace(/<[^>]+>/g, '')}`, t.r >= 0);
+      if (!AS.demo) window.NOTIFY.cfdOut(m, m.strategies.find(s => s.id === t.strategy), t, t.r);
+      else if (t.reason !== 'czas' || !old.closeNow) asNotify(`${m.xtb}: ${t.reason === 'stop' ? 'stop loss' : t.reason === 'cel' ? 'cel osiągnięty' : 'zamknij pozycję'}`, `${sname[t.strategy]}: ${rr(t.r).replace(/<[^>]+>/g, '')}`, t.r >= 0);
       if (!AS.demo) asLogClose(m, t);
-    } else if (t.closeNow && !old.closeNow) asNotify(`${m.xtb}: zamknij pozycję`, `${sname[t.strategy]}: koniec czasu strategii – zamknij po rynku`, false);
+    } else if (t.closeNow && !old.closeNow && !AS.demo) window.NOTIFY.cfdOut(m, m.strategies.find(s => s.id === t.strategy), { ...t, exitT: null, reason: 'czas' }, null);
+    else if (t.closeNow && !old.closeNow) asNotify(`${m.xtb}: zamknij pozycję`, `${sname[t.strategy]}: koniec czasu strategii – zamknij po rynku`, false);
     AS.known.set(key, { final: t.final, closeNow: t.closeNow });
   }
   asOrders(trades, sname, now);
@@ -2158,6 +2160,7 @@ async function asLive(m, key) {
   try { q0 = await quote(); } catch (e) { asStatus(`<span class="down">Finnhub nie odpowiada (${esc(e.message)}). Sprawdź klucz.</span>`); asToggleUi(false); return; }
   if (!q0 || !q0.pc) { asStatus('<span class="down">Finnhub nie zwrócił notowań – sprawdź klucz.</span>'); asToggleUi(false); return; }
   asSet({ key, on: true });
+  window.NOTIFY.start();
   asToggleUi(true);
   const A = asStart(m, [], 0, false);
   A.sym = sym; A.sess = null; A.ready = false; A.pending = [];
@@ -2240,7 +2243,7 @@ async function asLive(m, key) {
   };
   let ws;
   const connect = () => {
-    ws = A.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
+    ws = A.ws = window.NOTIFY.socket(key);
     ws.onopen = () => { ws.send(JSON.stringify({ type: 'subscribe', symbol: sym })); if (CFD_SRC[m.id]) ws.send(JSON.stringify({ type: 'subscribe', symbol: CFD_SRC[m.id] })); };
     ws.onmessage = ev => {
       let d; try { d = JSON.parse(ev.data); } catch { return; }
@@ -2353,7 +2356,7 @@ function cfdTicker(m, key, info) {
   const L = LV = { m, ticker: true, bars: [], trades: [] };
   const base = info.innerHTML;
   const connect = () => {
-    const ws = L.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
+    const ws = L.ws = window.NOTIFY.socket(key);
     ws.onopen = () => ws.send(JSON.stringify({ type: 'subscribe', symbol: sym }));
     ws.onmessage = ev => {
       let d; try { d = JSON.parse(ev.data); } catch { return; }
@@ -2415,7 +2418,7 @@ async function cfdLive(m, t0) {
     info.innerHTML = complete ? '· sesja zakończona' : `· <span class="up">● na żywo co do sekundy</span> (${esc(sym)} → ${esc(m.xtb)}), ostatnia cena${NZOFF ? ' (jak w XTB)' : ''} <b>${num(NZ(cur), 1)}</b>${L.lastTick ? `, ${Math.round((n - L.lastTick) / 1000)} s temu` : ''}${L.cfd ? ` · CFD (OANDA, jak w XTB): <b>${num(L.cfd, 1)}</b>` : ''}`;
   };
   const connect = () => {
-    const ws = L.ws = new WebSocket(`wss://ws.finnhub.io?token=${encodeURIComponent(key)}`);
+    const ws = L.ws = window.NOTIFY.socket(key);
     ws.onopen = () => { ws.send(JSON.stringify({ type: 'subscribe', symbol: sym })); if (CFD_SRC[m.id]) ws.send(JSON.stringify({ type: 'subscribe', symbol: CFD_SRC[m.id] })); };
     ws.onmessage = async ev => {
       let d; try { d = JSON.parse(ev.data); } catch { return; }
@@ -2552,7 +2555,7 @@ async function route() {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
     else if (page === 'rynek') await window.MARKET.viewMap();
     else if (page === 'skaner') await window.MARKET.viewScreener();
-    else if (page === 'alerty') await window.MARKET.viewAlerts(a, b);
+    else if (page === 'alerty') await window.MARKET.viewAlerts();
     else if (page === 'variants') await viewVariants(a);
     else if (page === 'nauka') await viewNauka();
     else if (page === 'trening') await viewTrener(a);
@@ -2573,6 +2576,10 @@ async function route() {
   }
 }
 
+// przeglądarka pozwala na dźwięk dopiero po dotknięciu strony – przygotowujemy go przy pierwszym kliknięciu
+const unlockSound = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch { /* bez dźwięku */ } };
+for (const e of ['pointerup', 'keydown']) document.addEventListener(e, unlockSound, { once: true });
+window.NOTIFY.init({ beep, cfg: asCfg, src: LIVE_SRC, next: asNextSession, saved: asSaved, save: asSaveBars });
 $fresh.onclick = () => $fresh.classList.toggle('open');
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 renderFresh();

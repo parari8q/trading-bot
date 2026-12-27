@@ -1,7 +1,7 @@
 # Trading bot – sygnały swingowe GPW + USA (na niby)
 
 Bot po zamknięciu sesji (pon–pt wieczorem, z zapasowym uruchomieniem rano) analizuje WIG20 i kilkanaście dużych spółek z USA, prowadzi **wirtualne
-portfele po 1000 zł** i wysyła na Telegram plan na dzisiejszą sesję: co kupić (limit, stop loss,
+portfele po 1000 zł** i pokazuje w aplikacji plan na najbliższą sesję: co kupić (limit, stop loss,
 kwota), co sprzedać i jak radzą sobie poszczególne wersje strategii. Niczego nie kupuje naprawdę.
 
 Co tydzień sam się poprawia: testuje nowe wersje strategii (pretendentów) obok obecnych (mistrzów)
@@ -76,10 +76,10 @@ Przy sygnałach mistrzów raport pokazuje ocenę modelu („🧠 Model jakości�
   pretendenta: mistrz z 1–2 zmienionymi parametrami w dozwolonych zakresach, który na historii
   wygrał z mistrzem w min. 3 z 4 ostatnich lat. Szczegóły: `config/optimizer.yaml`, `bot/optimizer.py`.
 - **Co tydzień (sesja Claude):** przegląd raportów, poprawki kodu, nowe pomysły – zawsze jako pretendenci.
-  Zasady sesji: `CLAUDE.md`. Każda zmiana trafia do `state/changelog.md` i na Telegram.
+  Zasady sesji: `CLAUDE.md`. Każda zmiana trafia do `state/changelog.md`.
 
 ## Pliki
-- `bot/` – kod (dane, wskaźniki, strategie, symulator, optymalizator, raporty, Telegram),
+- `bot/` – kod (dane, wskaźniki, strategie, symulator, optymalizator, raporty),
 - `config/` – spółki, ryzyko, koszty, ustawienia optymalizatora,
 - `state/variants.json` – wersje strategii (mistrzowie, pretendenci, emerytowani),
 - `state/changelog.md` – dziennik zmian,
@@ -93,12 +93,12 @@ Na GitHubie: zakładka **Actions** → „Codzienne sygnały” albo „Samodosk
 Lokalnie:
 ```
 pip install -r requirements.txt
-python -m bot.cli daily --no-send          # sygnały bez wysyłania
+python -m bot.cli daily --no-send          # sygnały, przebieg próbny
 python -m bot.cli weekly --no-send         # optymalizacja
 python -m bot.cli backtest --strategy B_breakout --years 8
 python -m pytest -q
 ```
-Telegram wymaga sekretów repozytorium `TELEGRAM_TOKEN` i `TELEGRAM_CHAT_ID`.
+Bot niczego nie wysyła (od 27.12.2026). Powiadomienia o sygnałach i alertach cenowych pokazuje otwarta aplikacja (`app/notify.js`).
 
 ## Podstawy z badań
 - Blitz, Huij, Lansdorp, Verbeek (2013), *Short-term residual reversal*, Journal of Financial Markets.

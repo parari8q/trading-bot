@@ -1,4 +1,4 @@
-"""Raporty: wiadomość z sygnałami na Telegram i pliki w reports/."""
+"""Raporty: dzienny tekst z sygnałami i pliki w reports/."""
 from __future__ import annotations
 
 import json

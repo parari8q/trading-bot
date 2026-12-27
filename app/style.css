@@ -285,3 +285,25 @@ td.wrap { white-space: normal; }
   #mkM a, #mkP a { padding: 7px 10px; white-space: nowrap; font-size: 13px; }
   .scan td:first-child { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* powiadomienia (app/notify.js) */
+.bell { position: relative; margin-left: auto; background: none; border-color: transparent; font-size: 19px; line-height: 1; padding: 8px 10px; min-width: 44px; min-height: 40px; }
+.bell b { position: absolute; top: 0; right: 0; min-width: 18px; padding: 2px 4px; border-radius: 9px; background: #c63a38; color: #fff; font-size: 11px; line-height: 14px; }
+#bellPanel { position: fixed; top: 58px; right: 16px; z-index: 30; width: min(400px, calc(100vw - 16px)); max-height: calc(100vh - 76px); overflow-y: auto; box-shadow: 0 8px 30px rgba(0, 0, 0, .5); }
+#bellPanel h3 { margin: 0; }
+.bellist { max-height: 46vh; overflow-y: auto; margin: 10px 0; display: grid; gap: 6px; }
+.bellit { display: grid; gap: 2px; color: inherit; background: var(--panel2); border-left: 3px solid transparent; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+.bellit.new { border-left-color: var(--accent); }
+.bellit span { font-size: 13px; } .bellit i { font-style: normal; font-size: 12px; color: var(--muted); }
+#bellPanel details { margin-top: 10px; } #bellPanel summary { cursor: pointer; }
+.bellop { display: inline-flex; align-items: center; gap: 5px; margin: 6px 12px 0 0; }
+.bellm { margin-top: 10px; } .bellm > b { display: block; }
+#toasts { position: fixed; top: 58px; right: 16px; z-index: 40; display: grid; gap: 8px; width: min(360px, calc(100vw - 16px)); }
+.toast { display: flex; align-items: flex-start; background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--up); border-radius: 10px; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+.toast.tdn { border-left-color: var(--down); }
+.toast a { flex: 1; display: grid; gap: 2px; color: inherit; padding: 10px 4px 10px 12px; } .toast span { font-size: 13px; }
+.toast button { background: none; border: 0; padding: 12px; }
+@media (max-width: 700px) {
+  #bellPanel, #toasts { right: 8px; top: max(52px, calc(44px + env(safe-area-inset-top))); }
+  #bellPanel { max-height: calc(100dvh - 130px); }
+}

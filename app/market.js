@@ -1,6 +1,5 @@
 /* Mapa rynku, skaner spółek i własne alerty cenowe (zakładka Wykresy).
-   Mapa i skaner: data/market.json (bot/market.py). Alerty: Firestore spaces/{kod}/profiles, sprawdza je bot/alerts.py
-   (Telegram, także przy zamkniętej aplikacji). Kod dostępu jest tylko w localStorage tego urządzenia. */
+   Mapa i skaner: data/market.json (bot/market.py). Alerty: tylko w tej przeglądarce, sprawdza je app/notify.js. */
 (function () {
   "use strict";
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -184,86 +183,45 @@
   }
 
   // --- alerty -----------------------------------------------------------------------------------
-  const FB = { project: "wyszukiwarka-mieszkan", key: "AIzaSyCWPm4HBU9b2oIuamit9ocsZz8tlOM3mSs" };
-  const CODE = "alert-space", OK = /^[0-9a-f]{40}$/, MAX = 50;
-  const code = () => { const c = localStorage.getItem(CODE); return OK.test(c || "") ? c : null; };
-  const url = (id, q = "") => `https://firestore.googleapis.com/v1/projects/${FB.project}/databases/(default)/documents/spaces/${code()}/profiles${id ? "/" + id : ""}?key=${FB.key}${q}`;
-  async function api(method, u, fields) {
-    let r;
-    try { r = await fetch(u, { method, cache: "no-store", headers: fields ? { "Content-Type": "application/json" } : {}, body: fields ? JSON.stringify({ fields }) : undefined }); }
-    catch { throw new Error("Brak połączenia. Sprawdź internet i spróbuj jeszcze raz."); }
-    if (!r.ok) throw new Error(`Baza alertów nie odpowiada (${r.status}). Spróbuj za chwilę.`);
-    return r.json();
-  }
-  const S = v => ({ stringValue: String(v) });
-  async function alerts() {
-    const out = []; let tok = "";
-    do {
-      const j = await api("GET", url("", `&pageSize=300${tok ? `&pageToken=${encodeURIComponent(tok)}` : ""}`));
-      for (const d of j.documents || []) {
-        const f = d.fields || {};
-        if (f.archived?.booleanValue) continue;
-        try {
-          const c = JSON.parse(f.criteria.stringValue);
-          if (c.v > 0) out.push({ id: d.name.split("/").pop(), sym: f.name.stringValue, v: c.v, dir: c.dir, at: f.createdAt?.stringValue || "", hit: f.lastReviewAt?.stringValue || "", price: f.lastReviewNote?.stringValue || "" });
-        } catch { /* uszkodzony wpis pomijamy */ }
-      }
-      tok = j.nextPageToken;
-    } while (tok);
-    return out.sort((a, b) => b.at.localeCompare(a.at));
-  }
-  const now = () => new Date().toISOString().slice(0, 19) + "Z";
-  const add = (sym, v, dir) => { const a = new Uint8Array(10); crypto.getRandomValues(a);
-    return api("POST", url("", `&documentId=${[...a].map(x => (x % 36).toString(36)).join("")}`), { name: S(sym), criteria: S(JSON.stringify({ v, dir })), createdAt: S(now()), archived: { booleanValue: false } }); };
-  const drop = id => api("PATCH", url(id, "&updateMask.fieldPaths=archived&currentDocument.exists=true"), { archived: { booleanValue: true } });
+  const MAX = 50, N = () => window.NOTIFY;
   const when = s => s ? new Date(s).toLocaleString("pl-PL", { timeZone: "Europe/Warsaw", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   const arrow = d => d === "up" ? "⬆ gdy dojdzie do" : "⬇ gdy spadnie do";
-  const connect = `<div class="card"><h3>🔔 Połącz aplikację z alertami</h3>
-      <p class="small">Bot wysłał Ci na Telegram wiadomość „Alerty cenowe w aplikacji”. Otwórz link z niej na tym urządzeniu albo wklej tu kod. Wystarczy raz.</p>
-      <form id="alCode" class="row"><input class="alin" name="c" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kod z Telegrama" aria-label="Kod z Telegrama"><button class="btn primary">Połącz</button></form>
-      <p class="small warn" id="alErr" hidden></p></div>`;
-  function bindConnect(root, done) {
-    const f = root.querySelector("#alCode"); if (!f) return;
-    f.onsubmit = e => { e.preventDefault();
-      const c = (f.c.value.match(/[0-9a-f]{40}/i) || [""])[0].toLowerCase();
-      if (!OK.test(c)) { const p = root.querySelector("#alErr"); p.hidden = false; p.textContent = "To nie wygląda na kod z Telegrama. Skopiuj go w całości (40 znaków)."; return; }
-      localStorage.setItem(CODE, c); done(); };
-  }
-
-  async function viewAlerts(a, b) {
-    if (a === "kod") {
-      // kod od razu znika z adresu (adres trafia m.in. do zgłoszeń błędów)
-      history.replaceState(null, "", "#/alerty");
-      if (OK.test(b || "")) localStorage.setItem(CODE, b);
-    }
-    const top = `${seg("alerty")}`;
-    if (!code()) { $v().innerHTML = top + connect; bindConnect($v(), () => viewAlerts()); return; }
-    const [list, syms] = await Promise.all([alerts(), get("symbols.json").catch(() => [])]);
+  async function viewAlerts() {
+    if (location.hash !== "#/alerty") history.replaceState(null, "", "#/alerty");     // stary link z kodem z Telegrama
+    const syms = await get("symbols.json").catch(() => []);
     if (!/^#\/alerty/.test(location.hash)) return;
+    const list = N().alerts(), top = seg("alerty");
     const S1 = Object.fromEntries(syms.map(s => [s.symbol, s]));
     const unit = s => !s ? "" : s.segment === "INDEX" ? (/ETF/.test(s.name) ? "zł" : "pkt") : CUR[s.market] || "";
     const row = x => { const s = S1[x.sym]; const far = s?.close ? (x.v / (s.live?.price || s.close) - 1) * 100 : null;
       return `<div class="card alrow"><div class="row spread"><a href="${href(x.sym)}"><b>${esc(s?.name || x.sym)}</b></a><button data-del="${esc(x.id)}" aria-label="Usuń alert ${esc(s?.name || x.sym)}">Usuń</button></div>
         <div>${arrow(x.dir)} <b>${num(x.v)} ${unit(s)}</b></div>
         <div class="small muted">${x.hit ? `✅ zadziałał ${when(x.hit)}` : `${far == null ? "" : `od ostatniej ceny ${sgn(far)} · `}ustawiony ${when(x.at)}`}</div></div>`; };
-    const live = list.filter(x => !x.hit), done = list.filter(x => x.hit).sort((p, q) => q.hit.localeCompare(p.hit)).slice(0, 20);
+    const live = list.filter(x => !x.hit), done = list.filter(x => x.hit).sort((p, q) => q.hit - p.hit).slice(0, 20);
     $v().innerHTML = `${top}
-      <p class="small muted">Gdy cena dotknie poziomu, dostaniesz wiadomość na Telegram, także przy zamkniętej aplikacji. Każdy alert działa raz.
+      <p class="small muted">Gdy cena dotknie poziomu, otwarta aplikacja zagra dźwięk i pokaże powiadomienie, a wpis zostanie pod dzwoneczkiem. Każdy alert działa raz.
         Nowy ustawisz na wykresie spółki lub indeksu, przyciskiem 🔔 Alert.</p>
       <p><a class="btn primary" href="#/chart">Wybierz spółkę →</a></p>
       <h2>Czekają <span class="muted small">${live.length}</span></h2>
       ${live.length ? `<div class="grid">${live.map(row).join("")}</div>` : '<p class="muted">Nie masz teraz żadnych alertów.</p>'}
       ${done.length ? `<h2>Zadziałały</h2><div class="grid">${done.map(row).join("")}</div>` : ""}
-      <details class="small" style="margin-top:16px"><summary class="muted">Jak to działa i inne urządzenia</summary>
-        <p>Ceny są sprawdzane mniej więcej co minutę w godzinach sesji (GPW 9:00–17:05, Xetra 9:00–17:35, USA 15:30–22:00). GPW przychodzi z opóźnieniem ok. 15 minut, więc alert też.
-          Indeksy sprawdzamy według samego indeksu, a cena CFD w XTB bywa od niego przesunięta o kilkadziesiąt punktów.</p>
-        <p>Na innym urządzeniu otwórz ten sam link z Telegrama. <button id="alOff">Odłącz to urządzenie</button></p></details>`;
-    $v().querySelectorAll("[data-del]").forEach(x => { x.onclick = async () => { x.disabled = true; try { await drop(x.dataset.del); await viewAlerts(); } catch (e) { x.disabled = false; x.textContent = "Nie udało się, spróbuj jeszcze raz"; } }; });
-    document.getElementById("alOff").onclick = () => { localStorage.removeItem(CODE); viewAlerts(); };
+      <details class="small" style="margin-top:16px"><summary class="muted">Jak to działa</summary>
+        <p>Z kluczem Finnhub (ten sam co w <a href="#/asystent/US100">Asystencie</a>) spółki i indeksy z USA są sprawdzane na bieżąco. GPW, DAX i pozostałe co ok. 15 minut.
+          Jeśli cena dotknie poziomu przy zamkniętej aplikacji, zobaczysz to pod dzwoneczkiem po jej otwarciu.</p>
+        <p>Indeksy sprawdzamy według samego indeksu, a cena CFD w XTB bywa od niego przesunięta o kilkadziesiąt punktów. Alerty są zapisane tylko na tym urządzeniu.</p></details>`;
+    $v().querySelectorAll("[data-del]").forEach(x => { x.onclick = () => { N().dropAlert(x.dataset.del); viewAlerts(); }; });
   }
+  window.addEventListener("alerty", () => {
+    if (location.hash === "#/alerty") viewAlerts();
+    if (F && document.getElementById("alBox")) reloadMine();
+  });
 
   // wykres spółki: przycisk 🔔, panel pod wykresem, linie czynnych alertów
   let F = null, mine = [], picking = false;
+  function reloadMine() {
+    mine = N().alerts().filter(x => x.sym === F.symbol && !x.hit); lines();
+    const btn = document.getElementById("alBtn"); if (btn) btn.textContent = mine.length ? `🔔 Alert (${mine.length})` : "🔔 Alert";
+  }
   const COL = "#f2c14e";
   function lines() {
     const ch = window.appChart; if (!F || !ch || !document.getElementById("alBox")) return;
@@ -276,22 +234,22 @@
     const d = f.bars.at(-1), i = (f.intraday || []).at(-1);
     return i && d && i[0] > d[0] + 864e5 ? i[4] : d?.[4];
   }
-  async function chartAlerts(f) {
+  function chartAlerts(f) {
     F = f; mine = []; picking = false;
     const btn = document.getElementById("alBtn"), box = document.getElementById("alBox");
     if (!btn || !box) return;
-    const same = () => F === f && document.body.contains(box);
-    const reload = async () => { const l = await alerts(); if (!same()) return; mine = l.filter(x => x.sym === f.symbol && !x.hit); lines(); btn.textContent = mine.length ? `🔔 Alert (${mine.length})` : "🔔 Alert"; return l; };
-    if (code()) reload().catch(() => {});
+    reloadMine();
     const price = lastPrice(f);
     const parse = s => { const x = parseFloat(String(s).replace(/[\s\u00a0]/g, "").replace(",", ".")); return x > 0 && isFinite(x) ? x : null; };
     const unpick = () => { picking = false; window.appChart?.removeOverlay?.({ groupId: "alertpick" }); };
+    const index = f.segment === "INDEX", ref = { sym: f.symbol, market: f.market, index };
+    const how = N().live(ref) ? "Cena jest sprawdzana na bieżąco, gdy aplikacja jest otwarta." : f.intraday ? "Cena jest sprawdzana co ok. 15 min, gdy aplikacja jest otwarta."
+      : f.market === "US" ? "Ta spółka bez klucza Finnhub ma tylko ceny po sesji. Klucz dodasz w Asystencie." : "Ta spółka ma tylko ceny po sesji.";
     const show = (msg = "", bad = false) => {
-      if (!code()) { box.innerHTML = connect; bindConnect(box, () => { reload().catch(() => {}); show(); }); return; }
       box.innerHTML = `<div class="row spread"><h3>🔔 Alert cenowy</h3><button id="alX" aria-label="Zamknij">✕</button></div>
         <form id="alNew" class="row"><label class="small">Poziom <input class="alin num" name="v" inputmode="decimal" autocomplete="off" value="${num(price).replace(/[\s\u00a0]/g, "")}"> ${esc(f.currency)}</label>
           <button type="button" id="alPick">Wskaż na wykresie</button><button class="btn primary" id="alSave">Ustaw alert</button></form>
-        <p class="small ${bad ? "warn" : "muted"}" id="alMsg">${msg ? esc(msg) : `Teraz ${num(price)} ${esc(f.currency)}. Gdy cena dotknie poziomu, dostaniesz wiadomość na Telegram.`}</p>
+        <p class="small ${bad ? "warn" : "muted"}" id="alMsg">${msg ? esc(msg) : `Teraz ${num(price)} ${esc(f.currency)}. ${how}`}</p>
         ${mine.map(x => `<div class="row spread small"><span>${arrow(x.dir)} <b>${num(x.v)} ${esc(f.currency)}</b></span><button data-del="${esc(x.id)}">Usuń</button></div>`).join("")}
         <p class="small"><a href="#/alerty">Wszystkie alerty →</a></p>`;
       const form = box.querySelector("#alNew"), say = (t, w) => { const m = box.querySelector("#alMsg"); m.textContent = t; m.className = `small ${w ? "warn" : "muted"}`; };
@@ -306,22 +264,18 @@
         say("Dotknij wykresu na wybranym poziomie. Linię możesz potem przesunąć.");
         document.getElementById("kchart").scrollIntoView({ behavior: "smooth", block: "nearest" });
       };
-      form.onsubmit = async e => {
+      form.onsubmit = e => {
         e.preventDefault();
         const v = parse(form.v.value);
         if (!v) return say("Wpisz poziom ceny, np. 120,50.", true);
         if (v === price) return say("To jest obecna cena. Wpisz wyższą albo niższą.", true);
-        const b = box.querySelector("#alSave"); b.disabled = true;
-        try {
-          const l = await alerts();
-          if (l.filter(x => !x.hit).length >= MAX) throw new Error(`Masz już ${MAX} alertów. Usuń któryś, żeby dodać nowy.`);
-          const dir = v > price ? "up" : "down";
-          if (!l.some(x => !x.hit && x.sym === f.symbol && x.v === v && x.dir === dir)) await add(f.symbol, v, dir);
-          unpick(); await reload();
-          if (same()) show(`Ustawione: ${num(v)} ${f.currency}. Wiadomość przyjdzie na Telegram.`);
-        } catch (err) { b.disabled = false; say(err.message, true); }
+        const l = N().alerts().filter(x => !x.hit), dir = v > price ? "up" : "down";
+        if (l.length >= MAX) return say(`Masz już ${MAX} alertów. Usuń któryś, żeby dodać nowy.`, true);
+        if (!l.some(x => x.sym === f.symbol && x.v === v && x.dir === dir)) N().addAlert({ ...ref, name: f.name, unit: f.currency, v, dir });
+        unpick(); reloadMine();
+        show(`Ustawione: ${num(v)} ${f.currency}. Dam znać dźwiękiem i powiadomieniem.`);
       };
-      box.querySelectorAll("[data-del]").forEach(x => { x.onclick = async () => { x.disabled = true; try { await drop(x.dataset.del); await reload(); show("Alert usunięty."); } catch (err) { x.disabled = false; say(err.message, true); } }; });
+      box.querySelectorAll("[data-del]").forEach(x => { x.onclick = () => { N().dropAlert(x.dataset.del); reloadMine(); show("Alert usunięty."); }; });
     };
     btn.onclick = () => { box.hidden = !box.hidden; if (box.hidden) unpick(); else { show(); box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } };
   }

@@ -5,7 +5,7 @@ sesji. Tymczasem Yahoo publikuje dzienne notowania GPW z opóźnieniem, a GitHub
 z kilkugodzinnym poślizgiem – raport z sygnałem GPW przychodzi zwykle ok. 14:30, w trakcie sesji.
 
 Ten moduł:
-  * zapisuje godzinę każdego wysłanego raportu (`state/report_log.csv`),
+  * zapisuje godzinę każdego raportu (`state/report_log.csv`),
   * co tydzień sprawdza na notowaniach 15-minutowych z Yahoo, czy po godzinie raportu kurs
     jeszcze zszedł do limitu (z tym samym buforem realizacji co w symulacji).
 
@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 
 
 def log_report(md: MarketData, now: pd.Timestamp) -> None:
-    """Dopisuje godzinę wysłania raportu i daty danych, na których był policzony."""
+    """Dopisuje godzinę raportu i daty danych, na których był policzony."""
     g, u = md.market_last("GPW"), md.market_last("US")
     row = pd.DataFrame([[now.tz_convert("UTC").strftime("%Y-%m-%d %H:%M"),
                          g.strftime("%Y-%m-%d") if g is not None else "",
