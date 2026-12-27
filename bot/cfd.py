@@ -202,6 +202,17 @@ STRATEGIES = {
                   "(+0,25 R) przy mniejszych wahaniach (research/cfd_polish.py etap5). Pretendent.",
         "url": "https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy",
     },
+    "emax": {
+        "name": "Przecięcie EMA 14/50 z trendem EMA 200", "short": "EMA 14/50",
+        "rule": "Średnie EMA 14, 50 i 200 ze świec 5-min (liczone ciągiem przez sesje). Gdy EMA 14 przetnie EMA 50 w górę, "
+                "a cena jest nad EMA 200 = kupno; w dół i cena pod EMA 200 = sprzedaż (od {o15}, ostatnie wejście przed {m30}). "
+                "Wejście na otwarciu następnej świecy, stop 1,5 × ATR(14), wyjście przy przecięciu w drugą stronę, "
+                "najwyżej 3 zagrania na sesję, najpóźniej koniec sesji ({c}).",
+        "source": "Prośba właściciela (27.12.2026, „momentum trader”). Test 2019–2026 na US100: najlepszy z 8 sprawdzonych "
+                  "wariantów EMA (+0,12 R na sesję, 7 z 8 lat na plusie), ale po poprawce na liczbę wariantów to może być "
+                  "przypadek (research/ema_momentum.py). Pretendent.",
+        "url": "https://www.investopedia.com/terms/e/ema.asp",
+    },
     "orb30": {
         "name": "Wybicie z 30 minut", "short": "ORB 30",
         "rule": "Zakres pierwszych 30 minut ({o}–{o30}). Zamknięcie świecy nad zakresem = kupno, pod zakresem = "
@@ -453,8 +464,68 @@ def _sigma(prev_days: list[pd.DataFrame]) -> dict[int, float]:
     return {k: float(np.mean(v)) for k, v in acc.items() if len(v) >= max(5, NOISE_DAYS // 2)}
 
 
+EMA_N = (14, 50, 200)
+EMAX_ATR, EMAX_MAX, EMAX_WARM = 1.5, 3, 3     # stop 1,5 × ATR(14), najwyżej 3 zagrania na sesję, 3 sesje rozgrzewki
+
+
+def _ema_roll(st: dict | None, day: pd.DataFrame) -> dict:
+    """Stan EMA 14/50/200 i ATR(14) po świecach dnia (ciągiem przez pełne sesje; jak research/ema_momentum.py)."""
+    st = dict(st) if st else None
+    for h, lo, c in zip(day["High"].to_numpy(float), day["Low"].to_numpy(float), day["Close"].to_numpy(float)):
+        if st is None:
+            st = {"e14": c, "e50": c, "e200": c, "atr": h - lo, "pc": c, "nd": 0}
+            continue
+        tr = max(h - lo, abs(h - st["pc"]), abs(lo - st["pc"]))
+        for n in EMA_N:
+            st[f"e{n}"] += 2 / (n + 1) * (c - st[f"e{n}"])
+        st["atr"] += 2 / 15 * (tr - st["atr"])
+        st["pc"] = c
+    st["nd"] = st.get("nd", 0) + 1
+    return st
+
+
+def _emax(day: pd.DataFrame, st0: dict, eq: float, complete: bool, eod: int) -> list[Trade]:
+    o = day["Open"].to_numpy(float); h = day["High"].to_numpy(float); lo = day["Low"].to_numpy(float); c = day["Close"].to_numpy(float)
+    st = dict(st0)
+    E = {n: [] for n in EMA_N}; atr = []
+    for j in range(len(day)):
+        tr = max(h[j] - lo[j], abs(h[j] - st["pc"]), abs(lo[j] - st["pc"]))
+        for n in EMA_N:
+            st[f"e{n}"] += 2 / (n + 1) * (c[j] - st[f"e{n}"]); E[n].append(st[f"e{n}"])
+        st["atr"] += 2 / 15 * (tr - st["atr"]); atr.append(st["atr"]); st["pc"] = c[j]
+    offs = [_mins(x) for x in day.index]
+    sm, last = _smin(day), len(day) - 1
+    out, j = [], 2
+    while j < last and len(out) < EMAX_MAX:
+        if offs[j] < 10:
+            j += 1; continue
+        if offs[j] >= sm - 30:
+            break
+        d = 0
+        if E[14][j] > E[50][j] and E[14][j - 1] <= E[50][j - 1] and c[j] > E[200][j]:
+            d = 1
+        elif E[14][j] < E[50][j] and E[14][j - 1] >= E[50][j - 1] and c[j] < E[200][j]:
+            d = -1
+        if not d:
+            j += 1; continue
+        i, sd = j + 1, EMAX_ATR * atr[j]
+        q = next((k for k in range(j + 1, last + 1) if d * (E[14][k] - E[50][k]) < 0), None)
+        if q is not None and q + 1 <= min(eod, last):
+            x = _run(day, d, i, sd, None, q, complete)
+            if x[2] == "czas":
+                x = (q + 1, float(o[q + 1]), "przecięcie EMA")
+        else:
+            x = _run(day, d, i, sd, None, eod, complete)
+        tr_ = Trade("emax", d, i, float(o[i]), float(o[i] - d * sd), None, *x)
+        out.append(_finish(tr_, day, eq, sd))
+        if q is None:
+            break
+        j = q + 1
+    return out
+
+
 def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd.DataFrame],
-                 equity: dict[str, float], complete: bool, force_dir: int | None = None) -> list[Trade]:
+                 equity: dict[str, float], complete: bool, force_dir: int | None = None, ema: dict | None = None) -> list[Trade]:
     """Zagrania jednego dnia. `force_dir` (+1/−1) – ten sam stop i cel, ale z narzuconym kierunkiem
     (do porównania z losowym kierunkiem). Wynik `noise` nie ma wersji z narzuconym kierunkiem."""
     out: list[Trade] = []
@@ -538,6 +609,9 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
         out.extend(_noise(day, prev_close, prev_days, equity.get("noise1r", CAPITAL), complete, eod, key="noise1r", hard=True))
         out.extend(_noise(day, prev_close, prev_days, equity.get("noise1g", CAPITAL), complete, eod, key="noise1g", hard=True,
                           give=True))
+    # 6) przecięcie EMA 14/50 z trendem EMA 200 (bez wersji z narzuconym kierunkiem)
+    if force_dir is None and ema and ema.get("nd", 0) >= EMAX_WARM:
+        out.extend(_emax(day, ema, equity.get("emax", CAPITAL), complete, eod))
     return out
 
 
@@ -613,10 +687,11 @@ def run_history(df: pd.DataFrame) -> tuple[list[dict], dict | None]:
     today = None
     prev_close = None
     prev_days: list[pd.DataFrame] = []
+    ema = None
     for n, (d, day) in enumerate(days):
         complete = _full_session(day)
         is_last = n == len(days) - 1
-        trades = simulate_day(day, prev_close, prev_days, equity, complete)
+        trades = simulate_day(day, prev_close, prev_days, equity, complete, ema=ema)
         base = {}
         for fd in (1, -1):   # porównanie: ten sam stop i cel, kierunek narzucony (średnia z obu = losowy kierunek)
             for tr in simulate_day(day, prev_close, prev_days, equity, complete, force_dir=fd):
@@ -642,6 +717,7 @@ def run_history(df: pd.DataFrame) -> tuple[list[dict], dict | None]:
         if complete:
             prev_close = float(day["Close"].iloc[-1])
             prev_days.append(day)
+            ema = _ema_roll(ema, day)
     return rows, today
 
 
@@ -727,18 +803,20 @@ def session_params(df: pd.DataFrame) -> tuple[dict[str, dict], dict]:
     """Dane potrzebne do policzenia sygnałów jednej sesji poza Pythonem (asystent w aplikacji):
     wczorajsze zamknięcie i szerokość „szumu” (sigma) dla każdej minuty sesji – dokładnie tak, jak w run_history.
     Zwraca (parametry każdej sesji wg daty, parametry dla sesji bieżącej/następnej)."""
-    per, prev_close, prev_days = {}, None, []
+    per, prev_close, prev_days, ema = {}, None, [], None
 
     def pack():
         sig = _sigma(prev_days) if len(prev_days) >= NOISE_DAYS // 2 else {}
         return {"prev_close": round(prev_close, 2) if prev_close else None,
-                "sigma": {str(k): round(v, 7) for k, v in sorted(sig.items())}}
+                "sigma": {str(k): round(v, 7) for k, v in sorted(sig.items())},
+                "ema": {k: (int(v) if k == "nd" else float(v)) for k, v in ema.items()} if ema else None}
     days = split_days(df)
     for n, (d, day) in enumerate(days):
         per[f"{d:%Y-%m-%d}"] = pack()
         if _full_session(day):
             prev_close = float(day["Close"].iloc[-1])
             prev_days.append(day)
+            ema = _ema_roll(ema, day)
     nxt = pack()
     if days and not _full_session(days[-1][1]):
         nxt = per[f"{days[-1][0]:%Y-%m-%d}"]          # sesja trwa – jej parametry
@@ -779,6 +857,7 @@ def replay(df: pd.DataFrame, rows: list[dict]) -> dict:
         if full and prev is not None:
             out.append({"date": f"{d:%Y-%m-%d}", "prev_close": round(prev, 2),
                         "sigma": params.get(f"{d:%Y-%m-%d}", {}).get("sigma", {}),
+                        "ema": params.get(f"{d:%Y-%m-%d}", {}).get("ema"),
                         "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)]
                                  for ts, r in zip(day.index, day.itertuples())],
                         "bots": [{"strategy": x["strategy"], "dir": x["dir"], "entry_t": x["entry_t"], "exit_t": x["exit_t"],

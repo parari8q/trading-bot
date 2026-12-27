@@ -142,3 +142,15 @@ def test_ema_seed_continues_across_sessions():
         assert C.ema_seed(df, idx[10]) is None
         s = C.ema_seed(df, idx[-1] + pd.Timedelta(days=1))
     assert s and s["e14"] > s["e50"] > s["e200"]
+
+
+def test_emax_cross_with_trend_enters_and_exits_on_cross():
+    # sztuczna sesja: spadek, potem wzrost → EMA 14 przecina EMA 50 w górę nad EMA 200 → kupno; potem spadek → wyjście
+    with C.use("US100"):
+        st = {"e14": 100.0, "e50": 100.0, "e200": 90.0, "atr": 1.0, "pc": 100.0, "nd": 5}
+        idx = pd.date_range("2026-12-01 14:30", periods=78, freq="5min", tz="UTC")
+        px = np.r_[np.linspace(100, 98, 10), np.linspace(98, 106, 30), np.linspace(106, 95, 38)]
+        day = pd.DataFrame({"Open": px, "High": px + 0.2, "Low": px - 0.2, "Close": px}, index=idx)
+        tr = C._emax(day, st, 1000.0, True, 77)
+        assert tr and tr[0].dir == 1 and tr[0].exit_i is not None
+        assert C._ema_roll(None, day)["nd"] == 1
