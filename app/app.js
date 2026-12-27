@@ -116,6 +116,8 @@ async function todayStrip(nSig, live) {
     tiles.push(`<div class="tcard" title="Jaka część spółek jest nad swoją średnią z 200 sesji (trend długi) i 50 sesji (trend średni)"><div class="k">🌡️ Kondycja rynku</div>
       <div class="s" style="line-height:1.6;color:var(--text)">${Object.entries(b).map(([k, x]) => `${k}: <b>${word(x.above200_pct)}</b> <span class="muted">· ${num(x.above200_pct, 0)}% nad śr. 200 · ${num(x.above50_pct, 0)}% nad śr. 50</span>`).join('<br>')}</div></div>`);
   }
+  const mt = await window.MARKET.homeTile();
+  if (mt) tiles.push(mt);
   const jr = jrLoad(), jOpen = jr.filter(x => x.exit == null || x.exit === '');
   tiles.push(`<a class="tcard" href="#/variants/dziennik"><div class="k">📒 Mój dziennik</div><div class="v">${jr.length ? `${jOpen.length} otwarte` : 'Zacznij zapisywać'}</div>
     <div class="s">${jr.length ? `${jr.length - jOpen.length} zamkniętych zagrań` : 'swoje zagrania: wynik w R, błędy, kalendarz'}</div></a>`);
@@ -268,7 +270,7 @@ async function viewSymbols() {
       <td>${hot.has(s.symbol) ? '🟢 ' : ''}<b>${esc(s.ticker)}</b></td><td>${esc(s.name)}</td><td>${esc(SEGNAME[s.segment] || s.segment)}</td>
       <td class="num">${num(s.close)} ${s.segment === 'INDEX' ? 'pkt' : cur(s.market)}</td><td class="num">${pct(s.change_pct, 2)}</td><td class="num">${s.segment === 'INDEX' ? '' : s.signals}</td></tr>`).join('');
   const count = k => list.filter(SEGF[k][1]).length;
-  $view.innerHTML = `<h2>Wykresy <span class="muted small">${list.filter(s => s.segment !== 'INDEX').length} spółek i ${list.filter(s => s.segment === 'INDEX').length} indeksów</span></h2>
+  $view.innerHTML = `${window.MARKET.seg('spolki')}<h2>Wykresy <span class="muted small">${list.filter(s => s.segment !== 'INDEX').length} spółek i ${list.filter(s => s.segment === 'INDEX').length} indeksów</span></h2>
     <div class="seg" id="segf">${Object.entries(SEGF).map(([k, [l]]) => `<a href="#/chart" data-k="${k}" class="${k === seg ? 'on' : ''}">${l} <span class="muted small">${count(k)}</span></a>`).join('')}</div>
     <input type="search" id="q" placeholder="Szukaj spółki (np. Orlen, PKO, Nvidia, AAPL)…" autocomplete="off">
     <p class="muted small">🟢 = sygnał na następną sesję. Ostatnia kolumna: liczba sygnałów strategii w ostatnich 3 latach. Spółki z S&P 500 spoza głównej listy mają notowania dzienne (bez świec z bieżącej sesji).</p>
@@ -536,7 +538,7 @@ async function mountChart(f, p, show) {
     let down = null;
     kel.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; };
     kel.onpointerup = e => {
-      if (!down || !chart || !show.signals) return;
+      if (!down || !chart || !show.signals || window.MARKET.isPicking()) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = Date.now() - down.t;
       down = null;
       if (moved > 16 || dt > 900) return;
@@ -554,6 +556,7 @@ async function mountChart(f, p, show) {
     };
   }
   window.addEventListener('resize', onResize);
+  window.MARKET.lines();
   applyRange(p === 'D1' ? '3m' : p === 'W1' ? 'all' : (p === 'M5' || p === 'M15') ? '1d' : '1m');
 }
 
@@ -569,13 +572,14 @@ async function viewChart(sym) {
       <a class="btn" href="#/chart">← wszystkie spółki</a></div>
     ${earn ? (earnBox(sym) || `<p class="small muted">📅 Najbliższe wyniki kwartalne: ${earn.when}${earn.eu ? ' (termin przybliżony)' : ''}</p>`) : ''}
     <div class="toolbar scroll" id="perbar">${Object.keys(PERIODS).map(p => `<button data-per="${p}" ${periodAvailable(f, p) ? '' : 'disabled title="Brak danych z sesji dla tej spółki"'}>${p}</button>`).join('')}
-      <span class="sep"></span><button id="indtoggle">Wskaźniki ▾</button></div>
+      <span class="sep"></span><button id="indtoggle">Wskaźniki ▾</button><button id="alBtn">🔔 Alert</button></div>
     <div class="toolbar" id="indbar" ${isSmall() ? 'hidden' : ''}>${Object.entries(IND).map(([k, d]) => `<button data-ind="${k}" class="${indState[k] ? 'on' : ''}">${d.label}</button>`).join('')}
       <span class="sep"></span>
       <button data-mark="signals" class="${show.signals ? 'on' : ''}">Sygnały strategii</button>
       <button data-mark="trades" class="${show.trades ? 'on' : ''}">Transakcje na niby</button></div>
     <div id="kchart" class="chartbox"></div>
     <div id="indlegend" class="indlegend small"></div>
+    <div id="alBox" class="card sigbox" hidden></div>
     <div id="sigbox" class="card sigbox" hidden></div>
     ${f.live ? `<p class="small muted">Teraz: <b>${num(f.live.price)} ${f.currency}</b> ${pct(f.live.change_pct, 2)} · ${timePL(f.live.time)}${f.live.delay_min ? ` (opóźnienie ok. ${f.live.delay_min} min)` : ''}</p>` : ''}
     <p class="small muted">Dotknij znacznika A/B/C (albo świecy pod nim), żeby zobaczyć, dlaczego strategia dała sygnał.</p>
@@ -599,6 +603,7 @@ async function viewChart(sym) {
   const markPeriod = () => document.querySelectorAll('[data-per]').forEach(b => b.classList.toggle('on', b.dataset.per === per));
   await mountChart(f, per, show);
   markPeriod();
+  window.MARKET.chartAlerts(f);
   document.getElementById('perbar').addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.per) { per = b.dataset.per; localStorage.setItem('per', per); await mountChart(f, per, show); markPeriod(); }
@@ -2536,11 +2541,14 @@ async function viewTradeAnalysis(mid) {
 async function route() {
   const [, page = '', a, b] = location.hash.split('/');
   document.querySelectorAll('nav a').forEach(n => n.classList.toggle('on',
-    n.dataset.nav === ({ '': 'home', chart: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', trening: 'nauka', cfd: 'cfd', asystent: 'cfd', zagrania: 'zagrania' }[page])));
+    n.dataset.nav === ({ '': 'home', chart: 'chart', rynek: 'chart', skaner: 'chart', alerty: 'chart', variants: 'variants', variant: 'variants', cfdstrat: 'variants', dziennik: 'variants', history: 'variants', zadania: 'nauka', analiza: 'nauka', nauka: 'nauka', trening: 'nauka', cfd: 'cfd', asystent: 'cfd', zagrania: 'zagrania' }[page])));
   stopAssist(); stopLive(); NZOFF = 0;
   if (!(page === 'chart' && a)) disposeChart();
   try {
     if (page === 'chart') await (a ? viewChart(decodeURIComponent(a)) : viewSymbols());
+    else if (page === 'rynek') await window.MARKET.viewMap();
+    else if (page === 'skaner') await window.MARKET.viewScreener();
+    else if (page === 'alerty') await window.MARKET.viewAlerts(a, b);
     else if (page === 'variants') await viewVariants(a);
     else if (page === 'nauka') await viewNauka();
     else if (page === 'trening') await viewTrener(a);
@@ -2571,7 +2579,7 @@ route();
 // Zgłoszenie właściciela 24.12.2026: „strona co jakiś czas się resetuje”.
 let LAST_GEN = null;
 load('meta.json').then(m => { LAST_GEN = m.generated_utc; }).catch(() => {});
-const AUTO_PAGES = new Set(['', 'cfd', 'variants']);
+const AUTO_PAGES = new Set(['', 'cfd', 'variants', 'rynek']);
 async function refreshIfNew() {
   if (document.hidden) return;
   let gen = null;
