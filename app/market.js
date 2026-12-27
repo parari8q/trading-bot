@@ -79,7 +79,9 @@
       const byCap = rows.filter(r => r.cap).length > rows.length * 0.8;
       const weight = r => (byCap ? r.cap : r.to) || 0;
       const max = small() ? 100 : 250;
-      const shown = rows.filter(r => weight(r) > 0 && r[per] != null).sort((a, b) => weight(b) - weight(a)).slice(0, max);
+      // dwie klasy akcji tej samej firmy mają tę samą wartość – na mapie jedna, żeby firma nie liczyła się podwójnie
+      const twin = r => byCap && ["GOOG", "FOX", "NWS"].includes(r.s);
+      const shown = rows.filter(r => !twin(r) && weight(r) > 0 && r[per] != null).sort((a, b) => weight(b) - weight(a)).slice(0, max);
       const W = box.clientWidth, H = small() ? Math.round(innerHeight * 0.62) : Math.min(620, Math.round(innerHeight * 0.68));
       box.style.height = `${H}px`;
       const groups = {};
