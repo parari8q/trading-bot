@@ -26,9 +26,6 @@ jobs:
       - name: Testy
         run: python -m pytest -q
       - name: Mistrz i pretendenci + raport tygodniowy
-        env:
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m bot.cli weekly
       - name: Zapisz zmiany
         run: |

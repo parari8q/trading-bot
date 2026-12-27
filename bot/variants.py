@@ -57,7 +57,7 @@ def new_id(reg: dict, strategy: str) -> str:
 
 
 def log_change(text: str, when: str | None = None) -> None:
-    """Dopisuje wpis do dziennika zmian i kolejki powiadomień Telegram."""
+    """Dopisuje wpis do dziennika zmian i kolejki zmian do najbliższego raportu."""
     when = when or date.today().isoformat()
     CHANGELOG.parent.mkdir(parents=True, exist_ok=True)
     if not CHANGELOG.exists():

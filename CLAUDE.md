@@ -1,7 +1,7 @@
 # Instrukcje dla Claude (cotygodniowe sesje rozwoju bota)
 
 Właściciel zgodził się, żeby Claude samodzielnie wprowadzał zmiany w tym repozytorium
-i informował o nich przez Telegram. Projekt działa wyłącznie **na niby** (wirtualne 1000 zł).
+i opisywał je w `state/changelog.md` (aplikacja pokazuje dziennik zmian). Projekt działa wyłącznie **na niby** (wirtualne 1000 zł).
 Te zasady obowiązują w każdej sesji.
 
 ## Jak przebiega sesja
@@ -15,7 +15,7 @@ Te zasady obowiązują w każdej sesji.
 4. Każda zmiana: `python -m pytest -q` musi przechodzić.
 5. Dopisz wpis do `state/changelog.md` (data, co, dlaczego, na jakich danych).
 6. Commit na `main` z opisem zaczynającym się od `[claude] ` i krótkim podsumowaniem po polsku
-   (1–2 krótkie zdania: co się zmieniło i dlaczego – decyzja właściciela z 28.11.2026; szczegóły tylko w changelogu). Taki commit wysyła powiadomienie na Telegram.
+   (1–2 krótkie zdania: co się zmieniło i dlaczego – decyzja właściciela z 28.11.2026; szczegóły tylko w changelogu).
 7. Przed pushem: `git pull --rebase` (bot codziennie commituje dane i raporty).
 
 ## Co wolno
@@ -46,10 +46,12 @@ Te zasady obowiązują w każdej sesji.
 - `app/ai.js`: pytania o zagranie z przeglądarki, klucz tylko w localStorage. Klucza nigdy nie dawaj do kodu, danych ani logów.
   Test: `node tests/ai.mjs _site`.
 
-## Alerty cenowe, mapa rynku, skaner (27.12.2026)
-- `bot/alerts.py` + `alerty.yml`: alerty właściciela z Firestore `spaces/{kod}/profiles` (reguły są w repo mieszkania) → Telegram.
-  Logi i repo są publiczne: nigdy nie wypisuj kodu ani alertów. Kod zmieni się po zmianie tokenu Telegrama (stare alerty przepadną).
-  Ponowne wysłanie linku: workflow „Alerty cenowe” z opcją `link`.
+## Powiadomienia, mapa rynku, skaner (27.12.2026)
+- **Bez Telegrama** (decyzja właściciela z 27.12.2026): bot nie wysyła tam niczego, także raportów. Nie przywracaj.
+- `app/notify.js`: powiadomienia w otwartej aplikacji (dźwięk, dymek, lista pod 🔔). Sygnały i wyjścia CFD, sygnały akcji,
+  własne alerty cenowe. Wszystko w przeglądarce (localStorage), nic nie idzie na serwer. Każde nowe źródło sygnału
+  zgłaszaj przez `NOTIFY.push`/`cfdIn`/`cfdOut`, żeby to samo zdarzenie nie zadzwoniło dwa razy.
+- Finnhub pozwala na jedno połączenie na klucz: używaj `NOTIFY.socket(klucz)`, nigdy własnego `new WebSocket`.
 - `app/market.js`: widoki #/rynek, #/skaner, #/alerty i panel alertu na wykresie. To podgląd, nie sygnały strategii.
 
 ## Podstawy (z researchu, listopad 2026)

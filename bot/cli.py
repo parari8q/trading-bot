@@ -1,11 +1,11 @@
 """Punkt wejścia.
 
-  python -m bot.cli daily      # pobierz dane, przelicz portfele na niby, wyślij sygnały
+  python -m bot.cli daily      # pobierz dane, przelicz portfele na niby, zapisz sygnały i raport
   python -m bot.cli weekly     # samodoskonalenie + raport tygodniowy
   python -m bot.cli backtest --strategy A_reversal --years 8
-  python -m bot.cli notify "tekst"   # wyślij dowolną wiadomość na Telegram
 
-Opcje: --no-fetch (użyj zapisanych danych), --no-send (nie wysyłaj na Telegram).
+Opcje: --no-fetch (użyj zapisanych danych), --no-send (przebieg próbny: bez wpisu godziny raportu).
+Bot niczego nie wysyła (decyzja właściciela 27.12.2026: koniec z Telegramem) – wyniki pokazuje aplikacja.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from datetime import date
 
 import pandas as pd
 
-from . import data, optimizer, portfolio, report, telegram
+from . import data, optimizer, portfolio, report
 from . import variants as V
 from .engine import Simulator
 from .metrics import summary
@@ -86,10 +86,9 @@ def cmd_daily(args):
     if nothing_new and (already_sent or md.lagging) and not args.force_send:
         # Przy brakującej sesji któregoś rynku (np. GPW publikowana przez Yahoo z opóźnieniem)
         # raport bez żadnej nowej sesji w portfelach tylko powtórzyłby wczorajsze sygnały.
-        print("Brak nowych sesji w portfelach od ostatniego raportu – nie wysyłam.")
+        print("Brak nowych sesji w portfelach od ostatniego raportu – bez wpisu godziny raportu.")
         return
     if not args.no_send:
-        telegram.send(msg)
         from . import fillcheck
 
         fillcheck.log_report(md, now)  # godzina raportu – do sprawdzania, czy wejścia na niby były osiągalne
@@ -145,8 +144,6 @@ def cmd_weekly(args):
                                 extra_lines=model_lines + calib + ([""] + fill_lines if fill_lines else []))
     V.pop_notifications()  # zmiany są już w raporcie tygodniowym
     print(text)
-    if not args.no_send:
-        telegram.send(text)
 
 
 def cmd_backtest(args):
@@ -158,10 +155,6 @@ def cmd_backtest(args):
     res = Simulator(md, s, params, risk, costs).run(start=start)
     print(json.dumps(params, ensure_ascii=False))
     print(json.dumps(summary(res.trades, res.equity, risk["start_capital_pln"]), indent=2))
-
-
-def cmd_notify(args):
-    telegram.send(args.text)
 
 
 def cmd_export(args):
@@ -211,14 +204,12 @@ def main(argv=None):
         p = sub.add_parser(name)
         p.add_argument("--no-fetch", action="store_true")
         p.add_argument("--no-send", action="store_true")
-        p.add_argument("--force-send", action="store_true", help="wyślij nawet bez nowych sesji")
+        p.add_argument("--force-send", action="store_true", help="zapisz godzinę raportu nawet bez nowych sesji")
     p = sub.add_parser("backtest")
     p.add_argument("--strategy", default="A_reversal", choices=list(STRATEGIES))
     p.add_argument("--years", type=int, default=8)
     p.add_argument("--params", help='JSON, np. \'{"z_entry": 2.0}\'')
     p.add_argument("--no-fetch", action="store_true")
-    p = sub.add_parser("notify")
-    p.add_argument("text")
     p = sub.add_parser("export", help="pliki JSON dla aplikacji (app/)")
     p.add_argument("--out", default="_site/data")
     p.add_argument("--live", action="store_true", help="dociągnij świece 5-min z trwającej sesji (Yahoo)")
@@ -229,7 +220,7 @@ def main(argv=None):
     p.add_argument("--proba", help="tylko pokaż dane dla podanych symboli, np. PKN.WA,AAPL")
     sub.add_parser("cfd-archive", help="laboratorium CFD: dopisz świece 5-min i zakończone sesje do dziennika na niby")
     args = ap.parse_args(argv)
-    {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "notify": cmd_notify, "export": cmd_export,
+    {"daily": cmd_daily, "weekly": cmd_weekly, "backtest": cmd_backtest, "export": cmd_export,
      "cfd-archive": cmd_cfd_archive, "indices": cmd_indices, "earnings": cmd_earnings,
      "fundamentals": cmd_fundamentals}[args.cmd](args)
 

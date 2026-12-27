@@ -157,29 +157,19 @@ await go("#/skaner", "Skaner", "#scF button");
   await page.click('#scF [data-f=""]');
   check("Skaner");
 }
-// alerty cenowe na podstawionej bazie: połączenie kodem, dodanie na wykresie, lista, usunięcie
+// alerty cenowe: dodanie na wykresie, linia, lista, usunięcie (wszystko w przeglądarce)
+const local = (k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "[]"), k);
 {
-  const docs = {}, code = "ab".repeat(20);
-  await page.route(/firestore\.googleapis\.com.*\/spaces\//, async (r) => {
-    const u = new URL(r.request().url()), m = r.request().method(), id = u.pathname.split("/profiles/")[1];
-    if (!u.pathname.includes(`/spaces/${code}/`)) return r.fulfill({ status: 403, body: "{}" });
-    if (m === "POST") { const i = u.searchParams.get("documentId"); docs[i] = { name: `x/${i}`, ...r.request().postDataJSON() }; return r.fulfill({ json: docs[i] }); }
-    if (m === "PATCH") { Object.assign(docs[id].fields, r.request().postDataJSON().fields); return r.fulfill({ json: docs[id] }); }
-    return r.fulfill({ json: { documents: Object.values(docs) } });
-  });
-  await go("#/alerty", "Alerty bez kodu", "#alCode");
-  await page.fill("#alCode input", "zły kod"); await page.click("#alCode button");
-  ok(await page.isVisible("#alErr"), "Alerty: zły kod nie daje komunikatu");
-  await go(`#/alerty/kod/${code}`, "Alerty z linku", "details:has(#alOff)");
-  ok(!page.url().includes(code), "Alerty: kod zostaje w adresie strony");
+  await go(`#/alerty/kod/${"ab".repeat(20)}`, "Alerty ze starego linku", 'a[href="#/chart"].primary');
+  ok(/#\/alerty$/.test(page.url()), "Alerty: stary kod zostaje w adresie strony");
   await go("#/chart/PKN.WA", "Alert na wykresie", "#kchart canvas");
   await page.waitForTimeout(400);
   const last = await page.evaluate(() => window.appChart.getDataList().at(-1).close);
   await page.click("#alBtn");
   await page.fill("#alNew [name=v]", (last * 1.1).toFixed(2).replace(".", ",")); await page.click("#alSave");
-  await page.waitForFunction(() => /Ustawione/.test(document.querySelector("#alMsg")?.textContent), null, { timeout: 5000 }).catch(() => {});
-  const d = Object.values(docs)[0]?.fields, c = d ? JSON.parse(d.criteria.stringValue) : {};
-  ok(d?.name.stringValue === "PKN.WA" && c.dir === "up" && Math.abs(c.v - last * 1.1) < 0.01, `Alerty: zły zapis ${JSON.stringify(d)}`);
+  ok(/Ustawione/.test(await page.textContent("#alMsg")), "Alerty: brak potwierdzenia");
+  const d = (await local("alerty"))[0];
+  ok(d?.sym === "PKN.WA" && d.dir === "up" && Math.abs(d.v - last * 1.1) < 0.01, `Alerty: zły zapis ${JSON.stringify(d)}`);
   const lines = () => page.evaluate(() => window.appChart.getOverlays({ groupId: "alerty" }).length);
   ok(await lines() === 1, "Alerty: brak linii na wykresie");
   await page.click('[data-per="W1"]'); await page.waitForTimeout(300);
@@ -187,10 +177,63 @@ await go("#/skaner", "Skaner", "#scF button");
   await page.click('[data-per="D1"]');
   await go("#/alerty", "Lista alertów", ".alrow");
   await page.click(".alrow [data-del]"); await page.waitForTimeout(400);
-  ok(!(await page.$(".alrow")) && Object.values(docs)[0]?.fields.archived.booleanValue, "Alerty: usuwanie nie działa");
-  await page.unroute(/firestore\.googleapis\.com.*\/spaces\//);
-  await page.evaluate(() => localStorage.removeItem("alert-space"));
+  ok(!(await page.$(".alrow")) && !(await local("alerty")).length, "Alerty: usuwanie nie działa");
   check("Alerty");
+}
+// powiadomienia: alert dotknięty w nowych danych, sygnał CFD z eksportu, brak powtórek, lista pod dzwoneczkiem
+{
+  const reset = () => page.evaluate(() => { for (const k of ["powiadomienia", "powiadomienia-akcje", "alerty"]) localStorage.removeItem(k); });
+  await reset(); await page.evaluate(() => localStorage.setItem("powiadomienia-cfg", JSON.stringify({ stocks: false })));
+  await go("#/", "Powiadomienia", "#bell");
+  const now = Date.now(); let day = "2099-01-01";
+  await page.route(/data\/cfd\.json/, async (route) => {
+    const r = await route.fetch(), j = await r.json(), m = j.markets.find((x) => x.id === "US100");
+    m.today = { ...(m.today || { bars: [], prev_close: 100 }), date: day, trades: [
+      { strategy: "noise1r", dir: 1, entry_t: now - 6 * 60e3, entry: 100, stop: 90, target: null, exit_t: null, open: true },
+      { strategy: "orb30", dir: -1, entry_t: now - 3 * 3600e3, entry: 100, stop: 110, target: null, exit_t: now - 2 * 3600e3, reason: "stop", r: -1.1, open: false },
+      { strategy: "mom", dir: 1, entry_t: now - 6 * 60e3, entry: 100, stop: 90, target: null, exit_t: null, open: true }] };
+    await route.fulfill({ response: r, json: j });
+  });
+  await page.route(/data\/symbols\/PKN\.WA\.json/, async (route) => {
+    const r = await route.fetch(), j = await r.json();
+    j.intraday = [...(j.intraday || []), [now - 60e3, 50, 200, 40, 150, 1]];
+    await route.fulfill({ response: r, json: j });
+  });
+  await page.evaluate((t) => localStorage.setItem("alerty", JSON.stringify([
+    { id: "a1", sym: "PKN.WA", name: "Orlen", market: "GPW", unit: "zł", v: 180, dir: "up", at: t - 120e3, hit: null },
+    { id: "a2", sym: "PKN.WA", name: "Orlen", market: "GPW", unit: "zł", v: 300, dir: "up", at: t - 120e3, hit: null }])), now);
+  await page.evaluate(() => window.NOTIFY.sync(true));
+  const l = (await local("powiadomienia")).map((x) => x.id);
+  ok(l.includes("cfd|US100|noise1r|1|in") && l.includes("cfd|US100|orb30|-1|out") && !l.some((x) => x.includes("|mom|")), `Powiadomienia: złe sygnały CFD (${l})`);
+  ok(l.includes("alert|a1") && !l.includes("alert|a2") && (await local("alerty")).find((x) => x.id === "a1").hit, `Powiadomienia: alert cenowy nie zadziałał (${l})`);
+  const toasts = await page.$$eval("#toasts .toast b", (e) => e.map((x) => x.textContent));
+  ok(toasts.length === 2 && toasts.some((t) => /KUP/.test(t)) && toasts.some((t) => /Orlen/.test(t)), `Powiadomienia: złe dymki (${toasts})`);
+  const again = await page.evaluate((t) => { const n = JSON.parse(localStorage.powiadomienia).length, m = { id: "US100", xtb: "US100" }, s = { id: "noise1r", name: "x" };
+    const dup = window.NOTIFY.cfdIn(m, s, { dir: 1, entry: 100, stop: 90, entryT: t - 60e3 }); return [dup, JSON.parse(localStorage.powiadomienia).length - n]; }, now);
+  await page.evaluate(() => window.NOTIFY.sync(true));
+  ok(again[0] === false && again[1] === 0 && (await local("powiadomienia")).length === l.length, "Powiadomienia: ten sam sygnał zgłoszony dwa razy");
+  ok(await page.$("#bell b"), "Powiadomienia: brak licznika na dzwoneczku");
+  await page.click("#bell");
+  ok(await page.$$eval("#bellPanel .bellit", (e) => e.length) === l.length && !(await page.$("#bell b")), "Powiadomienia: zła lista pod dzwoneczkiem");
+  await page.click("#bellS");
+  ok(/wyłączony/.test(await page.textContent("#bellS")), "Powiadomienia: nie da się wyłączyć dźwięku");
+  await page.click("#bellC"); await page.evaluate(() => window.NOTIFY.sync(true));
+  ok(!(await page.$("#bellPanel .bellit")), "Powiadomienia: wyczyszczone wracają na listę");
+  // przypomnienie 15 min przed końcem sesji, także skróconej (27.11.2026 koniec o 19:00 w Polsce), raz na rynek
+  for (const [d, early, late] of [["2026-12-28", "2026-12-28T20:40:00Z", "2026-12-28T20:50:00Z"], ["2026-11-27", "2026-11-27T17:40:00Z", "2026-11-27T17:50:00Z"]]) {
+    day = d;
+    const n = await page.evaluate(async ([d, a, b]) => { await window.NOTIFY.sync(true);
+      const cnt = () => JSON.parse(localStorage.powiadomienia).filter((x) => x.id === `close|US100|${d}`).length, out = [];
+      for (const t of [a, b, b]) { window.NOTIFY.remind(Date.parse(t)); out.push(cnt()); }
+      return out; }, [d, early, late]);
+    ok(n.join() === "0,1,1", `Powiadomienia: przypomnienie o końcu sesji ${d} (${n})`);
+  }
+  await page.keyboard.press("Escape");
+  ok(!(await page.isVisible("#bellPanel")), "Powiadomienia: panel się nie zamyka");
+  check("Powiadomienia");
+  await page.unroute(/data\/cfd\.json/); await page.unroute(/data\/symbols\/PKN\.WA\.json/);
+  await reset(); await page.evaluate(() => localStorage.removeItem("powiadomienia-cfg"));
+  await page.reload(); await page.waitForLoadState("networkidle"); await page.waitForTimeout(500);
 }
 await go("#/variants", "Strategie", "details.how");
 await go("#/zagrania/US100", "Analiza zagrań", "#jrSel");
@@ -448,6 +491,12 @@ for (const id of pzIds) {
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);
     }
     await mp.goto(URL0 + "#/"); await mp.waitForSelector(".today .tcard");
+  }
+  { // dzwoneczek na telefonie: panel mieści się na ekranie i nie wchodzi pod pasek zakładek
+    await mp.tap("#bell"); await mp.tap("#bellPanel summary");
+    const r = await mp.evaluate(() => { const p = document.querySelector("#bellPanel").getBoundingClientRect(), n = document.querySelector("nav").getBoundingClientRect(); return p.left >= 0 && p.right <= innerWidth && p.bottom <= n.top; });
+    ok(r, "Telefon: panel powiadomień nie mieści się na ekranie");
+    await mp.tap("#bellX");
   }
   const sx = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   ok(sx <= 2, `Telefon: pulpit szerszy niż ekran o ${sx}px`);
