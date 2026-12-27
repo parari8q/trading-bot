@@ -1,10 +1,10 @@
 sesji: 1967  (2019-01-02 – 2026-11-25)
 
 === Nowe: momentum z EMA 14/50/200 (wynik w R na sesję z zagraniem) ===
-P-2R cofnięcie do EMA14, cel 2R, 5m      n=1906 -0.003R t=-0.04 p1=0.518 | 19-22 +0.076 23-26 -0.084 | lat na minusie 5/8 | koszty×2: -0.100R | koszty×3: -0.197R
+P-2R cofnięcie do EMA14, cel 2R, 5m      n=1906 -0.004R t=-0.10 p1=0.538 | 19-22 +0.049 23-26 -0.060 | lat na minusie 5/8 | koszty×2: -0.074R | koszty×3: -0.144R
 P-X cofnięcie, wyjście na przecięciu, 5m n=1906 +0.009R t=+0.20 p1=0.422 | 19-22 +0.027 23-26 -0.011 | lat na minusie 4/8 | koszty×2: -0.034R | koszty×3: -0.077R
 K przecięcie 14/50 z EMA200, 5m          n= 958 +0.120R t=+1.95 p1=0.026 | 19-22 +0.131 23-26 +0.107 | lat na minusie 1/8 | koszty×2: +0.077R | koszty×3: +0.035R
-P-2R cofnięcie do EMA14, cel 2R, 15m     n=1365 -0.036R t=-0.66 p1=0.745 | 19-22 +0.018 23-26 -0.094 | lat na minusie 6/8 | koszty×2: -0.079R | koszty×3: -0.122R
+P-2R cofnięcie do EMA14, cel 2R, 15m     n=1365 -0.019R t=-0.60 p1=0.726 | 19-22 -0.006 23-26 -0.033 | lat na minusie 5/8 | koszty×2: -0.043R | koszty×3: -0.066R
 P-X cofnięcie, wyjście na przecięciu, 15m n=1365 -0.026R t=-0.81 p1=0.790 | 19-22 -0.004 23-26 -0.048 | lat na minusie 5/8 | koszty×2: -0.045R | koszty×3: -0.064R
 K przecięcie 14/50 z EMA200, 15m         n= 443 +0.103R t=+1.95 p1=0.025 | 19-22 +0.190 23-26 +0.022 | lat na minusie 4/8 | koszty×2: +0.086R | koszty×3: +0.068R
 

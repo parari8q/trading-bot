@@ -136,8 +136,8 @@ def test_us500_replaces_w20_but_w20_history_stays():
 
 def test_ema_seed_continues_across_sessions():
     # EMA z zamknięć sesji przed pierwszą świecą dnia; za mało świec → None (wykres bez linii, nie zgadujemy)
-    idx = pd.date_range("2026-12-01 14:30", periods=300, freq="5min", tz="UTC")
-    df = pd.DataFrame({"Open": 1.0, "High": 1.0, "Low": 1.0, "Close": range(300)}, index=idx)
+    idx = pd.date_range("2026-12-01 14:30", periods=1200, freq="5min", tz="UTC")
+    df = pd.DataFrame({"Open": 1.0, "High": 1.0, "Low": 1.0, "Close": range(1200)}, index=idx)
     with C.use("US100"):
         assert C.ema_seed(df, idx[10]) is None
         s = C.ema_seed(df, idx[-1] + pd.Timedelta(days=1))

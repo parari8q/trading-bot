@@ -857,7 +857,7 @@ def ema_seed(df: pd.DataFrame, first_ts) -> dict | None:
     """EMA 14/50/200 z zamknięć świec 5-min z sesji przed `first_ts` (ciągiem przez dni) – wartości na starcie dnia.
     Przeglądarka liczy je dalej świeca po świecy (wykres Na żywo, prośba właściciela 27.12.2026)."""
     closes = [c for d, day in split_days(df) if len(day) and day.index[0] < first_ts for c in day["Close"].to_numpy(float)]
-    if len(closes) < 200:
+    if len(closes) < 1000:      # EMA 200 potrzebuje kilku okresów rozgrzewki (archiwum ma ~60 sesji = ~4700 świec)
         return None
     out = {}
     for n in (14, 50, 200):

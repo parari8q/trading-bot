@@ -86,11 +86,18 @@ def ema_strat(d, k, kind, atr_m=1.5, tgt=2.0):
                     end, jx = min((q + 1) * k, CP.SESSION - 1), q; break
         mg = CP.Mgmt(tgt if kind == "P2" else None)
         r = CP.execute(d, dr, i, e, sd, mg, end=end)
+        if kind != "K" and kind != "PX":
+            # P-2R: następne wejście dopiero po faktycznym wyjściu (stop, cel albo koniec sesji) – uwaga recenzenta 27.12
+            stop, tg, xm = e - dr * sd, e + dr * sd * tgt, end
+            for mm in range(i, end + 1):
+                if (dr > 0 and (d["l"][mm] <= stop or d["h"][mm] >= tg)) or (dr < 0 and (d["h"][mm] >= stop or d["l"][mm] <= tg)):
+                    xm = mm; break
+            jx = xm // k
         if r is None:
             break
         total += r; n += 1
         # następne wejście dopiero po wyjściu: szacunek – po świecy przecięcia albo po stop/celu (sprawdzamy od jx lub j+3)
-        j = jx + 1 if kind in ("K", "PX") else j + max(3, 30 // k)
+        j = jx + 1
     return total if n else None
 
 
