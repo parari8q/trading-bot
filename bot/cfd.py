@@ -837,6 +837,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
         day = today["day"]
         out["today"] = {
             "date": today["date"], "complete": today["complete"], "prev_close": today["prev_close"],
+            "ema_seed": ema_seed(df, day.index[0]),
             "last_bar": day.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"),
             "open_t": int((day.index[0].tz_convert(M.tz).normalize() + pd.Timedelta(minutes=M.open[0] * 60 + M.open[1])).timestamp() * 1000),
             "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2),
@@ -849,6 +850,21 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
                         "exit": round(t.exit, 2) if t.exit is not None else None, "reason": t.reason,
                         "r": t.r, "pnl": t.pnl, "open": t.open, "notes": t.notes} for t in today["trades"]],
         }
+    return out
+
+
+def ema_seed(df: pd.DataFrame, first_ts) -> dict | None:
+    """EMA 14/50/200 z zamknięć świec 5-min z sesji przed `first_ts` (ciągiem przez dni) – wartości na starcie dnia.
+    Przeglądarka liczy je dalej świeca po świecy (wykres Na żywo, prośba właściciela 27.12.2026)."""
+    closes = [c for d, day in split_days(df) if len(day) and day.index[0] < first_ts for c in day["Close"].to_numpy(float)]
+    if len(closes) < 200:
+        return None
+    out = {}
+    for n in (14, 50, 200):
+        a, e = 2 / (n + 1), closes[0]
+        for c in closes[1:]:
+            e = a * c + (1 - a) * e
+        out[f"e{n}"] = round(float(e), 2)
     return out
 
 

@@ -11,8 +11,36 @@ cfd_notes:
 cfd:
   noise1r: "Szum + stop (na US100): +0,25 R na zagranie w latach 2019–2026, każdy rok na plusie, przy 3× kosztach +0,13 R"
   noise1g: "Szum + ochrona: ten sam wynik co Szum + stop, ale spokojniejszy (mniejsze wahania)"
-  orb30s: "ORB 30 zlec. (na US100): mała, ale stała przewaga (+0,07 R, 7 z 8 lat na plusie), przy 3× kosztach nadal na plusie"
+  orb30s: "ORB 30 zlec. (na US100): mała, ale stała przewaga (+0,07 R, 6 z 8 lat na plusie), przy 3× kosztach nadal na plusie"
 akcje:
   C1: "C – powrót nad średnią 20: +159% w 8 lat, przy 3× kosztach +63%, wszystkie sąsiednie ustawienia na plusie"
   B1: "B – wybicie: +75% w 8 lat, przy 3× kosztach +35%, wszystkie sąsiednie ustawienia na plusie"
   B5: "B na WIG20 + mWIG40: +251% w 8 lat, przy 3× kosztach +116%"
+
+# Odsiew strategii (prośba właściciela 27.12.2026): znacznik przy każdej strategii, osobno dla każdego rynku CFD.
+# ok = przeszła długi test odporności, wip = w trakcie (brak długiego testu albo przewaga za słaba), fail = nie przeszła.
+# „fail” nie usuwa strategii – dalej gra na niby, tylko jest przygaszona i zebrana na dole listy. `_all` = domyślnie dla rynku.
+status:
+  cfd:
+    US100:
+      noise1r: {s: ok, why: "US100, dane minutowe 2019–2026 (1967 sesji): +0,25 R na zagranie, każdy rok na plusie, przy 3× kosztach +0,13 R."}
+      noise1g: {s: ok, why: "US100, 2019–2026: ten sam wynik co Szum + stop (+0,25 R), mniejsze wahania; zasady dobrane na tych samych danych, więc potwierdzi ją gra na niby."}
+      noise: {s: ok, why: "US100, 2019–2026: +0,21 R na zagranie, każdy rok na plusie, przy 3× kosztach +0,10 R. Szum + stop daje to samo z twardym stopem."}
+      orb30s: {s: ok, why: "US100, 2019–2026: mała, ale stała przewaga (+0,07 R, 6 z 8 lat na plusie), przy 3× kosztach nadal +0,04 R."}
+      orb15: {s: wip, why: "US100, 2019–2026: +0,05 R na zagranie, przy 3× kosztach +0,02 R – za mało, żeby odróżnić od przypadku."}
+      orb30: {s: fail, why: "US100, 2019–2026: +0,03 R na zagranie, nie do odróżnienia od przypadku; wersja ze zleceniem (ORB 30 zlec.) jest lepsza."}
+      orb5: {s: fail, why: "US100, 2019–2026: +0,09 R, ale przy 3× kosztach na minusie – przewaga znika przy wyższym poślizgu."}
+      gap: {s: fail, why: "US100, 2019–2026: Luka na minusie (−0,02 R), w 5 z 8 lat strata."}
+      mom: {s: fail, why: "US100, 2019–2026: Momentum na minusie i gorsze od losowego kierunku."}
+      orb15d: {s: fail, why: "US100, 2016–2026: cel 15 pkt i stop 15 pkt tracą w każdym roku – koszty zjadają mały cel."}
+      orb15d2: {s: fail, why: "US100, 2016–2026: na plusie, ale przewaga znika przy 2 pkt kosztu na stronę, a stop 10 pkt jest mniejszy niż typowa świeca wybicia."}
+    US500:
+      _all: {s: fail, why: "S&P 500, dane minutowe 2019–2026 (1826 sesji): żadna strategia nie przeszła – Szum + stop ok. 0 R, ORB-y i Luka na minusie w 7 z 8 lat."}
+    US30:
+      _all: {s: wip, why: "Dow Jones: brak długich darmowych danych minutowych, był tylko zgrubny test Szumu na świecach godzinowych z ok. 3 lat (na minusie). Ocenia ją gra na niby."}
+  akcje:
+    C1: {s: ok, why: "GPW + USA, 8 lat: +159%, przy 3× kosztach +63%, wszystkie sąsiednie ustawienia na plusie."}
+    B1: {s: ok, why: "GPW + USA, 8 lat: +75%, przy 3× kosztach +35%, wszystkie sąsiednie ustawienia na plusie."}
+    B5: {s: ok, why: "WIG20 + mWIG40, 8 lat: +251%, przy 3× kosztach +116%."}
+    A1: {s: fail, why: "8 lat: wynik ok. 0%, przy wyższych kosztach na minusie – brak przewagi. Zostaje w grze na niby (decyzja z 24.12)."}
+    _all: {s: wip, why: "Jeszcze bez długiego testu odporności – ocenia ją gra na niby."}

@@ -271,6 +271,18 @@ for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m
   await page.evaluate((v) => { if (v == null) localStorage.removeItem("cfd-show"); else localStorage.setItem("cfd-show", v); }, keepF);
   check("Znacznik na wykresie");
 }
+{ // odsiew strategii: znaczek wyniku testu (dotknięcie pokazuje zdanie, nie przechodzi do strategii), słabe zwinięte na dole
+  await go("#/variants/cfd", "Odsiew CFD", ".stb");
+  const before = page.url();
+  await page.click(".stb");
+  ok(page.url() === before && (await page.$(".stwhy")) !== null, "Odsiew: dotknięcie znaczka nie pokazuje wyjaśnienia albo przechodzi dalej");
+  ok((await page.$$("details.weakgrp")).length === 1, "Odsiew CFD: brak zwiniętej grupy strategii, które nie przeszły testu");
+  await go("#/variants/akcje", "Odsiew akcji", ".stb");
+  ok((await page.$$eval(".stb", (xs) => xs.map((x) => x.textContent))).some((t) => /nie przeszła/.test(t)), "Odsiew akcji: brak znaczka „nie przeszła testu”");
+  await go("#/cfd/US100", "Na żywo z EMA", ".cfdcard");
+  ok((await page.$$(".cfdcard .stb")).length > 0, "Na żywo: brak znaczków przy strategiach");
+  check("Odsiew strategii");
+}
 { // day trading: ile strategia zwykle trzyma pozycję
   await go("#/cfd/US100", "Czas pozycji", ".cfdcard");
   ok((await page.textContent("#view")).includes("zwykle trzyma pozycję"), "Na żywo: brak informacji, ile strategia zwykle trzyma pozycję");
@@ -358,7 +370,8 @@ for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m
     const ov = window.appChart.getOverlays().find(o => o.name === 'simpleAnnotation');
     if (!ov) return null;
     const px = window.appChart.convertToPixel([ov.points[0]], { paneId: 'candle_pane' });
-    const r = document.getElementById('kchart').getBoundingClientRect(), p = Array.isArray(px) ? px[0] : px;
+    const k = document.getElementById('kchart'); k.scrollIntoView({ block: 'center' });
+    const r = k.getBoundingClientRect(), p = Array.isArray(px) ? px[0] : px;
     return { x: r.left + p.x, y: r.top + p.y };
   });
   if (tp) {

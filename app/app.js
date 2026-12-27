@@ -663,26 +663,32 @@ const SEG = cur => `<div class="seg"><a href="#/variants" class="${cur === 'akcj
 async function viewVariants(sub) {
   if (sub === 'cfd') return viewCfdStrategies();
   if (sub === 'dziennik') return viewJournal();
-  const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json')]);
-  const ranked = [...variants.filter(v => v.role !== 'retired')].sort((a, b) => (b.final_equity ?? 0) - (a.final_equity ?? 0));
-  const varRows = ranked.map(v => `<tr class="click" onclick="location.hash='#/variant/${v.id}'">
-      <td><b>${v.id}</b> <span class="show-sm">${v.role === 'champion' ? '👑' : v.role === 'challenger' ? '🥊' : ''}${v.experimental ? '🧪' : ''}</span></td><td class="hide-sm">${badge(v)}</td><td class="hide-sm">${esc(v.strategy_name)}</td>
+  const [variants, meta] = await Promise.all([load('variants.json'), load('meta.json'), loadFeatured()]);
+  const ranked = [...variants.filter(v => v.role !== 'retired')].sort((a, b) => stRank(a.id) - stRank(b.id) || (b.final_equity ?? 0) - (a.final_equity ?? 0));
+  const vRow = v => `<tr class="click${isFail(v.id) ? ' weak' : ''}" onclick="location.hash='#/variant/${v.id}'">
+      <td><b>${v.id}</b> <span class="show-sm">${v.role === 'champion' ? '👑' : v.role === 'challenger' ? '🥊' : ''}${v.experimental ? '🧪' : ''}</span> ${stBadge(v.id)}</td><td class="hide-sm">${badge(v)}</td><td class="hide-sm">${esc(v.strategy_name)}</td>
       <td class="num">${num(v.final_equity, 0)} zł</td><td class="num">${pct((v.final_equity / 1000 - 1) * 100)}</td>
-      <td class="num hide-sm">${v.trades.length}</td><td>${spark(v.equity, isSmall() ? 70 : 120)}</td></tr>`).join('');
+      <td class="num hide-sm">${v.trades.length}</td><td>${spark(v.equity, isSmall() ? 70 : 120)}</td></tr>`;
+  const vHead = '<thead><tr><th>Wersja</th><th class="hide-sm">Rola</th><th class="hide-sm">Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zamknięte tr.</th><th>Przebieg</th></tr></thead>';
+  const vBad = ranked.filter(v => isFail(v.id));
   const groups = {};
   for (const v of variants) (groups[v.strategy] ||= []).push(v);
   const order = { champion: 0, challenger: 1, retired: 2 };
   $view.innerHTML = SEG('akcje') + `
     <p class="small muted">Trzy strategie na akcjach (GPW i USA), każda wersja ma wirtualne 1000 zł. Nowa wersja (🥊 pretendent) zostaje mistrzem (👑) dopiero, gdy wygra na transakcjach na niby.</p>
     <h2>Ranking wersji <span class="muted small">(start 1000 zł)</span></h2>
-    <div class="tablewrap"><table><thead><tr><th>Wersja</th><th class="hide-sm">Rola</th><th class="hide-sm">Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zamknięte tr.</th><th>Przebieg</th></tr></thead><tbody>${varRows}</tbody></table></div>` +
+    <div class="tablewrap"><table>${vHead}<tbody>${ranked.filter(v => !isFail(v.id)).map(vRow).join('')}</tbody></table></div>
+    ${vBad.length ? `<details class="weakgrp"><summary>Nie przeszły testu (${vBad.length}) <span class="muted small">– dalej grają na niby</span></summary>
+      <div class="tablewrap"><table>${vHead}<tbody>${vBad.map(vRow).join('')}</tbody></table></div></details>` : ''}
+    <p class="small muted">Znaczki: ✓ przeszła test odporności na 8 latach, ⏳ jeszcze bez długiego testu, ✗ nie przeszła. Dotknij znaczka, żeby zobaczyć dlaczego.</p>` +
     Object.entries(groups).map(([st, vs]) => `
     <h2><span class="dot" style="background:${STRAT_COLOR[st]}"></span>${esc(meta.strategies[st]?.name || st)}</h2>
     <details class="card how"><summary><b>Na czym polega?</b> <span class="muted small">${esc(meta.strategies[st]?.description || '')}</span></summary>
       ${howList(meta.strategies[st])}</details>
     <div class="grid">${vs.sort((a, b) => order[a.role] - order[b.role]).map(v => `
-      <a class="card ${v.experimental ? 'exp' : ''}" href="#/variant/${v.id}" style="color:inherit">
+      <a class="card ${v.experimental ? 'exp' : ''}${isFail(v.id) ? ' weak' : ''}" href="#/variant/${v.id}" style="color:inherit">
         <div class="row spread"><h3>${v.id}</h3>${badge(v)}</div>
+        <div>${stBadge(v.id)}</div>
         <div class="row spread"><span>${num(v.final_equity, 0)} zł ${pct((v.final_equity / 1000 - 1) * 100)}</span>${spark(v.equity)}</div>
         <p class="small muted">${esc(shortDiff(v))}</p></a>`).join('')}</div>`).join('') +
     `<h2>Zasady ryzyka</h2><p class="small">Kapitał ${num(meta.risk.start_capital_pln, 0)} zł na wersję · ryzyko ${num(meta.risk.risk_per_trade * 100, 0)}% na transakcję · max ${meta.risk.max_positions} pozycje · pozycja max ${num(meta.risk.max_position_pct * 100, 0)}% kapitału.</p>
@@ -695,25 +701,32 @@ async function viewCfdStrategies() {
   await loadFeatured();
   const all = c.markets.flatMap(m => m.strategies.map(s => ({ m, s, eq: lastEq(s) })));
   // sprawdzone na latach danych na górze, Momentum na dole (słabsze od losowego kierunku, 23.12.2026)
-  const rows = [...all].sort((a, b) => isFeatCfd(b.s.id, b.m.id) - isFeatCfd(a.s.id, a.m.id) || (a.s.id === 'mom') - (b.s.id === 'mom') || b.eq - a.eq).map(
-    ({ m, s, eq }) => `<tr class="click" onclick="location.hash='#/cfdstrat/${m.id}/${s.id}'">
-      <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span>${isFeatCfd(s.id, m.id) ? ` <span class="chip feat" title="Najlepiej sprawdzona na latach danych ${esc(m.xtb)}">✓ sprawdzona</span>` : ''}</td>
+  const rank = x => stRank(x.s.id, x.m.id);
+  const row = ({ m, s, eq }) => `<tr class="click${isFail(s.id, m.id) ? ' weak' : ''}" onclick="location.hash='#/cfdstrat/${m.id}/${s.id}'">
+      <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span> ${stBadge(s.id, m.id)}</td>
       <td class="num">${num(eq, 0)} zł</td><td class="num">${pct((eq / 1000 - 1) * 100)}</td><td class="num hide-sm">${(s.test.n || 0) + (s.live.n || 0)}</td>
-      <td class="num hide-sm">${s.test.n ? rr(s.test.avg_r) : '–'}</td><td>${spark((s.equity || []).map((p, i) => [i, p[1]]), isSmall() ? 70 : 120)}</td></tr>`).join('');
+      <td class="num hide-sm">${s.test.n ? rr(s.test.avg_r) : '–'}</td><td>${spark((s.equity || []).map((p, i) => [i, p[1]]), isSmall() ? 70 : 120)}</td></tr>`;
+  const sorted = [...all].sort((a, b) => rank(a) - rank(b) || isFeatCfd(b.s.id, b.m.id) - isFeatCfd(a.s.id, a.m.id) || (a.s.id === 'mom') - (b.s.id === 'mom') || b.eq - a.eq);
+  const good = sorted.filter(x => !isFail(x.s.id, x.m.id)), bad = sorted.filter(x => isFail(x.s.id, x.m.id));
+  const thead = '<thead><tr><th>Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zagrania</th><th class="num hide-sm">Średnio</th><th>Przebieg</th></tr></thead>';
   const groups = c.markets[0].strategies.map(s0 => `
     <h2><span class="dot" style="background:${CFD_COLOR[s0.id]}"></span>${esc(s0.name)}</h2>
     <details class="card how"><summary><b>Na czym polega?</b> <span class="muted small">${esc(s0.source)}</span></summary>
       <p class="small">${esc(s0.rule)}</p><p class="small muted">Godziny dla ${esc(c.markets[0].name)}; na innych rynkach te same reguły liczone od ich otwarcia.</p>
       <p class="src"><a href="${esc(s0.url)}" target="_blank" rel="noopener">Źródło</a></p></details>
     <div class="grid">${c.markets.filter(m => m.strategies.some(x => x.id === s0.id)).map(m => { const s = m.strategies.find(x => x.id === s0.id); const eq = lastEq(s); return `
-      <a class="card" href="#/cfdstrat/${m.id}/${s.id}" style="color:inherit">
+      <a class="card${isFail(s.id, m.id) ? ' weak' : ''}" href="#/cfdstrat/${m.id}/${s.id}" style="color:inherit">
         <div class="row spread"><h3>${esc(m.xtb)} <span class="muted small">${esc(m.name)}</span></h3>${s.live.n ? '<span class="badge challenger">na niby</span>' : '<span class="badge">test</span>'}</div>
+        <div>${stBadge(s.id, m.id)}</div>
         <div class="row spread"><span>${num(eq, 0)} zł ${pct((eq / 1000 - 1) * 100)}</span>${spark((s.equity || []).map((p, i) => [i, p[1]]))}</div>
         <p class="small muted">${s.test.n ? `${s.test.n} zagrań · średnio ${rr(s.test.avg_r)}${s.test.base_avg_r != null ? ` · losowo ${rr(s.test.base_avg_r)}` : ''}` : 'jeszcze bez zagrań'}</p></a>`; }).join('')}</div>`).join('');
   $view.innerHTML = SEG('cfd') + `
     <p class="small muted">Pięć strategii z badań nad sesją giełdową, grane na niby na trzech indeksach (Nasdaq 100, Dow Jones, S&P 500) po kosztach XTB. Każda para strategia–rynek ma ${num(1000, 0)} zł i ryzyko 1% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
     <h2>Ranking <span class="muted small">(start 1000 zł, test na ostatnich ~60 sesjach + na niby)</span></h2>
-    <div class="tablewrap"><table><thead><tr><th>Strategia</th><th class="num">Kapitał</th><th class="num">Wynik</th><th class="num hide-sm">Zagrania</th><th class="num hide-sm">Średnio</th><th>Przebieg</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="tablewrap"><table>${thead}<tbody>${good.map(row).join('')}</tbody></table></div>
+    ${bad.length ? `<details class="weakgrp"><summary>Nie przeszły testu (${bad.length}) <span class="muted small">– dalej grają na niby, do porównania</span></summary>
+      <div class="tablewrap"><table>${thead}<tbody>${bad.map(row).join('')}</tbody></table></div></details>` : ''}
+    <p class="small muted">Znaczki: ✓ przeszła długi test odporności, ⏳ jeszcze bez pewnego wyniku, ✗ nie przeszła. Dotknij znaczka, żeby zobaczyć dlaczego.</p>
     ${groups}
     <p class="small muted" style="margin-top:12px">60 sesji to za mało, żeby ocenić strategię. Prawdziwy sprawdzian to wynik na niby po kilku miesiącach.</p>`;
 }
@@ -1224,16 +1237,35 @@ const MKT_KEY = 'cfd-m';
 const CFD_SHOW = 'cfd-show';
 // Najlepiej sprawdzone strategie (config/featured.yaml → meta.json): na wierzchu ekranu startowego i wykresu Na żywo.
 // CFD „sprawdzone” tylko na rynkach z długim testem (cfd_markets, dziś US100); na innych – uwaga z cfd_notes.
-let FEATURED = { cfd: {}, akcje: {}, markets: null, notes: {} };
+let FEATURED = { cfd: {}, akcje: {}, markets: null, notes: {}, status: {} };
 async function loadFeatured() {
   const meta = await load('meta.json').catch(() => null);
   if (meta && meta.featured) FEATURED = { cfd: meta.featured.cfd || {}, akcje: meta.featured.akcje || {},
-    markets: meta.featured.cfd_markets || null, notes: meta.featured.cfd_notes || {} };
+    markets: meta.featured.cfd_markets || null, notes: meta.featured.cfd_notes || {}, status: meta.featured.status || {} };
   return FEATURED;
 }
+// Odsiew (27.12.2026): ok = przeszła długi test, wip = w trakcie, fail = nie przeszła (dalej gra na niby, przygaszona, na dole)
+const ST_LABEL = { ok: '✓ sprawdzona', wip: '⏳ w trakcie testów', fail: '✗ nie przeszła testu' };
+function stOf(id, mid) {
+  const S = FEATURED.status || {};
+  const tab = mid ? (S.cfd || {})[mid] || {} : S.akcje || {};
+  return tab[id] || tab._all || null;
+}
+const isFail = (id, mid) => stOf(id, mid)?.s === 'fail';
+const stRank = (id, mid) => ({ ok: 0, wip: 1, fail: 2 })[stOf(id, mid)?.s] ?? 1;
+const stBadge = (id, mid) => { const st = stOf(id, mid); return st ? `<button type="button" class="stb st-${st.s}" data-why="${esc(st.why)}">${ST_LABEL[st.s]}</button>` : ''; };
+// dotknięcie znacznika: jedno zdanie pod nim (bez przechodzenia do strategii)
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.stb');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const nx = b.nextElementSibling;
+  if (nx && nx.classList.contains('stwhy')) { nx.remove(); return; }
+  b.insertAdjacentHTML('afterend', `<span class="stwhy small">${esc(b.dataset.why)}</span>`);
+}, true);
 const featMarket = mid => !FEATURED.markets || !mid || FEATURED.markets.includes(mid);
 const isFeatCfd = (id, mid) => id in (FEATURED.cfd || {}) && featMarket(mid);
-const featFirst = (list, mid) => [...list].sort((a, b) => isFeatCfd(b.id, mid) - isFeatCfd(a.id, mid));
+const featFirst = (list, mid) => [...list].sort((a, b) => isFail(a.id, mid) - isFail(b.id, mid) || isFeatCfd(b.id, mid) - isFeatCfd(a.id, mid));
 const cfdShown = () => { try { const v = JSON.parse(localStorage.getItem(CFD_SHOW)); if (Array.isArray(v)) return new Set(v); } catch { /* domyślnie sprawdzone */ }
   const f = Object.keys(FEATURED.cfd || {}); return new Set(f.length ? f : Object.keys(CFD_COLOR)); };
 function pickMarket(c, mid) {
@@ -1269,12 +1301,17 @@ async function viewCfd(mid, day) {
   NZOFF = isArch ? 0 : xtbOff(m.id);
   const STATE = { 'trwa': '🟢 sesja trwa', 'przed otwarciem': `⏳ przed otwarciem (${m.hours[0]})`, 'zamknięta': '⚪ sesja zamknięta' };
   const lastBar = t ? new Date(t.last_bar) : null;
-  const cards = featFirst(m.strategies, m.id).map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
-      <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
+  const card = s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}${isFail(s.id, m.id) ? ' weak' : ''}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
+      <div class="row" style="justify-content:space-between"><span><b>${esc(s.name)}</b> ${stBadge(s.id, m.id)}</span>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
       <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t, m.assist)}</div>${typicalHold(s) != null ? `<div class="small muted">zwykle trzyma pozycję ok. ${minTxt(typicalHold(s))} (mediana ostatnich zagrań), zawsze zamyka w tej samej sesji</div>` : ''}
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
       <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a>${(t?.trades || []).filter(x => x.strategy === s.id).slice(-1).map(x => `<button class="small" data-ask="cfd|${m.id}|${t.date}|${s.id}|${hm(x.entry_t)}">💬 Zapytaj</button>`).join('')}</div>
-    </div>`).join('');
+    </div>`;
+  const ordered = featFirst(m.strategies, m.id), badS = ordered.filter(s => isFail(s.id, m.id));
+  // gdy na rynku nic nie przeszło (S&P 500), nie chowamy wszystkiego – tylko znaczki i przygaszenie
+  const cards = badS.length && badS.length < ordered.length
+    ? ordered.filter(s => !isFail(s.id, m.id)).map(card).join('') + `</div><details class="weakgrp"><summary>Nie przeszły testu (${badS.length}) <span class="muted small">– dalej grają na niby</span></summary><div class="cfdgrid">${badS.map(card).join('')}</div></details><div class="cfdgrid">`
+    : ordered.map(card).join('');
   const days = [...new Set([...(m.archive || []), ...(m.today ? [m.today.date] : [])])].sort().reverse();
   $view.innerHTML = `<div class="row spread"><h1 style="margin:0">⚡ Na żywo: CFD od otwarcia do zamknięcia</h1><a class="btn primary" href="#/asystent/${m.id}">🔔 Asystent zleceń</a></div>
     ${MSEG(c, m.id, '#/cfd')}
@@ -1284,11 +1321,11 @@ async function viewCfd(mid, day) {
     <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · <span id="cfdState">${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}</span>
       ${NZOFF ? `<span class="muted small" title="XTB wycenia ${esc(m.xtb)} według kontraktu terminowego">· ceny jak w XTB (indeks ${NZOFF > 0 ? '+' : ''}${num(NZOFF, 1)} pkt)</span> ` : ''}<span class="muted" id="cfdLiveInfo">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min (darmowych notowań GPW na żywo nie ma)' : ''}`}</span></p>
     ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted" id="cfdNoChart">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
-    <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${featFirst(m.strategies, m.id).map(s => `<label class="chip"${isFeatCfd(s.id, m.id) ? ` title="${esc(FEATURED.cfd[s.id])}"` : ''}><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}${isFeatCfd(s.id, m.id) ? ' <span class="feat">✓</span>' : ''}</label>`).join('')}
+    <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${featFirst(m.strategies, m.id).map(s => `<label class="chip${isFail(s.id, m.id) ? ' weak' : ''}"${isFeatCfd(s.id, m.id) ? ` title="${esc(FEATURED.cfd[s.id])}"` : ''}><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}${isFeatCfd(s.id, m.id) ? ' <span class="feat">✓</span>' : ''}</label>`).join('')}
       <button class="btn small" id="cfdAll">wszystkie</button>${Object.keys(FEATURED.cfd).length ? ` <button class="btn small" id="cfdFeat" title="${featMarket(m.id) ? 'Najlepiej sprawdzone na latach danych' : 'Te same strategie, które są sprawdzone na US100'}">${featMarket(m.id) ? 'sprawdzone' : 'jak na US100'}</button>` : ''}</div>
     ${FEATURED.notes[m.id] ? `<p class="small warn">⚠️ ${esc(FEATURED.notes[m.id])}</p>` : ''}
     <div id="cfdFocus" class="small" style="margin:4px 0 2px"></div>
-    <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
+    <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span>${t && t.ema_seed ? ` <label class="chip"><input type="checkbox" id="cfdEmaT"${emaOn() ? ' checked' : ''}> <span style="color:#ffd54f">EMA 14</span> / <span style="color:#42a5f5">50</span> / <span style="color:#ff9800">200</span></label>` : ''}</div>
     <div class="cfdgrid">${cards}</div>
     ${rhythmCard(m)}
     <details class="card small" style="margin-top:12px"><summary><b>Jak liczymy i co znaczy R</b></summary>
@@ -1328,6 +1365,8 @@ async function viewCfd(mid, day) {
   };
   allBtn();
   if (t && t.bars.length) { await mountCfdChart({ ...m, today: t }); cfdFocusTap(); cfdFocus(null, true); }
+  const et = document.getElementById('cfdEmaT');
+  if (et) et.onchange = () => { localStorage.setItem(CFD_EMA, et.checked ? '1' : '0'); cfdEma(t); };
   if (!isArch) cfdLive(m, t);
 }
 
@@ -1343,6 +1382,30 @@ if (window.klinecharts && !window.__vwapReg) {
       prevT = k.timestamp;
       const tp = (k.high + k.low + k.close) / 3; pv += tp * (k.volume || 0); v += k.volume || 0; s += tp; n++; return { vwap: v > 0 ? pv / v : s / n }; }); },
   });
+}
+
+// EMA 14 / 50 / 200 ze świec 5-min liczone ciągiem przez sesje (start z ema_seed z bota, dalej świeca po świecy –
+// działa też na żywo). Prośba właściciela 27.12.2026 („momentum trader”).
+if (window.klinecharts && !window.__emaSesReg) {
+  window.__emaSesReg = true;
+  klinecharts.registerIndicator({
+    name: 'EMA_SES', shortName: 'EMA', series: 'price', precision: 1,
+    figures: [{ key: 'e14', title: '14: ', type: 'line' }, { key: 'e50', title: '50: ', type: 'line' }, { key: 'e200', title: '200: ', type: 'line' }],
+    styles: { lines: [{ color: '#ffd54f', size: 1 }, { color: '#42a5f5', size: 1 }, { color: '#ff9800', size: 2 }] },
+    calc: (list, ind) => {
+      const seed = ind.extendData;
+      if (!seed) return list.map(() => ({}));
+      const e = { e14: seed.e14, e50: seed.e50, e200: seed.e200 };
+      return list.map(k => { for (const n of [14, 50, 200]) e['e' + n] += (2 / (n + 1)) * (k.close - e['e' + n]); return { ...e }; });
+    },
+  });
+}
+const CFD_EMA = 'cfd-ema';
+const emaOn = () => localStorage.getItem(CFD_EMA) !== '0';
+function cfdEma(t) {
+  if (!chart) return;
+  chart.removeIndicator({ paneId: 'candle_pane', name: 'EMA_SES' });
+  if (emaOn() && t && t.ema_seed) chart.createIndicator({ name: 'EMA_SES', paneId: 'candle_pane', extendData: { ...t.ema_seed } }, true);
 }
 
 // Linie zakresu ORB 15: górna i dolna granica pierwszych 15 minut ostatniej sesji na wykresie,
@@ -1495,6 +1558,7 @@ async function mountCfdChart(c) {
   await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); },
     subscribeBar: ({ callback }) => { if (LV) LV.feed = callback; } }));
   chart.createIndicator({ name: 'VWAP', paneId: 'candle_pane' }, true);
+  cfdEma(t);
   // zakresy otwarcia
   const rng = (n, label) => {
     if (kb.length < n) return;
