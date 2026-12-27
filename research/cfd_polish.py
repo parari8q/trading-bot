@@ -159,7 +159,7 @@ def orb_close(d, nb, mg, rng_filter=None, buf=0.0, retest=False, with_trend=Fals
     return None
 
 
-def orb_stop_entry(d, nb, mg, off_pts=0.0, off_r=0.0, sl_pts=None, tgt_pts=None, rng_filter=None):
+def orb_stop_entry(d, nb, mg, off_pts=0.0, off_r=0.0, sl_pts=None, tgt_pts=None, rng_filter=None, allow=None):
     """Zlecenie oczekujące za zakresem nb świec 5-min (off_pts w punktach US100 przeskalowanych, albo off_r × szerokość)."""
     hi, lo = d["h5"][:nb].max(), d["l5"][:nb].min()
     r = hi - lo
@@ -174,6 +174,8 @@ def orb_stop_entry(d, nb, mg, off_pts=0.0, off_r=0.0, sl_pts=None, tgt_pts=None,
             return None
         if u or w:
             dr = 1 if u else -1
+            if allow is not None and not allow(d, nb - 1, dr):
+                return None
             e = max(d["o"][m], up) if u else min(d["o"][m], dn)
             if sl_pts is not None:
                 sd = sl_pts * sc
@@ -222,7 +224,7 @@ def mom(d, mg, start=360, stop_pct=0.004):
     return execute(d, 1 if r1 > 0 else -1, start, e, stop_pct * e, mg)
 
 
-def noise(d, mg=None, band_mult=1.0, step=30, hard_stop=None):
+def noise(d, mg=None, band_mult=1.0, step=30, hard_stop=None, allow=None):
     """Wyjście z szumu. mg – dodatkowe zarządzanie (stop na zero / kroczący) liczone w R = odległość do linii."""
     sig, p = d["sigma"], d["prev"]
     if sig is None or not p:
@@ -255,7 +257,7 @@ def noise(d, mg=None, band_mult=1.0, step=30, hard_stop=None):
                 lf = pos[6] if len(pos) > 6 else 1.0
                 total += (lf * (dr * (x - e) - cost(x, 5 * (j + 1))) - cost(e, i0)) / sd
                 pos = None
-        if pos is None and (c5[j] > upper or c5[j] < lower):
+        if pos is None and (c5[j] > upper or c5[j] < lower) and (allow is None or allow(d, j, 1 if c5[j] > upper else -1)):
             dr = 1 if c5[j] > upper else -1
             line = max(upper, vwap[j]) if dr > 0 else min(lower, vwap[j])
             e = o5[j + 1]

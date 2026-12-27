@@ -1,0 +1,20 @@
+sesji: 1967  (2019-01-02 – 2026-11-25)
+
+=== Nowe: momentum z EMA 14/50/200 (wynik w R na sesję z zagraniem) ===
+P-2R cofnięcie do EMA14, cel 2R, 5m      n=1906 -0.004R t=-0.10 p1=0.538 | 19-22 +0.049 23-26 -0.060 | lat na minusie 5/8 | koszty×2: -0.074R | koszty×3: -0.144R
+P-X cofnięcie, wyjście na przecięciu, 5m n=1906 +0.009R t=+0.20 p1=0.422 | 19-22 +0.027 23-26 -0.011 | lat na minusie 4/8 | koszty×2: -0.034R | koszty×3: -0.077R
+K przecięcie 14/50 z EMA200, 5m          n= 958 +0.120R t=+1.95 p1=0.026 | 19-22 +0.131 23-26 +0.107 | lat na minusie 1/8 | koszty×2: +0.077R | koszty×3: +0.035R
+P-2R cofnięcie do EMA14, cel 2R, 15m     n=1365 -0.019R t=-0.60 p1=0.726 | 19-22 -0.006 23-26 -0.033 | lat na minusie 5/8 | koszty×2: -0.043R | koszty×3: -0.066R
+P-X cofnięcie, wyjście na przecięciu, 15m n=1365 -0.026R t=-0.81 p1=0.790 | 19-22 -0.004 23-26 -0.048 | lat na minusie 5/8 | koszty×2: -0.045R | koszty×3: -0.064R
+K przecięcie 14/50 z EMA200, 15m         n= 443 +0.103R t=+1.95 p1=0.025 | 19-22 +0.190 23-26 +0.022 | lat na minusie 4/8 | koszty×2: +0.086R | koszty×3: +0.068R
+
+=== Filtr EMA dla istniejących ===
+Szum + stop (bez filtra)                 n=1134 +0.248R t=+3.05 p1=0.001 | 19-22 +0.166 23-26 +0.336 | lat na minusie 0/8 | koszty×2: +0.189R | koszty×3: +0.131R
+Szum + stop, tylko z trendem EMA         n= 953 +0.200R t=+2.86 p1=0.002 | 19-22 +0.148 23-26 +0.256 | lat na minusie 0/8 | koszty×2: +0.147R | koszty×3: +0.093R
+ORB 30 zlec. (bez filtra)                n=1904 +0.066R t=+2.66 p1=0.004 | 19-22 +0.056 23-26 +0.076 | lat na minusie 2/8 | koszty×2: +0.053R | koszty×3: +0.040R
+ORB 30 zlec., tylko z trendem EMA        n= 873 +0.073R t=+2.03 p1=0.021 | 19-22 +0.035 23-26 +0.111 | lat na minusie 1/8 | koszty×2: +0.059R | koszty×3: +0.046R
+
+=== Sąsiednie ustawienia: K 5m ===
+ATR×1.0                                  n= 958 +0.191R t=+2.33 p1=0.010 | 19-22 +0.201 23-26 +0.180 | lat na minusie 1/8 | koszty×2: +0.127R | koszty×3: +0.063R
+ATR×1.5                                  n= 958 +0.120R t=+1.95 p1=0.026 | 19-22 +0.131 23-26 +0.107 | lat na minusie 1/8 | koszty×2: +0.077R | koszty×3: +0.035R
+ATR×2.0                                  n= 958 +0.080R t=+1.62 p1=0.052 | 19-22 +0.079 23-26 +0.081 | lat na minusie 3/8 | koszty×2: +0.048R | koszty×3: +0.016R

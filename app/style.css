@@ -307,3 +307,13 @@ td.wrap { white-space: normal; }
   #bellPanel, #toasts { right: 8px; top: max(52px, calc(44px + env(safe-area-inset-top))); }
   #bellPanel { max-height: calc(100dvh - 130px); }
 }
+/* odsiew strategii (27.12.2026): znaczek wyniku testu, przygaszone słabe, zwinięta grupa na dole */
+.stb { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; background: transparent; cursor: pointer; vertical-align: middle; line-height: 1.5; }
+.stb.st-ok { color: var(--up, #26a69a); }
+.stb.st-wip { color: #b0bec5; }
+.stb.st-fail { color: #e57373; }
+.stwhy { display: block; margin: 4px 0; color: var(--muted, #9aa7b4); font-weight: normal; white-space: normal; }
+.weak { opacity: .55; }
+.weak:hover { opacity: .85; }
+details.weakgrp { margin: 8px 0 12px; }
+details.weakgrp > summary { cursor: pointer; padding: 6px 0; color: var(--muted, #9aa7b4); }
