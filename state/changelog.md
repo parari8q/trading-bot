@@ -178,3 +178,11 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   oraz **skaner spółek** (`bot/market.py`, branże w `config/sectors.yaml`): EMA 200, roczny szczyt i dołek, RSI, obrót, a także C/Z,
   dywidenda i wartość firmy z Yahoo (`bot/fundamentals.py` → `state/fundamentals.json`; 27.12: C/Z dla 579 z 615 spółek, 34 ze stratą).
   To tylko podgląd: strategie, portfele i zasady ryzyka bez zmian.
+- **2026-12-27** – Na prośbę właściciela test odporności strategii CFD (jak 24.12 dla US100) na **S&P 500**: dane minutowe
+  SPX/USD z HistData.com 2019–11.2026 (1826 sesji), koszty XTB (0,45 pkt/stronę). Wynik (`research/wyniki_us500_8lat_2026-12-27.txt`):
+  żadna strategia się nie broni – Szum + stop +0,01 R na zagranie (2019–22 +0,11, 2023–26 −0,09; przy 2× kosztach −0,10),
+  Szum + ochrona +0,02 R, ORB 5/15/30 i ORB 30 zlec. od −0,08 do −0,23 R (7 z 8 lat na minusie), Luka −0,03, Momentum −0,02.
+  Przewagi brak nawet przed kosztami (ORB 30 zlec. ok. −0,02 R). **Dow Jones:** długich darmowych danych minutowych nie udało się
+  pobrać (Dukascopy odpowiada „Too Many Requests”), więc US30 zostaje niesprawdzony. W aplikacji „✓ sprawdzona” dotyczy teraz
+  tylko US100 (`cfd_markets` w `config/featured.yaml`); na US500 i US30 zamiast znaczka jest uwaga z wynikiem testu.
+  Strategie i portfele bez zmian.

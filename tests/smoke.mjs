@@ -203,6 +203,13 @@ const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.get
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
 for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m}`, ".cfdcard");
+{ // „sprawdzona” tylko tam, gdzie był długi test (US100); na US500/US30 uwaga zamiast znaczka
+  await go("#/cfd/US100", "Sprawdzone: US100", ".cfdcard");
+  ok(await page.$("#cfdF .feat") && !(await page.$("#view p.warn")), "Sprawdzone: na US100 brak ✓ albo zbędna uwaga");
+  await go("#/cfd/US500", "Sprawdzone: US500", ".cfdcard");
+  ok(!(await page.$("#cfdF .feat")) && (await page.textContent("#view")).includes("S&P 500 żadna strategia"), "Sprawdzone: US500 ma ✓ albo brak uwagi o teście");
+  check("Sprawdzone tylko na US100");
+}
 {
   await go("#/cfd/US100", "Na żywo US100 (archiwum)", ".cfdcard");
   const opts = await page.$$eval("#cfdDay option", (o) => o.map((x) => x.value));

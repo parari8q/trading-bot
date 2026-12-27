@@ -1,0 +1,133 @@
+# Test odporności CFD na S&P 500 (27.12.2026): SPX/USD 1-min z HistData.com, 2019-01 – 2026-11 (1826 pełnych sesji).
+# Uruchomienie: CFD_REF=6800 CFD_COST=0.45 python -I research/cfd_polish.py <spx1m.parquet> etap4|etap5
+# Koszty: 0,45 pkt na stronę (spread XTB 0,4 → 0,2 + poślizg 0,25), ×2 w pierwszych 15 min, skalowane do poziomu indeksu.
+# US30: brak długich darmowych danych minutowych (Dukascopy odpowiada „Too Many Requests”).
+
+## etap4
+sesji: 1826
+
+=== ORB 5 (obecnie cel 10R) ===
+cel 5R                             n=1822 -0.243R t=-4.81 p1=1.000 | 19-22 -0.176 23-26 -0.321 | lat na minusie 8/8 | koszty×2: -0.497R | koszty×3: -0.751R
+cel 5R + podążający 1R od +1R      n=1822 -0.210R t=-6.86 p1=1.000 | 19-22 -0.191 23-26 -0.232 | lat na minusie 8/8 | koszty×2: -0.471R | koszty×3: -0.732R
+cel 5R + podążający 1R od +2R      n=1822 -0.206R t=-5.51 p1=1.000 | 19-22 -0.162 23-26 -0.256 | lat na minusie 8/8 | koszty×2: -0.462R | koszty×3: -0.719R
+cel 5R + stop na zero po +1R       n=1822 -0.218R t=-5.29 p1=1.000 | 19-22 -0.139 23-26 -0.308 | lat na minusie 8/8 | koszty×2: -0.474R | koszty×3: -0.731R
+cel 10R                            n=1822 -0.228R t=-3.52 p1=1.000 | 19-22 -0.120 23-26 -0.352 | lat na minusie 7/8 | koszty×2: -0.482R | koszty×3: -0.735R
+cel 10R + podążający 1R od +1R     n=1822 -0.210R t=-6.83 p1=1.000 | 19-22 -0.188 23-26 -0.236 | lat na minusie 8/8 | koszty×2: -0.471R | koszty×3: -0.732R
+cel 10R + podążający 1R od +2R     n=1822 -0.205R t=-5.47 p1=1.000 | 19-22 -0.156 23-26 -0.262 | lat na minusie 8/8 | koszty×2: -0.462R | koszty×3: -0.718R
+cel 10R + stop na zero po +1R      n=1822 -0.215R t=-4.17 p1=1.000 | 19-22 -0.088 23-26 -0.359 | lat na minusie 7/8 | koszty×2: -0.471R | koszty×3: -0.727R
+cel 15R                            n=1822 -0.210R t=-2.91 p1=0.998 | 19-22 -0.143 23-26 -0.287 | lat na minusie 6/8 | koszty×2: -0.464R | koszty×3: -0.717R
+cel 15R + podążający 1R od +1R     n=1822 -0.210R t=-6.83 p1=1.000 | 19-22 -0.188 23-26 -0.236 | lat na minusie 8/8 | koszty×2: -0.471R | koszty×3: -0.732R
+cel 15R + podążający 1R od +2R     n=1822 -0.205R t=-5.47 p1=1.000 | 19-22 -0.156 23-26 -0.262 | lat na minusie 8/8 | koszty×2: -0.462R | koszty×3: -0.718R
+cel 15R + stop na zero po +1R      n=1822 -0.208R t=-3.65 p1=1.000 | 19-22 -0.119 23-26 -0.310 | lat na minusie 7/8 | koszty×2: -0.464R | koszty×3: -0.721R
+
+=== ORB 15 (cel 2R) ===
+cel 1.5R                           n=1806 -0.080R t=-2.93 p1=0.998 | 19-22 -0.091 23-26 -0.068 | lat na minusie 8/8 | koszty×2: -0.152R | koszty×3: -0.224R
+cel 1.5R + podążający 1R od +1R    n=1806 -0.092R t=-3.65 p1=1.000 | 19-22 -0.098 23-26 -0.085 | lat na minusie 8/8 | koszty×2: -0.164R | koszty×3: -0.236R
+cel 1.5R + podążający 1R od +2R    n=1806 -0.080R t=-2.93 p1=0.998 | 19-22 -0.091 23-26 -0.068 | lat na minusie 8/8 | koszty×2: -0.152R | koszty×3: -0.224R
+cel 1.5R + stop na zero po +1R     n=1806 -0.086R t=-3.33 p1=1.000 | 19-22 -0.088 23-26 -0.082 | lat na minusie 8/8 | koszty×2: -0.158R | koszty×3: -0.230R
+cel 2.0R                           n=1806 -0.089R t=-2.93 p1=0.998 | 19-22 -0.075 23-26 -0.106 | lat na minusie 7/8 | koszty×2: -0.162R | koszty×3: -0.234R
+cel 2.0R + podążający 1R od +1R    n=1806 -0.085R t=-3.20 p1=0.999 | 19-22 -0.077 23-26 -0.094 | lat na minusie 7/8 | koszty×2: -0.157R | koszty×3: -0.229R
+cel 2.0R + podążający 1R od +2R    n=1806 -0.089R t=-2.93 p1=0.998 | 19-22 -0.075 23-26 -0.106 | lat na minusie 7/8 | koszty×2: -0.162R | koszty×3: -0.234R
+cel 2.0R + stop na zero po +1R     n=1806 -0.087R t=-3.12 p1=0.999 | 19-22 -0.068 23-26 -0.108 | lat na minusie 8/8 | koszty×2: -0.159R | koszty×3: -0.231R
+cel 2.5R                           n=1806 -0.079R t=-2.38 p1=0.991 | 19-22 -0.038 23-26 -0.126 | lat na minusie 6/8 | koszty×2: -0.151R | koszty×3: -0.223R
+cel 2.5R + podążający 1R od +1R    n=1806 -0.071R t=-2.56 p1=0.995 | 19-22 -0.058 23-26 -0.085 | lat na minusie 6/8 | koszty×2: -0.143R | koszty×3: -0.215R
+cel 2.5R + podążający 1R od +2R    n=1806 -0.074R t=-2.32 p1=0.990 | 19-22 -0.049 23-26 -0.103 | lat na minusie 6/8 | koszty×2: -0.146R | koszty×3: -0.218R
+cel 2.5R + stop na zero po +1R     n=1806 -0.076R t=-2.55 p1=0.995 | 19-22 -0.041 23-26 -0.116 | lat na minusie 7/8 | koszty×2: -0.148R | koszty×3: -0.220R
+
+=== ORB 30 (cel 2R) ===
+cel 1.5R                           n=1755 -0.084R t=-3.18 p1=0.999 | 19-22 -0.088 23-26 -0.079 | lat na minusie 7/8 | koszty×2: -0.141R | koszty×3: -0.198R
+cel 1.5R + podążający 1R od +1R    n=1755 -0.093R t=-3.79 p1=1.000 | 19-22 -0.094 23-26 -0.092 | lat na minusie 7/8 | koszty×2: -0.150R | koszty×3: -0.207R
+cel 1.5R + podążający 1R od +2R    n=1755 -0.084R t=-3.18 p1=0.999 | 19-22 -0.088 23-26 -0.079 | lat na minusie 7/8 | koszty×2: -0.141R | koszty×3: -0.198R
+cel 1.5R + stop na zero po +1R     n=1755 -0.094R t=-3.78 p1=1.000 | 19-22 -0.088 23-26 -0.101 | lat na minusie 7/8 | koszty×2: -0.151R | koszty×3: -0.208R
+cel 2.0R                           n=1755 -0.078R t=-2.70 p1=0.997 | 19-22 -0.064 23-26 -0.095 | lat na minusie 7/8 | koszty×2: -0.135R | koszty×3: -0.192R
+cel 2.0R + podążający 1R od +1R    n=1755 -0.093R t=-3.63 p1=1.000 | 19-22 -0.095 23-26 -0.090 | lat na minusie 6/8 | koszty×2: -0.150R | koszty×3: -0.207R
+cel 2.0R + podążający 1R od +2R    n=1755 -0.078R t=-2.70 p1=0.997 | 19-22 -0.064 23-26 -0.095 | lat na minusie 7/8 | koszty×2: -0.135R | koszty×3: -0.192R
+cel 2.0R + stop na zero po +1R     n=1755 -0.087R t=-3.25 p1=0.999 | 19-22 -0.071 23-26 -0.105 | lat na minusie 7/8 | koszty×2: -0.144R | koszty×3: -0.201R
+cel 2.5R                           n=1755 -0.073R t=-2.36 p1=0.991 | 19-22 -0.040 23-26 -0.111 | lat na minusie 6/8 | koszty×2: -0.130R | koszty×3: -0.187R
+cel 2.5R + podążający 1R od +1R    n=1755 -0.086R t=-3.28 p1=0.999 | 19-22 -0.096 23-26 -0.075 | lat na minusie 6/8 | koszty×2: -0.143R | koszty×3: -0.200R
+cel 2.5R + podążający 1R od +2R    n=1755 -0.069R t=-2.31 p1=0.990 | 19-22 -0.058 23-26 -0.082 | lat na minusie 5/8 | koszty×2: -0.126R | koszty×3: -0.183R
+cel 2.5R + stop na zero po +1R     n=1755 -0.079R t=-2.77 p1=0.997 | 19-22 -0.058 23-26 -0.102 | lat na minusie 7/8 | koszty×2: -0.136R | koszty×3: -0.193R
+
+=== ORB 30 zlecenie na granicy (cel 2R) ===
+cel 1.5R                           n=1801 -0.096R t=-3.59 p1=1.000 | 19-22 -0.092 23-26 -0.101 | lat na minusie 6/8 | koszty×2: -0.164R | koszty×3: -0.232R
+cel 1.5R + podążający 1R od +1R    n=1801 -0.092R t=-3.71 p1=1.000 | 19-22 -0.087 23-26 -0.098 | lat na minusie 8/8 | koszty×2: -0.160R | koszty×3: -0.227R
+cel 1.5R + podążający 1R od +2R    n=1801 -0.096R t=-3.59 p1=1.000 | 19-22 -0.092 23-26 -0.101 | lat na minusie 6/8 | koszty×2: -0.164R | koszty×3: -0.232R
+cel 1.5R + stop na zero po +1R     n=1801 -0.088R t=-3.49 p1=1.000 | 19-22 -0.077 23-26 -0.101 | lat na minusie 7/8 | koszty×2: -0.156R | koszty×3: -0.224R
+cel 2.0R                           n=1801 -0.083R t=-2.79 p1=0.997 | 19-22 -0.074 23-26 -0.094 | lat na minusie 7/8 | koszty×2: -0.151R | koszty×3: -0.219R
+cel 2.0R + podążający 1R od +1R    n=1801 -0.079R t=-3.00 p1=0.999 | 19-22 -0.064 23-26 -0.095 | lat na minusie 7/8 | koszty×2: -0.146R | koszty×3: -0.214R
+cel 2.0R + podążający 1R od +2R    n=1801 -0.083R t=-2.79 p1=0.997 | 19-22 -0.074 23-26 -0.094 | lat na minusie 7/8 | koszty×2: -0.151R | koszty×3: -0.219R
+cel 2.0R + stop na zero po +1R     n=1801 -0.067R t=-2.43 p1=0.992 | 19-22 -0.047 23-26 -0.090 | lat na minusie 7/8 | koszty×2: -0.135R | koszty×3: -0.203R
+cel 2.5R                           n=1801 -0.074R t=-2.27 p1=0.988 | 19-22 -0.063 23-26 -0.086 | lat na minusie 7/8 | koszty×2: -0.142R | koszty×3: -0.210R
+cel 2.5R + podążający 1R od +1R    n=1801 -0.072R t=-2.67 p1=0.996 | 19-22 -0.058 23-26 -0.088 | lat na minusie 6/8 | koszty×2: -0.140R | koszty×3: -0.208R
+cel 2.5R + podążający 1R od +2R    n=1801 -0.071R t=-2.27 p1=0.988 | 19-22 -0.058 23-26 -0.085 | lat na minusie 7/8 | koszty×2: -0.138R | koszty×3: -0.206R
+cel 2.5R + stop na zero po +1R     n=1801 -0.059R t=-2.00 p1=0.977 | 19-22 -0.039 23-26 -0.081 | lat na minusie 6/8 | koszty×2: -0.127R | koszty×3: -0.194R
+
+=== Luka (od 0,3%, cel 1R, do 60 min) ===
+luka od 0.2%, cel 0.75R            n=1158 -0.078R t=-2.46 p1=0.993 | 19-22 -0.109 23-26 -0.038 | lat na minusie 6/8 | koszty×2: -0.159R | koszty×3: -0.241R
+luka od 0.2%, cel 1.0R             n=1158 -0.069R t=-2.15 p1=0.984 | 19-22 -0.104 23-26 -0.025 | lat na minusie 5/8 | koszty×2: -0.150R | koszty×3: -0.231R
+luka od 0.2%, cel 1.25R            n=1158 -0.072R t=-2.23 p1=0.987 | 19-22 -0.103 23-26 -0.034 | lat na minusie 6/8 | koszty×2: -0.153R | koszty×3: -0.234R
+luka od 0.3%, cel 0.75R            n= 930 -0.037R t=-2.45 p1=0.993 | 19-22 -0.049 23-26 -0.020 | lat na minusie 5/8 | koszty×2: -0.077R | koszty×3: -0.118R
+luka od 0.3%, cel 1.0R             n= 930 -0.031R t=-1.94 p1=0.974 | 19-22 -0.042 23-26 -0.015 | lat na minusie 6/8 | koszty×2: -0.071R | koszty×3: -0.111R
+luka od 0.3%, cel 1.25R            n= 930 -0.030R t=-1.82 p1=0.966 | 19-22 -0.038 23-26 -0.019 | lat na minusie 5/8 | koszty×2: -0.070R | koszty×3: -0.110R
+luka od 0.4%, cel 0.75R            n= 736 -0.038R t=-2.46 p1=0.993 | 19-22 -0.054 23-26 -0.016 | lat na minusie 5/8 | koszty×2: -0.069R | koszty×3: -0.099R
+luka od 0.4%, cel 1.0R             n= 736 -0.039R t=-2.37 p1=0.991 | 19-22 -0.052 23-26 -0.018 | lat na minusie 7/8 | koszty×2: -0.069R | koszty×3: -0.099R
+luka od 0.4%, cel 1.25R            n= 736 -0.041R t=-2.43 p1=0.992 | 19-22 -0.051 23-26 -0.025 | lat na minusie 8/8 | koszty×2: -0.071R | koszty×3: -0.101R
+luka od 0,3%, cel 1R + na zero po 0,5R n= 930 -0.039R t=-2.58 p1=0.995 | 19-22 -0.050 23-26 -0.024 | lat na minusie 7/8 | koszty×2: -0.079R | koszty×3: -0.120R
+
+=== Momentum (wejście 15:30 NY, stop 0,4%) ===
+stop 0.3%, wejście 15:00           n=1757 -0.028R t=-1.30 p1=0.904 | 19-22 -0.042 23-26 -0.012 | lat na minusie 6/8 | koszty×2: -0.072R | koszty×3: -0.116R
+stop 0.3%, wejście 15:30           n=1757 -0.036R t=-2.09 p1=0.982 | 19-22 -0.026 23-26 -0.047 | lat na minusie 6/8 | koszty×2: -0.080R | koszty×3: -0.124R
+stop 0.4%, wejście 15:00           n=1757 -0.022R t=-1.30 p1=0.903 | 19-22 -0.032 23-26 -0.012 | lat na minusie 6/8 | koszty×2: -0.055R | koszty×3: -0.089R
+stop 0.4%, wejście 15:30           n=1757 -0.024R t=-1.77 p1=0.962 | 19-22 -0.013 23-26 -0.037 | lat na minusie 5/8 | koszty×2: -0.057R | koszty×3: -0.090R
+stop 0.5%, wejście 15:00           n=1757 -0.012R t=-0.79 p1=0.784 | 19-22 -0.015 23-26 -0.008 | lat na minusie 6/8 | koszty×2: -0.038R | koszty×3: -0.065R
+stop 0.5%, wejście 15:30           n=1757 -0.018R t=-1.61 p1=0.946 | 19-22 -0.010 23-26 -0.027 | lat na minusie 6/8 | koszty×2: -0.045R | koszty×3: -0.071R
+stop 0,4% + podążający 1R od +1R   n=1757 -0.025R t=-1.92 p1=0.973 | 19-22 -0.014 23-26 -0.037 | lat na minusie 5/8 | koszty×2: -0.058R | koszty×3: -0.091R
+
+=== Szum (bez stopu, dla porównania) ===
+pasmo × 0.9                        n=1157 -0.021R t=-0.30 p1=0.618 | 19-22 +0.039 23-26 -0.087 | lat na minusie 4/8 | koszty×2: -0.126R | koszty×3: -0.231R
+pasmo × 1.0                        n=1080 +0.007R t=+0.09 p1=0.465 | 19-22 +0.135 23-26 -0.134 | lat na minusie 3/8 | koszty×2: -0.096R | koszty×3: -0.199R
+pasmo × 1.1                        n= 993 +0.025R t=+0.33 p1=0.372 | 19-22 +0.181 23-26 -0.144 | lat na minusie 4/8 | koszty×2: -0.077R | koszty×3: -0.178R
+
+## etap5
+sesji: 1826
+
+=== Szum + stop 1R ===
+obecne wyjście                           n=1080 +0.012R t=+0.18 | wahania 2.08R | największe obsunięcie -75R | trafne 38% | 19-22 +0.108 23-26 -0.094 | koszty×2: -0.098R
+połowa na +1R, reszta dalej              n=1080 -0.023R t=-0.52 | wahania 1.45R | największe obsunięcie -61R | trafne 44% | 19-22 +0.050 23-26 -0.103 | koszty×2: -0.133R
+połowa na +1,5R, reszta dalej            n=1080 +0.007R t=+0.14 | wahania 1.55R | największe obsunięcie -54R | trafne 44% | 19-22 +0.078 23-26 -0.071 | koszty×2: -0.103R
+połowa na +2R, reszta dalej              n=1080 +0.019R t=+0.39 | wahania 1.65R | największe obsunięcie -54R | trafne 42% | 19-22 +0.084 23-26 -0.052 | koszty×2: -0.090R
+oddanie 50% zysku po +1R                 n=1080 -0.039R t=-0.78 | wahania 1.64R | największe obsunięcie -68R | trafne 41% | 19-22 +0.000 23-26 -0.082 | koszty×2: -0.181R
+oddanie 50% zysku po +2R                 n=1080 +0.023R t=+0.40 | wahania 1.87R | największe obsunięcie -57R | trafne 40% | 19-22 +0.102 23-26 -0.063 | koszty×2: -0.100R
+oddanie 33% zysku po +2R                 n=1080 +0.021R t=+0.41 | wahania 1.72R | największe obsunięcie -44R | trafne 42% | 19-22 +0.079 23-26 -0.042 | koszty×2: -0.103R
+połowa na +1R + oddanie 50% po +2R       n=1080 -0.013R t=-0.30 | wahania 1.45R | największe obsunięcie -56R | trafne 45% | 19-22 +0.059 23-26 -0.092 | koszty×2: -0.136R
+wyjście najpóźniej 14:00 NY              n= 988 +0.024R t=+0.47 | wahania 1.62R | największe obsunięcie -53R | trafne 35% | 19-22 +0.109 23-26 -0.069 | koszty×2: -0.054R
+wyjście najpóźniej 15:00 NY              n=1033 +0.005R t=+0.10 | wahania 1.69R | największe obsunięcie -64R | trafne 34% | 19-22 +0.096 23-26 -0.093 | koszty×2: -0.075R
+wyjście najpóźniej 15:30 NY              n=1057 +0.021R t=+0.40 | wahania 1.73R | największe obsunięcie -54R | trafne 34% | 19-22 +0.094 23-26 -0.058 | koszty×2: -0.061R
+
+=== ORB 30 zlecenie na granicy (cel 2R) ===
+obecne wyjście                           n=1801 -0.083R t=-2.79 | wahania 1.27R | największe obsunięcie -166R | trafne 37% | 19-22 -0.074 23-26 -0.094 | koszty×2: -0.151R
+połowa na +1R, reszta dalej              n=1801 -0.092R t=-3.69 | wahania 1.06R | największe obsunięcie -175R | trafne 39% | 19-22 -0.082 23-26 -0.103 | koszty×2: -0.159R
+połowa na +1,5R, reszta dalej            n=1801 -0.086R t=-3.09 | wahania 1.18R | największe obsunięcie -171R | trafne 41% | 19-22 -0.079 23-26 -0.093 | koszty×2: -0.154R
+połowa na +2R, reszta dalej              n=1801 -0.083R t=-2.79 | wahania 1.27R | największe obsunięcie -166R | trafne 37% | 19-22 -0.074 23-26 -0.094 | koszty×2: -0.151R
+oddanie 50% zysku po +1R                 n=1801 -0.079R t=-3.16 | wahania 1.06R | największe obsunięcie -157R | trafne 48% | 19-22 -0.066 23-26 -0.094 | koszty×2: -0.147R
+oddanie 50% zysku po +2R                 n=1801 -0.083R t=-2.79 | wahania 1.27R | największe obsunięcie -166R | trafne 37% | 19-22 -0.074 23-26 -0.094 | koszty×2: -0.151R
+oddanie 33% zysku po +2R                 n=1801 -0.083R t=-2.79 | wahania 1.27R | największe obsunięcie -166R | trafne 37% | 19-22 -0.074 23-26 -0.094 | koszty×2: -0.151R
+połowa na +1R + oddanie 50% po +2R       n=1801 -0.092R t=-3.69 | wahania 1.06R | największe obsunięcie -175R | trafne 39% | 19-22 -0.082 23-26 -0.103 | koszty×2: -0.159R
+bez celu, połowa na +1R, oddanie 50% po +2R n=1801 -0.082R t=-3.07 | wahania 1.14R | największe obsunięcie -156R | trafne 39% | 19-22 -0.072 23-26 -0.094 | koszty×2: -0.150R
+bez celu, oddanie 50% po +2R             n=1801 -0.062R t=-1.72 | wahania 1.52R | największe obsunięcie -121R | trafne 37% | 19-22 -0.049 23-26 -0.076 | koszty×2: -0.130R
+wyjście najpóźniej 11:30 NY              n=1801 -0.090R t=-3.53 | wahania 1.08R | największe obsunięcie -173R | trafne 41% | 19-22 -0.056 23-26 -0.129 | koszty×2: -0.158R
+wyjście najpóźniej 13:30 NY              n=1801 -0.091R t=-3.22 | wahania 1.20R | największe obsunięcie -182R | trafne 39% | 19-22 -0.073 23-26 -0.111 | koszty×2: -0.159R
+
+=== ORB 15 (cel 2R) ===
+obecne wyjście                           n=1806 -0.089R t=-2.93 | wahania 1.30R | największe obsunięcie -180R | trafne 36% | 19-22 -0.075 23-26 -0.106 | koszty×2: -0.162R
+połowa na +1R, reszta dalej              n=1806 -0.098R t=-3.89 | wahania 1.07R | największe obsunięcie -187R | trafne 38% | 19-22 -0.088 23-26 -0.110 | koszty×2: -0.170R
+połowa na +1,5R, reszta dalej            n=1806 -0.081R t=-2.89 | wahania 1.20R | największe obsunięcie -160R | trafne 41% | 19-22 -0.079 23-26 -0.085 | koszty×2: -0.154R
+połowa na +2R, reszta dalej              n=1806 -0.089R t=-2.93 | wahania 1.30R | największe obsunięcie -180R | trafne 36% | 19-22 -0.075 23-26 -0.106 | koszty×2: -0.162R
+oddanie 50% zysku po +1R                 n=1806 -0.091R t=-3.64 | wahania 1.06R | największe obsunięcie -177R | trafne 48% | 19-22 -0.077 23-26 -0.108 | koszty×2: -0.163R
+oddanie 50% zysku po +2R                 n=1806 -0.089R t=-2.93 | wahania 1.30R | największe obsunięcie -180R | trafne 36% | 19-22 -0.075 23-26 -0.106 | koszty×2: -0.162R
+oddanie 33% zysku po +2R                 n=1806 -0.089R t=-2.93 | wahania 1.30R | największe obsunięcie -180R | trafne 36% | 19-22 -0.075 23-26 -0.106 | koszty×2: -0.162R
+połowa na +1R + oddanie 50% po +2R       n=1806 -0.098R t=-3.89 | wahania 1.07R | największe obsunięcie -187R | trafne 38% | 19-22 -0.088 23-26 -0.110 | koszty×2: -0.170R
+bez celu, połowa na +1R, oddanie 50% po +2R n=1806 -0.073R t=-2.51 | wahania 1.23R | największe obsunięcie -138R | trafne 38% | 19-22 -0.052 23-26 -0.096 | koszty×2: -0.145R
+bez celu, oddanie 50% po +2R             n=1806 -0.039R t=-0.94 | wahania 1.75R | największe obsunięcie -82R | trafne 36% | 19-22 -0.003 23-26 -0.080 | koszty×2: -0.111R
+wyjście najpóźniej 11:30 NY              n=1806 -0.106R t=-4.09 | wahania 1.10R | największe obsunięcie -198R | trafne 40% | 19-22 -0.087 23-26 -0.129 | koszty×2: -0.179R
+wyjście najpóźniej 13:30 NY              n=1806 -0.111R t=-3.88 | wahania 1.22R | największe obsunięcie -219R | trafne 38% | 19-22 -0.090 23-26 -0.135 | koszty×2: -0.183R
