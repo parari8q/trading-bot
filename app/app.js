@@ -2084,7 +2084,9 @@ function asEval(redraw) {
       if (!AS.demo) window.NOTIFY.cfdOut(m, m.strategies.find(s => s.id === t.strategy), t, t.r);
       else if (t.reason !== 'czas' || !old.closeNow) asNotify(`${m.xtb}: ${t.reason === 'stop' ? 'stop loss' : t.reason === 'cel' ? 'cel osiągnięty' : 'zamknij pozycję'}`, `${sname[t.strategy]}: ${rr(t.r).replace(/<[^>]+>/g, '')}`, t.r >= 0);
       if (!AS.demo) asLogClose(m, t);
-    } else if (t.closeNow && !old.closeNow && !AS.demo) window.NOTIFY.cfdOut(m, m.strategies.find(s => s.id === t.strategy), { ...t, exitT: null, reason: 'czas' }, null);
+    } else if (t.closeNow && !old.closeNow && !AS.demo && t.strategy === 'gap') window.NOTIFY.cfdOut(m, m.strategies.find(s => s.id === t.strategy), { ...t, exitT: null, reason: 'czas' }, null);
+    // koniec sesji: jeden wpis w dzwoneczku na rynek i dzień (ten sam klucz co przypomnienie 15 min przed końcem)
+    else if (t.closeNow && !old.closeNow && !AS.demo) window.appNotify(`close|${m.id}|${new Intl.DateTimeFormat('en-CA', { timeZone: a.tz }).format(new Date(AS.openT))}`, `⏰ ${m.xtb}: zamknij pozycję`, `${sname[t.strategy]}: koniec sesji za ${a.bar_min} min – zamknij po rynku`, { href: `#/asystent/${m.id}` });
     else if (t.closeNow && !old.closeNow) asNotify(`${m.xtb}: zamknij pozycję`, `${sname[t.strategy]}: koniec czasu strategii – zamknij po rynku`, false);
     AS.known.set(key, { final: t.final, closeNow: t.closeNow });
   }
