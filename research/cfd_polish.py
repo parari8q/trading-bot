@@ -71,6 +71,7 @@ class Mgmt:
     part_frac: float = 0.5          # …takiej części
     give: float | None = None       # wyjście, gdy z najlepszego zysku oddamy taki ułamek (np. 0,5 = połowę)…
     give_after: float = 1.0         # …ale dopiero, gdy najlepszy zysk przekroczył give_after R
+    hold: int | None = None         # najdłużej tyle minut od wejścia (day trading z krótszym trzymaniem)
 
 
 def cost(price: float, minute: int) -> float:
@@ -85,6 +86,8 @@ def execute(d: dict, dr: int, i: int, entry: float, sd: float, mg: Mgmt, end: in
         return None
     if mg.time_end is not None:
         end = min(end, mg.time_end)
+    if mg.hold is not None:
+        end = min(end, i + mg.hold)
     h, l, c = d["h"], d["l"], d["c"]
     stop = entry - dr * sd
     tgt = entry + dr * sd * mg.target_r if mg.target_r else None
@@ -268,6 +271,8 @@ def noise(d, mg=None, band_mult=1.0, step=30, hard_stop=None):
                 if (dr > 0 and d["l"][m] <= stop) or (dr < 0 and d["h"][m] >= stop):
                     out = (stop, m); break
                 if mg is not None and mg.time_end is not None and m >= mg.time_end:
+                    out = (d["c"][m], m); break
+                if mg is not None and mg.hold is not None and m >= i0 + mg.hold:
                     out = (d["c"][m], m); break
                 if mg is not None and mg.part_at is not None and len(pos) == 6:
                     lvl = e + dr * mg.part_at * sd
@@ -637,7 +642,44 @@ def stage5(path):
             row(f"wyjście najpóźniej {lab} NY", lambda d: fn(d, Mgmt(2, time_end=te)))
 
 
+def stage6(path):
+    """Day trading z krótszym trzymaniem (27.12.2026, prośba właściciela): wyjście najpóźniej po 1, 2, 3 h od wejścia."""
+    global COST_PTS
+    days = load(path)
+
+    def ser(fn):
+        rows = [(d["date"], fn(d)) for d in days]
+        return pd.Series([r for _, r in rows if r is not None], index=[t for t, r in rows if r is not None], dtype=float)
+
+    def row(name, fn):
+        global COST_PTS
+        s = ser(fn)
+        out = []
+        for mult in (2.0, 3.0):
+            COST_PTS = BASE_COST * mult
+            out.append(ser(fn).mean())
+        COST_PTS = BASE_COST
+        print(f"{name:34s}", _risk_line(s), f"| koszty×2: {out[0]:+.3f}R | koszty×3: {out[1]:+.3f}R", flush=True)
+
+    print(f"sesji: {len(days)}")
+    holds = ((None, "do końca sesji (obecnie)"), (60, "najdłużej 1 h"), (90, "najdłużej 1,5 h"),
+             (120, "najdłużej 2 h"), (180, "najdłużej 3 h"))
+    print("\n=== Szum + stop 1R ===")
+    for h, lab in holds:
+        row(lab, lambda d: noise(d, Mgmt(None, hold=h) if h else None, hard_stop=1.0))
+    print("\n=== Szum + ochrona (oddanie 50% po +2R) ===")
+    for h, lab in holds:
+        row(lab, lambda d: noise(d, Mgmt(None, give=0.5, give_after=2.0, hold=h), hard_stop=1.0))
+    for key, fn in (("ORB 30 zlecenie na granicy (cel 2R)", lambda d, mg: orb_stop_entry(d, 6, mg)),
+                    ("ORB 15 (cel 2R)", lambda d, mg: orb_close(d, 3, mg))):
+        print(f"\n=== {key} ===")
+        for h, lab in holds:
+            row(lab, lambda d: fn(d, Mgmt(2, hold=h)))
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 2 and sys.argv[2] == "etap6":
+        stage6(sys.argv[1]); sys.exit()
     if len(sys.argv) > 2 and sys.argv[2] == "etap5":
         stage5(sys.argv[1]); sys.exit()
     if len(sys.argv) > 2 and sys.argv[2] == "etap4":

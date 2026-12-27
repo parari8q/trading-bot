@@ -1,0 +1,29 @@
+sesji: 1967
+
+=== Szum + stop 1R ===
+do końca sesji (obecnie)           n=1134 +0.248R t=+3.05 | wahania 2.74R | największe obsunięcie -24R | trafne 41% | 19-22 +0.166 23-26 +0.336 | koszty×2: +0.189R | koszty×3: +0.131R
+najdłużej 1 h                      n=1134 +0.209R t=+3.22 | wahania 2.19R | największe obsunięcie -26R | trafne 45% | 19-22 +0.225 23-26 +0.192 | koszty×2: +0.126R | koszty×3: +0.043R
+najdłużej 1,5 h                    n=1134 +0.227R t=+3.18 | wahania 2.40R | największe obsunięcie -32R | trafne 44% | 19-22 +0.190 23-26 +0.267 | koszty×2: +0.152R | koszty×3: +0.078R
+najdłużej 2 h                      n=1134 +0.267R t=+3.50 | wahania 2.57R | największe obsunięcie -31R | trafne 43% | 19-22 +0.227 23-26 +0.311 | koszty×2: +0.197R | koszty×3: +0.127R
+najdłużej 3 h                      n=1134 +0.285R t=+3.62 | wahania 2.65R | największe obsunięcie -25R | trafne 42% | 19-22 +0.249 23-26 +0.323 | koszty×2: +0.220R | koszty×3: +0.155R
+
+=== Szum + ochrona (oddanie 50% po +2R) ===
+do końca sesji (obecnie)           n=1134 +0.253R t=+3.92 | wahania 2.17R | największe obsunięcie -26R | trafne 45% | 19-22 +0.220 23-26 +0.289 | koszty×2: +0.186R | koszty×3: +0.118R
+najdłużej 1 h                      n=1134 +0.196R t=+3.37 | wahania 1.96R | największe obsunięcie -22R | trafne 46% | 19-22 +0.208 23-26 +0.183 | koszty×2: +0.110R | koszty×3: +0.025R
+najdłużej 1,5 h                    n=1134 +0.234R t=+3.77 | wahania 2.09R | największe obsunięcie -29R | trafne 46% | 19-22 +0.199 23-26 +0.273 | koszty×2: +0.156R | koszty×3: +0.078R
+najdłużej 2 h                      n=1134 +0.261R t=+4.12 | wahania 2.14R | największe obsunięcie -31R | trafne 45% | 19-22 +0.280 23-26 +0.242 | koszty×2: +0.187R | koszty×3: +0.112R
+najdłużej 3 h                      n=1134 +0.273R t=+4.22 | wahania 2.18R | największe obsunięcie -26R | trafne 46% | 19-22 +0.270 23-26 +0.276 | koszty×2: +0.202R | koszty×3: +0.132R
+
+=== ORB 30 zlecenie na granicy (cel 2R) ===
+do końca sesji (obecnie)           n=1904 +0.066R t=+2.66 | wahania 1.08R | największe obsunięcie -22R | trafne 48% | 19-22 +0.056 23-26 +0.076 | koszty×2: +0.053R | koszty×3: +0.040R
+najdłużej 1 h                      n=1904 +0.028R t=+1.78 | wahania 0.70R | największe obsunięcie -15R | trafne 51% | 19-22 +0.020 23-26 +0.037 | koszty×2: +0.015R | koszty×3: +0.002R
+najdłużej 1,5 h                    n=1904 +0.033R t=+1.87 | wahania 0.77R | największe obsunięcie -15R | trafne 52% | 19-22 +0.022 23-26 +0.044 | koszty×2: +0.020R | koszty×3: +0.007R
+najdłużej 2 h                      n=1904 +0.042R t=+2.21 | wahania 0.83R | największe obsunięcie -19R | trafne 50% | 19-22 +0.039 23-26 +0.045 | koszty×2: +0.029R | koszty×3: +0.016R
+najdłużej 3 h                      n=1904 +0.051R t=+2.44 | wahania 0.91R | największe obsunięcie -18R | trafne 50% | 19-22 +0.034 23-26 +0.068 | koszty×2: +0.038R | koszty×3: +0.024R
+
+=== ORB 15 (cel 2R) ===
+do końca sesji (obecnie)           n=1932 +0.050R t=+1.92 | wahania 1.15R | największe obsunięcie -34R | trafne 46% | 19-22 +0.060 23-26 +0.039 | koszty×2: +0.036R | koszty×3: +0.021R
+najdłużej 1 h                      n=1932 +0.015R t=+0.88 | wahania 0.77R | największe obsunięcie -27R | trafne 50% | 19-22 +0.017 23-26 +0.014 | koszty×2: +0.001R | koszty×3: -0.013R
+najdłużej 1,5 h                    n=1932 +0.019R t=+1.00 | wahania 0.85R | największe obsunięcie -29R | trafne 49% | 19-22 +0.023 23-26 +0.016 | koszty×2: +0.005R | koszty×3: -0.009R
+najdłużej 2 h                      n=1932 +0.032R t=+1.55 | wahania 0.91R | największe obsunięcie -28R | trafne 49% | 19-22 +0.035 23-26 +0.029 | koszty×2: +0.018R | koszty×3: +0.003R
+najdłużej 3 h                      n=1932 +0.043R t=+1.91 | wahania 0.98R | największe obsunięcie -32R | trafne 48% | 19-22 +0.030 23-26 +0.056 | koszty×2: +0.029R | koszty×3: +0.014R

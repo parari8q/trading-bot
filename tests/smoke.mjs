@@ -203,6 +203,36 @@ const ids = await page.$$eval('a[href^="#/variant/"]', (a) => a.map((x) => x.get
 for (const id of ids) await go(`#/variant/${id}`, `Wersja ${id}`, ".howlist");
 await go("#/cfd", "Na żywo (CFD)", ".cfdcard");
 for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m}`, ".cfdcard");
+{ // znacznik zagrania na wykresie Na żywo: napis stoi ~68 px nad punktem; najechanie wyróżnia, klik/dotknięcie przypina
+  const keepF = await page.evaluate(() => localStorage.getItem("cfd-show"));
+  await go("#/cfd/US100", "Znacznik na wykresie", "#kchart canvas");
+  await page.waitForTimeout(800);
+  if (!(await page.$$eval("#cfdF input", (xs) => xs.every((x) => x.checked)))) await page.click("#cfdAll");
+  await page.waitForTimeout(300);
+  const at = await page.evaluate(() => {
+    const ch = window.appChart, k = document.getElementById("kchart"); k.scrollIntoView({ block: "center" });
+    const r = k.getBoundingClientRect();
+    for (const o of ch.getOverlays({ groupId: "tr" }).filter((o) => o.name === "simpleAnnotation")) {
+      const px = ch.convertToPixel([{ timestamp: o.points[0].timestamp, value: o.points[0].value }], { paneId: "candle_pane" });
+      const q = Array.isArray(px) ? px[0] : px;
+      if (q && q.x > 30 && q.x < r.width - 60 && q.y > 90) return [r.left + q.x, r.top + q.y - 68];
+    }
+    return null;
+  });
+  if (at) {
+    { await page.mouse.move(at[0], at[1]); await page.waitForTimeout(300); ok(/Wyróżnione/.test(await page.textContent("#cfdFocus")), "Na żywo: najechanie na znacznik nie wyróżnia strategii"); await page.mouse.click(at[0], at[1]); await page.mouse.move(5, 5); }
+    await page.waitForTimeout(300);
+    ok(/Wyróżnione/.test(await page.textContent("#cfdFocus")), "Na żywo: kliknięcie znacznika nie przypina wyróżnienia");
+    await page.click("#cfdFocusX");
+  }
+  await page.evaluate((v) => { if (v == null) localStorage.removeItem("cfd-show"); else localStorage.setItem("cfd-show", v); }, keepF);
+  check("Znacznik na wykresie");
+}
+{ // day trading: ile strategia zwykle trzyma pozycję
+  await go("#/cfd/US100", "Czas pozycji", ".cfdcard");
+  ok((await page.textContent("#view")).includes("zwykle trzyma pozycję"), "Na żywo: brak informacji, ile strategia zwykle trzyma pozycję");
+  check("Czas pozycji");
+}
 { // „sprawdzona” tylko tam, gdzie był długi test (US100); na US500/US30 uwaga zamiast znaczka
   await go("#/cfd/US100", "Sprawdzone: US100", ".cfdcard");
   ok(await page.$("#cfdF .feat") && !(await page.$("#view p.warn")), "Sprawdzone: na US100 brak ✓ albo zbędna uwaga");

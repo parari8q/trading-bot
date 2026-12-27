@@ -1184,7 +1184,21 @@ const zl = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x
 
 let NZOFF = 0;                       // przesunięcie cen w Na żywo (bieżąca sesja US100/US30), patrz xtbOff
 const NZ = v => (v == null ? v : v + NZOFF);
-function cfdToday(s, today) {
+// Day trading (27.12.2026): ile trwa pozycja i ile zostało do jej zamknięcia (koniec sesji, Luka – 60 min po otwarciu)
+const minTxt = mn => mn >= 60 ? `${Math.floor(mn / 60)} h ${String(Math.round(mn % 60)).padStart(2, '0')} min` : `${Math.max(0, Math.round(mn))} min`;
+function holdTxt(t, a, live) {
+  if (!a || !t.entry_t) return '';
+  const openT = Assist.sessionOpen(t.entry_t, a.tz, a.open);
+  const closeT = t.strategy === 'gap' ? openT + 60 * 60e3 : openT + Assist.sessMinFor(a, openT) * 60e3;
+  const now = live ? Math.min(Date.now(), closeT) : closeT;
+  const left = (closeT - Date.now()) / 60e3;
+  return ` · ⏱ trwa ${minTxt((now - t.entry_t) / 60e3)}${live && left > 0 ? `, zamknięcie najpóźniej za ${minTxt(left)} (${hm(closeT)})` : ''}`;
+}
+function typicalHold(s) {
+  const d = (s.recent || []).map(x => x.dur).filter(x => x != null).sort((x, y) => x - y);
+  return d.length >= 5 ? d[Math.floor(d.length / 2)] : null;
+}
+function cfdToday(s, today, a) {
   const trs = (today?.trades || []).filter(t => t.strategy === s.id);
   if (!today) return '<span class="muted">brak danych z sesji</span>';
   if (!trs.length) {
@@ -1194,8 +1208,9 @@ function cfdToday(s, today) {
   return trs.map(t => {
     const d = t.dir > 0 ? '⬆ long' : '⬇ short';
     const head = `${d} od ${hm(t.entry_t)} po ${num(NZ(t.entry))}, stop ${num(NZ(t.stop))}${t.target ? `, cel ${num(NZ(t.target))}` : ''}`;
-    if (t.open) return `${head} · <b>w grze</b>: teraz ${num(t.notes.now)} (${rr(t.notes.unreal_r)}${t.notes.unreal_pnl != null ? `, ${zl(t.notes.unreal_pnl)}` : ''})`;
-    return `${head} → ${esc(t.reason)} o ${hm(t.exit_t)} po ${num(NZ(t.exit))}: <b>${rr(t.r)}</b>${t.pnl != null ? ` (${zl(t.pnl)})` : ''}`;
+    if (t.open) return `${head} · <b>w grze</b>: teraz ${num(t.notes.now)} (${rr(t.notes.unreal_r)}${t.notes.unreal_pnl != null ? `, ${zl(t.notes.unreal_pnl)}` : ''})${holdTxt(t, a, !today.complete)}`;
+    const dur = t.exit_t && t.entry_t ? ` · trwało ${minTxt((t.exit_t - t.entry_t) / 60e3)}` : '';
+    return `${head} → ${esc(t.reason)} o ${hm(t.exit_t)} po ${num(NZ(t.exit))}: <b>${rr(t.r)}</b>${t.pnl != null ? ` (${zl(t.pnl)})` : ''}${dur}`;
   }).join('<br>');
 }
 function cfdStats(st, label) {
@@ -1256,7 +1271,7 @@ async function viewCfd(mid, day) {
   const lastBar = t ? new Date(t.last_bar) : null;
   const cards = featFirst(m.strategies, m.id).map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
       <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
-      <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t)}</div>
+      <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t, m.assist)}</div>${typicalHold(s) != null ? `<div class="small muted">zwykle trzyma pozycję ok. ${minTxt(typicalHold(s))} (mediana ostatnich zagrań), zawsze zamyka w tej samej sesji</div>` : ''}
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
       <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a>${(t?.trades || []).filter(x => x.strategy === s.id).slice(-1).map(x => `<button class="small" data-ask="cfd|${m.id}|${t.date}|${s.id}|${hm(x.entry_t)}">💬 Zapytaj</button>`).join('')}</div>
     </div>`).join('');
@@ -1301,10 +1316,10 @@ async function viewCfd(mid, day) {
   $view.querySelectorAll('#cfdF input').forEach(i => i.onchange = apply);
   // najechanie myszą na strategię (filtr albo karta) wyróżnia jej zagrania na wykresie
   const canHover = matchMedia('(hover: hover)').matches;
-  const hov = (el, sid) => { if (!canHover) return; el.onmouseenter = () => { if (cfdShown().has(sid)) cfdFocus(sid); }; el.onmouseleave = () => cfdFocus(null); };
+  const hov = (el, sid) => { if (!canHover) return; el.onmouseenter = () => { if (cfdShown().has(sid)) cfdFocus(sid); }; el.onmouseleave = () => cfdFocus(CFD_PIN); };
   $view.querySelectorAll('#cfdF label.chip').forEach(l => { const i = l.querySelector('input'); if (i) hov(l, i.value); });
   $view.querySelectorAll('.cfdcard').forEach(c => hov(c, c.dataset.s));
-  CFD_FOCUS = null;
+  CFD_FOCUS = null; CFD_PIN = null;
   const fb = document.getElementById('cfdFeat');
   if (fb) fb.onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = i.value in (FEATURED.cfd || {}); }); apply(); };
   document.getElementById('cfdAll').onclick = () => {
@@ -1374,9 +1389,9 @@ function cfdFocus(sid, force = false) {
   if (box) {
     const s = CFD_LAST && CFD_LAST[0].strategies.find(x => x.id === sid);
     box.innerHTML = s ? `<span class="dot" style="background:${CFD_COLOR[sid]}"></span>Wyróżnione: <b>${esc(s.short)}</b> <button class="btn small" id="cfdFocusX">✕ wszystkie</button>`
-      : '<span class="muted small">Najedź na strategię albo dotknij zagrania na wykresie, żeby je wyróżnić.</span>';
+      : '<span class="muted small">Najedź na strategię albo znacznik na wykresie, żeby je wyróżnić; kliknij znacznik, żeby zostało.</span>';
     const x = document.getElementById('cfdFocusX');
-    if (x) x.onclick = () => cfdFocus(null);
+    if (x) x.onclick = () => { CFD_PIN = null; cfdFocus(null); };
   }
 }
 function cfdDrawTrades(c, trades) {
@@ -1414,31 +1429,54 @@ function cfdDrawTrades(c, trades) {
     }
   }
 }
+// Znaczniki zagrań: strzałka z napisem stoi ok. 55–75 px NAD punktem wejścia/wyjścia (simpleAnnotation),
+// więc trafienie liczymy w pionowym pasku od punktu do napisu. Najechanie myszą wyróżnia, kliknięcie przypina
+// (do kliknięcia w puste miejsce albo „✕ wszystkie”), ponowne kliknięcie w nachodzące znaczniki przełącza po kolei.
+let CFD_PIN = null;
+function cfdHits(x, y, coarse) {
+  if (!chart || !CFD_LAST) return [];
+  const shown = cfdShown(), w = coarse ? 22 : 12, out = new Map();
+  for (const tr of CFD_LAST[1].filter(t => shown.has(t.strategy))) {
+    for (const [ts, v] of [[tr.entry_t, tr.entry], [tr.exit_t, tr.exit]]) {
+      if (!ts || v == null) continue;
+      const px = chart.convertToPixel([{ timestamp: ts, value: NZ(v) }], { paneId: 'candle_pane' });
+      const p = Array.isArray(px) ? px[0] : px;
+      if (!p || p.x == null) continue;
+      const dx = Math.abs(p.x - x), top = p.y - 82, bot = p.y + (coarse ? 14 : 8);
+      if (dx > w || y < top || y > bot) continue;
+      const d = dx + Math.min(Math.abs(y - p.y), Math.abs(y - (p.y - 68))) / 4;
+      if (!out.has(tr.strategy) || d < out.get(tr.strategy)) out.set(tr.strategy, d);
+    }
+  }
+  return [...out.entries()].sort((a, b) => a[1] - b[1]).map(e => e[0]);
+}
 function cfdFocusTap() {
-  // dotknięcie / klik (bez przesuwania) w zagranie na wykresie → wyróżnij jego strategię; w puste miejsce → wszystkie
   const kel = document.getElementById('kchart');
   if (!kel) return;
   let down = null;
+  const pos = e => { const r = kel.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   kel.onpointerdown = e => { down = { x: e.clientX, y: e.clientY, t: Date.now() }; };
+  kel.onpointermove = e => {
+    if (e.pointerType !== 'mouse' || down || e.buttons) return;
+    const hits = cfdHits(...pos(e), false);
+    kel.style.cursor = hits.length ? 'pointer' : '';
+    const want = hits.length ? (CFD_PIN && hits.includes(CFD_PIN) ? CFD_PIN : hits[0]) : CFD_PIN;
+    if (want !== CFD_FOCUS) cfdFocus(want);
+  };
+  kel.onpointerleave = e => { if (e.pointerType === 'mouse') { kel.style.cursor = ''; if (CFD_FOCUS !== CFD_PIN) cfdFocus(CFD_PIN); } };
   kel.onpointerup = e => {
     if (!down || !chart || !CFD_LAST) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = Date.now() - down.t;
     down = null;
     if (moved > 16 || dt > 900) return;
-    const r = kel.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const shown = cfdShown();
-    let best = null, bestD = e.pointerType === 'mouse' ? 18 : 34;
-    for (const tr of CFD_LAST[1].filter(t => shown.has(t.strategy))) {
-      for (const [ts, v] of [[tr.entry_t, tr.entry], [tr.exit_t, tr.exit]]) {
-        if (!ts || v == null) continue;
-        const px = chart.convertToPixel([{ timestamp: ts, value: NZ(v) }], { paneId: 'candle_pane' });
-        const p = Array.isArray(px) ? px[0] : px;
-        if (!p || p.x == null) continue;
-        const d = Math.hypot(p.x - x, p.y - y);
-        if (d < bestD) { bestD = d; best = tr.strategy; }
-      }
+    const hits = cfdHits(...pos(e), e.pointerType !== 'mouse');
+    let next = null;
+    if (hits.length) {
+      const i = hits.indexOf(CFD_PIN);
+      next = i < 0 ? hits[0] : hits.length > 1 ? hits[(i + 1) % hits.length] : null;
     }
-    cfdFocus(best && best !== CFD_FOCUS ? best : null);
+    CFD_PIN = next;
+    cfdFocus(next, true);
   };
 }
 
@@ -2071,6 +2109,7 @@ function asOrders(trades, sname, now) {
       </div>
       ${(() => { const lot = Math.max(L.lot, L.ml), dep = marginZl(m, lot, t.entry, L.pv), sh = dep / L.cap * 100;
         return sh >= 30 ? `<div class="why ${sh >= 80 ? 'down' : ''}">💰 Depozyt w XTB ok. <b>${num(dep, 0)} zł</b> za ${num(lot, 3).replace(/0$/, "")} lota (dźwignia 1:${Math.round(1 / (MARGIN[m.id] || 0.1))}) – to ${num(sh, 0)}% kapitału ${num(L.cap, 0)} zł.${sh >= 100 ? ' Za mało środków na tę pozycję.' : ' Mały stop = duża pozycja, więc niewielki ruch przeciw zjada dużą część konta.'}</div>` : ''; })()}
+      ${!t.final && !t.closeNow ? `<div class="small muted">⏱ pozycja trwa ${minTxt(((AS.demo ? AS.bars[AS.bars.length - 1][0] + AS.a.bar_min * 60e3 : now) - t.entryT) / 60e3)}</div>` : ''}
       ${t.closeNow ? '<div class="why down">⏰ Czas strategii mija – zamknij pozycję po rynku.</div>' : !t.fresh ? `<div class="small muted">Sygnał z ${hm(t.entryT)} (wejście po ${num(D(m.id, t.entry), 1)}). Wg zasad pozycja wciąż trwa, teraz ${rr(t.unrealR)} – wejście teraz byłoby po innej cenie.</div>` : '<div class="small up">Nowy sygnał – wpisz zlecenie teraz.</div>'}
     </div>`;
   };
@@ -2408,7 +2447,7 @@ async function cfdLive(m, t0) {
         notes: { now: cur, unreal_r: Math.round(((x.dir * (cur - x.entry)) / x.sd) * 100) / 100, unreal_pnl: null } };
     });
     const tt = { complete, trades: L.trades };
-    document.querySelectorAll('.cfdtoday[data-s]').forEach(el => { const st = sname[el.dataset.s]; if (st) el.innerHTML = cfdToday(st, tt); });
+    document.querySelectorAll('.cfdtoday[data-s]').forEach(el => { const st = sname[el.dataset.s]; if (st) el.innerHTML = cfdToday(st, tt, m.assist); });
     if (chart) cfdDrawTrades(m, L.trades);
     const stEl = document.getElementById('cfdState');
     if (stEl) stEl.textContent = `${complete ? '⚪ sesja zamknięta' : '🟢 sesja trwa'} · dzisiaj ${dmyy(L.date)}, dane do ${hm(n)}`;
@@ -2597,7 +2636,7 @@ async function refreshIfNew() {
   const [, page = ''] = location.hash.split('/');
   if (!AUTO_PAGES.has(page) || (page === 'cfd' && /^\d{4}-/.test(location.hash.split('/')[3] || '')) || LV) return;
   // widok zostaje: przewinięcie strony, otwarte sekcje, wyróżniona strategia i – jeśli ktoś cofnął wykres – jego położenie
-  const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open), focus: CFD_FOCUS, hash: location.hash };
+  const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open), focus: CFD_FOCUS, pin: CFD_PIN, hash: location.hash };
   if (chart) {
     const list = chart.getDataList(), vr = chart.getVisibleRange();
     if (list.length && vr.realTo < list.length - 1) keep.chart = { space: chart.getBarSpace().bar, ts: list[Math.max(0, vr.realTo - 1)].timestamp };
@@ -2606,11 +2645,12 @@ async function refreshIfNew() {
   if (location.hash !== keep.hash) return;
   $view.querySelectorAll('details').forEach((d, i) => { if (keep.open[i] != null) d.open = keep.open[i]; });
   if (keep.chart && chart) { chart.setBarSpace(keep.chart.space); chart.scrollToTimestamp(keep.chart.ts, 0); }
-  if (keep.focus && page === 'cfd') cfdFocus(keep.focus, true);
+  if (keep.focus && page === 'cfd') { CFD_PIN = keep.pin || null; cfdFocus(keep.focus, true); }
   window.scrollTo(0, keep.y);
 }
 setInterval(refreshIfNew, 60e3);
 window.appRefresh = refreshIfNew;   // do testów
 window.appFocus = sid => cfdFocus(sid, true);
+window.appHits = (x, y, coarse) => cfdHits(x, y, coarse);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshIfNew(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
