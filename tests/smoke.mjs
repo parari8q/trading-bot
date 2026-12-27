@@ -133,6 +133,65 @@ for (const [i, s] of syms.entries()) {
   await page.unroute(/data\/earnings\.json/);
   await page.reload(); await page.waitForTimeout(800);
 }
+// mapa rynku i skaner
+await go("#/rynek", "Mapa rynku", ".mkt");
+ok((await page.$$(".mkt")).length > 100, "Mapa rynku: za mało spółek na mapie S&P 500");
+for (const k of ["gpw", "dax", "ndx", "us"]) { await page.click(`#mkM [data-k="${k}"]`); ok((await page.$$(".mkt")).length > 20, `Mapa rynku: pusto dla ${k}`); }
+await page.click('#mkP [data-k="m1"]');
+ok((await page.$$("#mkMoves tr.click")).length >= 8, "Mapa rynku: brak listy największych ruchów");
+{
+  const over = await page.evaluate(() => { const b = document.getElementById("mkMap").getBoundingClientRect(); return [...document.querySelectorAll(".mkt")].filter((x) => { const r = x.getBoundingClientRect(); return r.right > b.right + 1 || r.bottom > b.bottom + 1; }).length; });
+  ok(!over, `Mapa rynku: ${over} kafelków wychodzi poza mapę`);
+}
+check("Mapa rynku");
+await go("#/skaner", "Skaner", "#scF button");
+{
+  await page.evaluate(() => localStorage.removeItem("mk-scan")); await page.reload(); await page.waitForSelector("#scF button");
+  const count = async () => parseInt(await page.textContent("#scOut h2"), 10);
+  if (await page.$('#scF [data-f=""]')) await page.click('#scF [data-f=""]');
+  const all = await count();
+  await page.click('#scF [data-f="up"]'); const up = await count();
+  await page.click('#scF [data-f="down"]'); const down = await count();
+  ok(all > 400 && up > 0 && down > 0 && up + down <= all, `Skaner: filtry EMA 200 nie działają (${all}, ${up}, ${down})`);
+  ok(await page.$eval('#scF [data-f="up"]', (b) => !b.classList.contains("on")), "Skaner: sprzeczne filtry włączone naraz");
+  await page.click('#scF [data-f=""]');
+  check("Skaner");
+}
+// alerty cenowe na podstawionej bazie: połączenie kodem, dodanie na wykresie, lista, usunięcie
+{
+  const docs = {}, code = "ab".repeat(20);
+  await page.route(/firestore\.googleapis\.com.*\/spaces\//, async (r) => {
+    const u = new URL(r.request().url()), m = r.request().method(), id = u.pathname.split("/profiles/")[1];
+    if (!u.pathname.includes(`/spaces/${code}/`)) return r.fulfill({ status: 403, body: "{}" });
+    if (m === "POST") { const i = u.searchParams.get("documentId"); docs[i] = { name: `x/${i}`, ...r.request().postDataJSON() }; return r.fulfill({ json: docs[i] }); }
+    if (m === "PATCH") { Object.assign(docs[id].fields, r.request().postDataJSON().fields); return r.fulfill({ json: docs[id] }); }
+    return r.fulfill({ json: { documents: Object.values(docs) } });
+  });
+  await go("#/alerty", "Alerty bez kodu", "#alCode");
+  await page.fill("#alCode input", "zły kod"); await page.click("#alCode button");
+  ok(await page.isVisible("#alErr"), "Alerty: zły kod nie daje komunikatu");
+  await go(`#/alerty/kod/${code}`, "Alerty z linku", "details:has(#alOff)");
+  ok(!page.url().includes(code), "Alerty: kod zostaje w adresie strony");
+  await go("#/chart/PKN.WA", "Alert na wykresie", "#kchart canvas");
+  await page.waitForTimeout(400);
+  const last = await page.evaluate(() => window.appChart.getDataList().at(-1).close);
+  await page.click("#alBtn");
+  await page.fill("#alNew [name=v]", (last * 1.1).toFixed(2).replace(".", ",")); await page.click("#alSave");
+  await page.waitForFunction(() => /Ustawione/.test(document.querySelector("#alMsg")?.textContent), null, { timeout: 5000 }).catch(() => {});
+  const d = Object.values(docs)[0]?.fields, c = d ? JSON.parse(d.criteria.stringValue) : {};
+  ok(d?.name.stringValue === "PKN.WA" && c.dir === "up" && Math.abs(c.v - last * 1.1) < 0.01, `Alerty: zły zapis ${JSON.stringify(d)}`);
+  const lines = () => page.evaluate(() => window.appChart.getOverlays({ groupId: "alerty" }).length);
+  ok(await lines() === 1, "Alerty: brak linii na wykresie");
+  await page.click('[data-per="W1"]'); await page.waitForTimeout(300);
+  ok(await lines() === 1, "Alerty: linia znika po zmianie interwału");
+  await page.click('[data-per="D1"]');
+  await go("#/alerty", "Lista alertów", ".alrow");
+  await page.click(".alrow [data-del]"); await page.waitForTimeout(400);
+  ok(!(await page.$(".alrow")) && Object.values(docs)[0]?.fields.archived.booleanValue, "Alerty: usuwanie nie działa");
+  await page.unroute(/firestore\.googleapis\.com.*\/spaces\//);
+  await page.evaluate(() => localStorage.removeItem("alert-space"));
+  check("Alerty");
+}
 await go("#/variants", "Strategie", "details.how");
 await go("#/zagrania/US100", "Analiza zagrań", "#jrSel");
 ok((await page.$$("#view table tr[data-s]")).length >= 5, "Analiza zagrań: brak tabeli strategii");
@@ -353,7 +412,7 @@ for (const id of pzIds) {
     ok(navOk, "Telefon: dolny pasek zakładek nie mieści się albo przyciski są mniejsze niż 44 px");
     const bugOver = await mp.evaluate(() => { const b = document.querySelector(".poebug"), n = document.querySelector("nav"); if (!b) return false; return b.getBoundingClientRect().bottom > n.getBoundingClientRect().top; });
     ok(!bugOver, "Telefon: przycisk zgłoszeń zasłania pasek zakładek");
-    for (const h of ["#/cfd", "#/asystent/US100", "#/zagrania", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/analiza", "#/zadania", "#/history"]) {
+    for (const h of ["#/rynek", "#/skaner", "#/alerty", "#/chart", "#/cfd", "#/asystent/US100", "#/zagrania", "#/variants", "#/variants/cfd", "#/variants/dziennik", "#/dziennik/nowe", "#/nauka", "#/trening", "#/analiza", "#/zadania", "#/history"]) {
       await mp.goto(URL0 + h); await mp.waitForTimeout(500);
       const w = await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);

@@ -46,6 +46,12 @@ Te zasady obowiązują w każdej sesji.
 - `app/ai.js`: pytania o zagranie z przeglądarki, klucz tylko w localStorage. Klucza nigdy nie dawaj do kodu, danych ani logów.
   Test: `node tests/ai.mjs _site`.
 
+## Alerty cenowe, mapa rynku, skaner (27.12.2026)
+- `bot/alerts.py` + `alerty.yml`: alerty właściciela z Firestore `spaces/{kod}/profiles` (reguły są w repo mieszkania) → Telegram.
+  Logi i repo są publiczne: nigdy nie wypisuj kodu ani alertów. Kod zmieni się po zmianie tokenu Telegrama (stare alerty przepadną).
+  Ponowne wysłanie linku: workflow „Alerty cenowe” z opcją `link`.
+- `app/market.js`: widoki #/rynek, #/skaner, #/alerty i panel alertu na wykresie. To podgląd, nie sygnały strategii.
+
 ## Podstawy (z researchu, listopad 2026)
 - A: krótkoterminowe odbicie mierzone względem rynku (Blitz i in. 2013, JFM; de Groot, Huij, Zhou),
   najsilniejsze przy wysokiej zmienności (Nagel 2012, RFS); szeroki stop + limit czasu (Kaminski i Lo 2014).

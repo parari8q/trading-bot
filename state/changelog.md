@@ -171,6 +171,13 @@ z datą i uzasadnieniem. Powiadomienie o niej trafia na Telegram.
   północą w Warszawie a północą w NY „wyniki jutro” dla otwartej pozycji z GPW (PCO.WA) wychodziło „dziś” i test padał.
   Teraz test liczy datę w strefie giełdy spółki i czeka do 5 s na dorysowanie widoku (dwa dzienne błędy z 24 i 25.12
   wyglądają na sprawdzenie, zanim widok się dorysował – nie udało się ich odtworzyć). Aplikacja i strategie bez zmian.
+- **2026-12-27** – Na prośbę właściciela trzy funkcje podpatrzone w XTB (zakładka Wykresy). **Alerty cenowe**: poziom ustawiony
+  na wykresie, wiadomość na Telegram także przy zamkniętej aplikacji (`bot/alerts.py`, workflow `alerty.yml`, sprawdzanie co
+  ok. minutę w godzinach sesji; każdy alert działa raz). Alerty leżą w Firestore pod losowym kodem wyliczonym z tokenu Telegrama;
+  kodu i alertów nie ma w repozytorium ani w publicznych logach. **Mapa rynku** i największe ruchy z dnia, tygodnia i miesiąca
+  oraz **skaner spółek** (`bot/market.py`, branże w `config/sectors.yaml`): EMA 200, roczny szczyt i dołek, RSI, obrót, a także C/Z,
+  dywidenda i wartość firmy z Yahoo (`bot/fundamentals.py` → `state/fundamentals.json`; 27.12: C/Z dla 579 z 615 spółek, 34 ze stratą).
+  To tylko podgląd: strategie, portfele i zasady ryzyka bez zmian.
 - **2026-12-27** – Na prośbę właściciela test odporności strategii CFD (jak 24.12 dla US100) na **S&P 500**: dane minutowe
   SPX/USD z HistData.com 2019–11.2026 (1826 sesji), koszty XTB (0,45 pkt/stronę). Wynik (`research/wyniki_us500_8lat_2026-12-27.txt`):
   żadna strategia się nie broni – Szum + stop +0,01 R na zagranie (2019–22 +0,11, 2023–26 −0,09; przy 2× kosztach −0,10),

@@ -18,7 +18,7 @@
   window.appErrors = function () { return errs.slice(); };
 
   function where() {
-    var names = { "": "Pulpit", "chart": "Wykresy", "variants": "Strategie", "variant": "Wersja strategii", "history": "Historia" };
+    var names = { "": "Pulpit", "chart": "Wykresy", "variants": "Strategie", "variant": "Wersja strategii", "history": "Historia", "rynek": "Mapa rynku", "skaner": "Skaner", "alerty": "Alerty" };
     var parts = location.hash.replace(/^#\/?/, "").split("/");
     var t = names[parts[0]] || parts[0] || "Pulpit";
     if (parts[1]) t += " · " + decodeURIComponent(parts[1]);

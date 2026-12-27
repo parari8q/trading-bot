@@ -17,6 +17,7 @@ Pliki:
   cfd.json            – laboratorium CFD na otwarcie Nasdaqa (bot/cfd.py)
   ai/*.json           – teksty Gemini: poranny skrót, komentarz do dziennika, recenzje strategii (bot/ai.py)
   earnings.json       – terminy najbliższych raportów kwartalnych spółek z USA (bot/earnings.py)
+  market.json         – mapa rynku i skaner spółek (bot/market.py)
   history.json        – dziennik zmian, raporty dzienne i tygodniowe, prognozy
 """
 from __future__ import annotations
@@ -432,12 +433,16 @@ def export(out_dir: Path, live: bool = False) -> dict:
         raw30 = L.fetch_intraday(core, period="60d", interval="30m")
         _write(out_dir / "live.json", _live_summary(md, reg, variants, quotes, pd.Timestamp.now(tz="UTC")))
     index_list = []
+    mk_items = []                                  # mapa rynku i skaner (bot/market.py)
     for sym in syms:
         f = _symbol_file(sym, md, reg, variants, quotes.get(sym))
         if live and sym in raw30:
             f["intraday30"] = [[int(ts.timestamp() * 1000), _num(r.Open), _num(r.High), _num(r.Low), _num(r.Close),
                                 _num(r.Volume, 0)] for ts, r in zip(raw30[sym].index, raw30[sym].itertuples())]
         _write(out_dir / "symbols" / f"{sym}.json", f)
+        lv = f.get("live")
+        mk_items.append({"symbol": sym, "ticker": f["ticker"], "name": f["name"], "market": f["market"], "sp": f["market"] == "US",
+                         "df": md.prices[sym], "live_price": lv["price"] if lv and lv["new_session"] else None})
         last = f["bars"][-1] if f["bars"] else None
         prev = f["bars"][-2] if len(f["bars"]) > 1 else None
         index_list.append({"symbol": sym, "ticker": f["ticker"], "name": f["name"], "market": f["market"],
@@ -472,6 +477,9 @@ def export(out_dir: Path, live: bool = False) -> dict:
             last, prev = f["bars"][-1], f["bars"][-2] if len(f["bars"]) > 1 else None
             newer = bool(f.get("intraday")) and f["intraday"][-1][0] > last[0] + 864e5
             lc = f["intraday"][-1][4] if newer else last[4]
+            if iid in IX.SEGMENT:
+                mk_items.append({"symbol": iid, "ticker": iid.removesuffix(".DE"), "name": name, "market": mkt, "df": df,
+                                 "live_price": lc if newer else None})
             ref = last[4] if newer else (prev[4] if prev else None)
             index_list.insert(0, {"symbol": iid, "ticker": iid.removesuffix(".DE"), "name": name, "market": mkt, "segment": IX.segment(iid),
                                   "close": lc, "change_pct": _num((lc / ref - 1) * 100, 2) if ref else None,
@@ -490,6 +498,14 @@ def export(out_dir: Path, live: bool = False) -> dict:
     except Exception:  # noqa: BLE001
         pass
     _write(out_dir / "symbols.json", index_list)
+    try:
+        from . import fundamentals, market
+        for it in mk_items:
+            it["ndx"] = it["market"] == "US" and it["ticker"] in IX.NDX_ALL
+        _write(out_dir / "market.json", market.rows(mk_items, fundamentals.fresh()))
+    except Exception as e:  # noqa: BLE001 – mapa rynku nie może zatrzymać reszty aplikacji
+        import logging
+        logging.getLogger(__name__).warning("mapa rynku: %s", e)
     from . import puzzles as P
     pz_index, pz = P.export_files(md.prices, {s: _name_only(s) for s in md.prices}, md.market_of)
     _write(out_dir / "puzzles" / "index.json", pz_index)

@@ -263,3 +263,25 @@ tr.trdet td { padding: 6px 0 10px; white-space: normal; }
 @media (max-width: 640px) { .hometop .today { grid-template-columns: 1fr; } .hometop .tcard .v { font-size: 22px; } }
 .playlist { line-height: 1.7; color: var(--text); font-size: 14px; }
 .playlist a { color: inherit; }
+
+/* mapa rynku, skaner, alerty (app/market.js) */
+.mkmap { position: relative; overflow: hidden; border-radius: 8px; margin: 6px 0; }
+.mkt { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+  color: #fff; border-radius: 3px; line-height: 1.15; }
+.mkt span { font-size: .8em; }
+.mkt.on, .mkt:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.mksec { position: absolute; height: 17px; font-size: 11px; line-height: 17px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-left: 2px; }
+.mkinfo { min-height: 44px; display: flow-root; }
+.mkscale { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+.mkscale i { width: 140px; height: 8px; border-radius: 4px; }
+td.wrap { white-space: normal; }
+.scan td:first-child, .scan th:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+.alin { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 16px; min-width: 0; }
+#alCode .alin { flex: 1 1 200px; }
+#alNew .alin { width: 120px; }
+@media (max-width: 700px) {
+  .mkseg { display: flex; } .mkseg a { flex: 1; text-align: center; padding: 8px 4px; white-space: nowrap; font-size: 13px; }
+  .mkinfo { min-height: 86px; }
+  #mkM a, #mkP a { padding: 7px 10px; white-space: nowrap; font-size: 13px; }
+  .scan td:first-child { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+}
