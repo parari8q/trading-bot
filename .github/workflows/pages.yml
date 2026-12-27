@@ -104,6 +104,11 @@ jobs:
           if [ "$dow" -le 5 ] && [ "$hm" -ge 795 ] && [ "$hm" -lt 1260 ]; then
             gh workflow run cfd-live.yml --repo "$GITHUB_REPOSITORY" --ref main || true
           fi
+          # własne alerty cenowe (GPW, Xetra, USA): jeden przebieg trwa kilka godzin, więc zlecamy tylko, gdy żaden nie działa
+          if [ "$dow" -le 5 ] && [ "$hm" -ge 420 ] && [ "$hm" -lt 1280 ]; then
+            live=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow alerty.yml --limit 5 --json status --jq '[.[] | select(.status != "completed")] | length' || echo 0)
+            [ "${live:-0}" -gt 0 ] || gh workflow run alerty.yml --repo "$GITHUB_REPOSITORY" --ref main || true
+          fi
           # teksty Gemini (skrót rano, komentarz w weekend, recenzje): skrypt sam pomija to, co już jest zrobione
           if [ "$dow" -ge 6 ] || { [ "$hm" -ge 415 ] && [ "$hm" -lt 540 ]; }; then
             gh workflow run ai.yml --repo "$GITHUB_REPOSITORY" --ref main || true
