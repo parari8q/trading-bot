@@ -2,10 +2,16 @@
 # „zostawmy te, które się najlepiej sprawdziły”, wybór według danych, nie ulubione). Pozostałe dalej grają na niby
 # i są pod „pokaż wszystkie”. Zasada wyboru: długi test (lata danych) na plusie, przy 3× wyższych kosztach nadal na plusie,
 # sąsiednie ustawienia też na plusie (research/stocks_robust.py, research/cfd_polish.py etap3–5). Aktualizować po nowych testach.
+# CFD: sprawdzone tylko na rynkach z cfd_markets (długi test na danych minutowych). Na pozostałych rynkach te same
+# strategie grają na niby bez znaczka „sprawdzona”, a apka mówi wprost, czego nie sprawdziliśmy (cfd_notes).
+cfd_markets: [US100]
+cfd_notes:
+  US500: "Na S&P 500 żadna strategia nie przeszła testu na danych minutowych 2019–2026 (HistData, 1826 sesji): Szum + stop ok. 0 R, ORB-y i Luka na minusie w 7 z 8 lat. Tu grają tylko na niby, do porównania."
+  US30: "Na Dow Jones nie mamy długich darmowych danych minutowych (Dukascopy odmawia pobierania), był tylko zgrubny test Szumu na świecach godzinowych z ok. 3 lat – na minusie. Tu strategie grają tylko na niby, bez sprawdzenia."
 cfd:
-  noise1r: "Szum + stop: +0,25 R na zagranie w latach 2019–2026, każdy rok na plusie, przy 3× kosztach +0,13 R"
+  noise1r: "Szum + stop (na US100): +0,25 R na zagranie w latach 2019–2026, każdy rok na plusie, przy 3× kosztach +0,13 R"
   noise1g: "Szum + ochrona: ten sam wynik co Szum + stop, ale spokojniejszy (mniejsze wahania)"
-  orb30s: "ORB 30 zlec.: mała, ale stała przewaga (+0,07 R, 7 z 8 lat na plusie), przy 3× kosztach nadal na plusie"
+  orb30s: "ORB 30 zlec. (na US100): mała, ale stała przewaga (+0,07 R, 7 z 8 lat na plusie), przy 3× kosztach nadal na plusie"
 akcje:
   C1: "C – powrót nad średnią 20: +159% w 8 lat, przy 3× kosztach +63%, wszystkie sąsiednie ustawienia na plusie"
   B1: "B – wybicie: +75% w 8 lat, przy 3× kosztach +35%, wszystkie sąsiednie ustawienia na plusie"

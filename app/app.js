@@ -143,9 +143,9 @@ function homeTop(c, variants, nSig) {
     for (const x of t.trades || []) {
       const v = x.open ? (x.notes?.unreal_pnl || 0) : (x.pnl || 0);
       allSum += v;
-      if (isFeatCfd(x.strategy)) featSum += v;
+      if (isFeatCfd(x.strategy, m.id)) featSum += v;
       if (x.open) {
-        if (isFeatCfd(x.strategy)) playing.push({ href: `#/cfd/${m.id}`, what: `${name[x.strategy] || x.strategy} · ${m.xtb} ${x.dir > 0 ? '⬆ kupno' : '⬇ sprzedaż'}`, v, r: x.notes?.unreal_r });
+        if (isFeatCfd(x.strategy, m.id)) playing.push({ href: `#/cfd/${m.id}`, what: `${name[x.strategy] || x.strategy} · ${m.xtb} ${x.dir > 0 ? '⬆ kupno' : '⬇ sprzedaż'}`, v, r: x.notes?.unreal_r });
         else extra.n++;
       }
     }
@@ -186,7 +186,7 @@ function homeTop(c, variants, nSig) {
     <p class="daysent">${esc(sentence)}</p>
     ${feat.length ? `<details class="small"><summary>Dlaczego na wierzchu te strategie: ${feat.map(([id]) => esc(short[id] || id)).join(', ')}</summary>
       <ul>${feat.map(([id, why]) => `<li>${esc(why)}</li>`).join('')}</ul>
-      <p class="muted">Wybrane według wyników na latach danych (zarabiają nawet przy 3× wyższych kosztach), nie według ostatnich dni. Pozostałe strategie dalej grają na niby – są niżej i w zakładce Strategie.</p></details>` : ''}
+      <p class="muted">Wybrane według wyników na latach danych (zarabiają nawet przy 3× wyższych kosztach), nie według ostatnich dni. Strategie CFD są sprawdzone tylko na Nasdaq 100 (US100): na S&P 500 test na 8 latach wypadł słabo, a dla Dow Jones nie ma długich darmowych danych. Pozostałe strategie dalej grają na niby – są niżej i w zakładce Strategie.</p></details>` : ''}
   </section>`;
 }
 
@@ -690,9 +690,9 @@ async function viewCfdStrategies() {
   await loadFeatured();
   const all = c.markets.flatMap(m => m.strategies.map(s => ({ m, s, eq: lastEq(s) })));
   // sprawdzone na latach danych na górze, Momentum na dole (słabsze od losowego kierunku, 23.12.2026)
-  const rows = [...all].sort((a, b) => isFeatCfd(b.s.id) - isFeatCfd(a.s.id) || (a.s.id === 'mom') - (b.s.id === 'mom') || b.eq - a.eq).map(
+  const rows = [...all].sort((a, b) => isFeatCfd(b.s.id, b.m.id) - isFeatCfd(a.s.id, a.m.id) || (a.s.id === 'mom') - (b.s.id === 'mom') || b.eq - a.eq).map(
     ({ m, s, eq }) => `<tr class="click" onclick="location.hash='#/cfdstrat/${m.id}/${s.id}'">
-      <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span>${isFeatCfd(s.id) ? ' <span class="chip feat" title="Najlepiej sprawdzona na latach danych">✓ sprawdzona</span>' : ''}</td>
+      <td><span class="dot" style="background:${CFD_COLOR[s.id]}"></span><b>${esc(s.short)}</b> <span class="muted">${esc(m.xtb)}</span>${isFeatCfd(s.id, m.id) ? ` <span class="chip feat" title="Najlepiej sprawdzona na latach danych ${esc(m.xtb)}">✓ sprawdzona</span>` : ''}</td>
       <td class="num">${num(eq, 0)} zł</td><td class="num">${pct((eq / 1000 - 1) * 100)}</td><td class="num hide-sm">${(s.test.n || 0) + (s.live.n || 0)}</td>
       <td class="num hide-sm">${s.test.n ? rr(s.test.avg_r) : '–'}</td><td>${spark((s.equity || []).map((p, i) => [i, p[1]]), isSmall() ? 70 : 120)}</td></tr>`).join('');
   const groups = c.markets[0].strategies.map(s0 => `
@@ -1203,14 +1203,17 @@ const MKT_KEY = 'cfd-m';
 // które strategie widać na wykresie Na żywo (wybór zapamiętany w przeglądarce)
 const CFD_SHOW = 'cfd-show';
 // Najlepiej sprawdzone strategie (config/featured.yaml → meta.json): na wierzchu ekranu startowego i wykresu Na żywo.
-let FEATURED = { cfd: {}, akcje: {} };
+// CFD „sprawdzone” tylko na rynkach z długim testem (cfd_markets, dziś US100); na innych – uwaga z cfd_notes.
+let FEATURED = { cfd: {}, akcje: {}, markets: null, notes: {} };
 async function loadFeatured() {
   const meta = await load('meta.json').catch(() => null);
-  if (meta && meta.featured) FEATURED = { cfd: meta.featured.cfd || {}, akcje: meta.featured.akcje || {} };
+  if (meta && meta.featured) FEATURED = { cfd: meta.featured.cfd || {}, akcje: meta.featured.akcje || {},
+    markets: meta.featured.cfd_markets || null, notes: meta.featured.cfd_notes || {} };
   return FEATURED;
 }
-const isFeatCfd = id => id in (FEATURED.cfd || {});
-const featFirst = list => [...list].sort((a, b) => isFeatCfd(b.id) - isFeatCfd(a.id));
+const featMarket = mid => !FEATURED.markets || !mid || FEATURED.markets.includes(mid);
+const isFeatCfd = (id, mid) => id in (FEATURED.cfd || {}) && featMarket(mid);
+const featFirst = (list, mid) => [...list].sort((a, b) => isFeatCfd(b.id, mid) - isFeatCfd(a.id, mid));
 const cfdShown = () => { try { const v = JSON.parse(localStorage.getItem(CFD_SHOW)); if (Array.isArray(v)) return new Set(v); } catch { /* domyślnie sprawdzone */ }
   const f = Object.keys(FEATURED.cfd || {}); return new Set(f.length ? f : Object.keys(CFD_COLOR)); };
 function pickMarket(c, mid) {
@@ -1246,7 +1249,7 @@ async function viewCfd(mid, day) {
   NZOFF = isArch ? 0 : xtbOff(m.id);
   const STATE = { 'trwa': '🟢 sesja trwa', 'przed otwarciem': `⏳ przed otwarciem (${m.hours[0]})`, 'zamknięta': '⚪ sesja zamknięta' };
   const lastBar = t ? new Date(t.last_bar) : null;
-  const cards = featFirst(m.strategies).map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
+  const cards = featFirst(m.strategies, m.id).map(s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
       <div class="row" style="justify-content:space-between"><b>${esc(s.name)}</b>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
       <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t)}</div>
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
@@ -1261,8 +1264,9 @@ async function viewCfd(mid, day) {
     <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · <span id="cfdState">${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}</span>
       ${NZOFF ? `<span class="muted small" title="XTB wycenia ${esc(m.xtb)} według kontraktu terminowego">· ceny jak w XTB (indeks ${NZOFF > 0 ? '+' : ''}${num(NZOFF, 1)} pkt)</span> ` : ''}<span class="muted" id="cfdLiveInfo">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min (darmowych notowań GPW na żywo nie ma)' : ''}`}</span></p>
     ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted" id="cfdNoChart">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
-    <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${featFirst(m.strategies).map(s => `<label class="chip"${isFeatCfd(s.id) ? ` title="${esc(FEATURED.cfd[s.id])}"` : ''}><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}${isFeatCfd(s.id) ? ' <span class="feat">✓</span>' : ''}</label>`).join('')}
-      <button class="btn small" id="cfdAll">wszystkie</button>${Object.keys(FEATURED.cfd).length ? ' <button class="btn small" id="cfdFeat" title="Najlepiej sprawdzone na latach danych">sprawdzone</button>' : ''}</div>
+    <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${featFirst(m.strategies, m.id).map(s => `<label class="chip"${isFeatCfd(s.id, m.id) ? ` title="${esc(FEATURED.cfd[s.id])}"` : ''}><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}${isFeatCfd(s.id, m.id) ? ' <span class="feat">✓</span>' : ''}</label>`).join('')}
+      <button class="btn small" id="cfdAll">wszystkie</button>${Object.keys(FEATURED.cfd).length ? ` <button class="btn small" id="cfdFeat" title="${featMarket(m.id) ? 'Najlepiej sprawdzone na latach danych' : 'Te same strategie, które są sprawdzone na US100'}">${featMarket(m.id) ? 'sprawdzone' : 'jak na US100'}</button>` : ''}</div>
+    ${FEATURED.notes[m.id] ? `<p class="small warn">⚠️ ${esc(FEATURED.notes[m.id])}</p>` : ''}
     <div id="cfdFocus" class="small" style="margin:4px 0 2px"></div>
     <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span></div>
     <div class="cfdgrid">${cards}</div>
@@ -1297,7 +1301,7 @@ async function viewCfd(mid, day) {
   $view.querySelectorAll('.cfdcard').forEach(c => hov(c, c.dataset.s));
   CFD_FOCUS = null;
   const fb = document.getElementById('cfdFeat');
-  if (fb) fb.onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = isFeatCfd(i.value); }); apply(); };
+  if (fb) fb.onclick = () => { $view.querySelectorAll('#cfdF input').forEach(i => { i.checked = i.value in (FEATURED.cfd || {}); }); apply(); };
   document.getElementById('cfdAll').onclick = () => {
     const xs = [...$view.querySelectorAll('#cfdF input')], all = xs.every(i => i.checked);
     xs.forEach(i => { i.checked = !all; }); apply();
