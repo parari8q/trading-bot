@@ -721,7 +721,7 @@ async function viewCfdStrategies() {
         <div class="row spread"><span>${num(eq, 0)} zł ${pct((eq / 1000 - 1) * 100)}</span>${spark((s.equity || []).map((p, i) => [i, p[1]]))}</div>
         <p class="small muted">${s.test.n ? `${s.test.n} zagrań · średnio ${rr(s.test.avg_r)}${s.test.base_avg_r != null ? ` · losowo ${rr(s.test.base_avg_r)}` : ''}` : 'jeszcze bez zagrań'}</p></a>`; }).join('')}</div>`).join('');
   $view.innerHTML = SEG('cfd') + `
-    <p class="small muted">Pięć strategii z badań nad sesją giełdową, grane na niby na trzech indeksach (Nasdaq 100, Dow Jones, S&P 500) po kosztach XTB. Każda para strategia–rynek ma ${num(1000, 0)} zł i ryzyko 1% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
+    <p class="small muted">Strategie z badań nad sesją giełdową (i ich odmiany), grane na niby na trzech indeksach (Nasdaq 100, Dow Jones, S&P 500) po kosztach XTB. Każda para strategia–rynek ma ${num(1000, 0)} zł i ryzyko 1% na zagranie. Zagrania na wykresie: zakładka <a href="#/cfd">Na żywo</a>.</p>
     <h2>Ranking <span class="muted small">(start 1000 zł, test na ostatnich ~60 sesjach + na niby)</span></h2>
     <div class="tablewrap"><table>${thead}<tbody>${good.map(row).join('')}</tbody></table></div>
     ${bad.length ? `<details class="weakgrp"><summary>Nie przeszły testu (${bad.length}) <span class="muted small">– dalej grają na niby, do porównania</span></summary>
@@ -1190,7 +1190,7 @@ async function viewConcept(id) {
 }
 
 // --- laboratorium CFD na otwarcie Nasdaqa (na niby) --------------------------------------------
-const CFD_COLOR = { orb5: '#4c9aff', orb15: '#9ccc65', orb15d: '#f06292', orb15d2: '#ba68c8', orb30: '#f2c14e', orb30s: '#ffb74d', noise1r: '#7986cb', noise1g: '#4db6ac', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
+const CFD_COLOR = { orb5: '#4c9aff', orb15: '#9ccc65', orb15d: '#f06292', orb15d2: '#ba68c8', orb30: '#f2c14e', orb30s: '#ffb74d', noise1r: '#7986cb', noise1g: '#4db6ac', emax: '#ff7043', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
 const hm = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
 const rr = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} R</span>`;
 const zl = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} zł</span>`;
@@ -1754,7 +1754,7 @@ function trFinish() {
   if (TR.timer) { clearInterval(TR.timer); TR.timer = null; }
   const sumR = TR.trades.reduce((s, x) => s + x.r, 0);
   const st = trLoad(); st.played++; st.sumR = +(st.sumR + sumR).toFixed(3); trSave(st);
-  const CN = { orb5: 'Wybicie z 5 min', orb15: 'Wybicie z 15 min', orb15d: 'ORB 15 dynamiczne', orb15d2: 'ORB 15 dyn. 10/40', orb30s: 'ORB 30 – zlecenie', noise1r: 'Szum + stop', noise1g: 'Szum + ochrona', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
+  const CN = { orb5: 'Wybicie z 5 min', orb15: 'Wybicie z 15 min', orb15d: 'ORB 15 dynamiczne', orb15d2: 'ORB 15 dyn. 10/40', orb30s: 'ORB 30 – zlecenie', noise1r: 'Szum + stop', noise1g: 'Szum + ochrona', emax: 'Przecięcie EMA 14/50', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
   const bots = {};
   for (const x of TR.s.bots) (bots[x.strategy] ||= []).push(x);
   for (const x of TR.s.bots) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: CFD_COLOR[x.strategy], style: 'dashed' } },

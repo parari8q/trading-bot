@@ -191,6 +191,41 @@
       }
     }
     void nd;
+    // 6) przecięcie EMA 14/50 z trendem EMA 200 (stan EMA z poprzednich sesji: opt.ema albo cfg.ema; jak _emax w bot/cfd.py)
+    const st0 = opt.ema || cfg.ema;
+    if (st0 && (st0.nd || 0) >= 3) {
+      const st = { ...st0 }, E14 = [], E50 = [], E200 = [], ATR = [];
+      for (let j = 0; j < n; j++) {
+        const tr = Math.max(H(j) - L(j), Math.abs(H(j) - st.pc), Math.abs(L(j) - st.pc));
+        st.e14 += 2 / 15 * (C(j) - st.e14); st.e50 += 2 / 51 * (C(j) - st.e50); st.e200 += 2 / 201 * (C(j) - st.e200);
+        st.atr += 2 / 15 * (tr - st.atr); st.pc = C(j);
+        E14.push(st.e14); E50.push(st.e50); E200.push(st.e200); ATR.push(st.atr);
+      }
+      const lastC = Math.min(last, nClosed - 1);          // sygnały tylko na zamkniętych świecach
+      let j = 2, cnt = 0;
+      while (j < lastC && cnt < 3) {
+        const k = off(j);
+        if (k < 10) { j++; continue; }
+        if (k >= sessMin - 30) break;
+        let d = 0;
+        if (E14[j] > E50[j] && E14[j - 1] <= E50[j - 1] && C(j) > E200[j]) d = 1;
+        else if (E14[j] < E50[j] && E14[j - 1] >= E50[j - 1] && C(j) < E200[j]) d = -1;
+        if (!d) { j++; continue; }
+        const i = j + 1, sd = 1.5 * ATR[j];
+        let q = null;
+        for (let kk = j + 1; kk <= lastC; kk++) if (d * (E14[kk] - E50[kk]) < 0) { q = kk; break; }
+        let x;
+        if (q != null && q + 1 <= Math.min(eod, last)) {
+          x = run(d, i, sd, null, q, null);
+          if (x.reason === 'czas') x = { exitI: q + 1, exit: O(q + 1), reason: 'przecięcie EMA' };
+        } else x = run(d, i, sd, null, eod, null);
+        out.push(finish({ strategy: 'emax', dir: d, entryI: i, entryT: bars[i][0], entry: O(i), stop: O(i) - d * sd, target: null, sd,
+          exitI: x.exitI, exitT: x.exitI != null ? bars[x.exitI][0] : null, exit: x.exit, reason: x.reason, r: null, open: false }));
+        cnt++;
+        if (q == null) break;
+        j = q + 1;
+      }
+    }
     return out;
   }
 
