@@ -20,6 +20,11 @@
   // socket(klucz) zachowuje się jak WebSocket: onopen, onmessage, send({type: subscribe…}), close.
   const hub = { ws: null, key: null, clients: new Set(), wait: 5e3, timer: null };
   const wanted = () => new Set([...hub.clients].flatMap(c => [...c.subs]));
+  // Jedno miejsce, przez które przechodzi każda cena na żywo: wykres, sygnały, dodatek i alerty dostają już odsiane.
+  // Ceny CFD (OANDA) to kwotowania tylko do podglądu, więc idą bez zmian.
+  const sieve = {};
+  const clean = xs => xs.flatMap(x => x.s.includes(":") ? [x]
+    : (sieve[x.s] ||= Assist.tickFilter(Object.values(H.src).includes(x.s) ? {} : { tol: 0.01, need: 3, hold: false }))(x));
   const raw = o => { if (hub.ws && hub.ws.readyState === 1) hub.ws.send(JSON.stringify(o)); };
   function hubOpen() {
     clearTimeout(hub.timer);
@@ -31,6 +36,11 @@
     ws.onmessage = ev => {
       hub.wait = 5e3;
       let d = null; try { d = JSON.parse(ev.data); } catch { return; }
+      if (d.type === "trade" && d.data) {
+        d.data = clean(d.data);
+        if (!d.data.length) return;
+        ev = { data: JSON.stringify(d) };
+      }
       const syms = d.type === "trade" && d.data ? new Set(d.data.map(x => x.s)) : null;
       for (const c of [...hub.clients]) if (!syms || [...syms].some(s => c.subs.has(s))) c.onmessage && c.onmessage(ev);
     };
@@ -82,7 +92,7 @@
   }
   let rang = 0;                                        // kilka zdarzeń naraz = jeden dźwięk
   function ring(e) {
-    if (cfg().sound && Date.now() - rang > 1500) { rang = Date.now(); H.beep(e.up); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch { /* brak wibracji */ } }
+    if (cfg().sound && Date.now() - rang > 1500) { rang = Date.now(); H.beep(e.up); try { navigator.userActivation?.hasBeenActive !== false && navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch { /* brak wibracji */ } }
     try { if (window.Notification && Notification.permission === "granted" && document.hidden) new Notification(e.title, { body: e.body, icon: "icons/icon.svg", tag: e.id }); } catch { /* brak powiadomień systemowych */ }
     let box = document.getElementById("toasts");
     if (!box) { box = document.createElement("div"); box.id = "toasts"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
@@ -161,7 +171,6 @@
   // Silnik na żywo dla jednego rynku: transakcje ETF-u → świece 5-min indeksu → te same zasady co Asystent (assist.js).
   const eng = {};
   let live = null, dirty = new Set();
-  const merge = (a, b) => { const m = new Map(b.map(x => [x[0], x])); for (const x of a) m.set(x[0], x); return [...m.values()].sort((x, y) => x[0] - y[0]); };
   async function prepare(E, s) {
     E.busy = true;
     try {
@@ -169,8 +178,8 @@
       const q = await fetch(`https://finnhub.io/api/v1/quote?symbol=${H.src[E.id]}&token=${encodeURIComponent(H.cfg().key)}`).then(r => r.ok ? r.json() : null).catch(() => null);
       if (!m || !m.assist || !q || !q.pc) return;
       const t = m.today && m.today.date === s.date ? m.today : null;
-      E.m = m; E.s = s; E.prev = t ? t.prev_close : m.assist.prev_close; E.k = E.prev / q.pc;
-      E.bars = merge(t ? t.bars.map(b => b.slice(0, 5)) : [], H.saved(E.id, s.date)).filter(b => b[0] >= s.openT);
+      E.m = m; E.s = s; E.prev = t ? t.prev_close : m.assist.prev_close; E.k = Assist.scaleOf(m.assist, E.prev, q.pc);
+      E.bars = Assist.mergeBars(t ? t.bars : [], H.saved(E.id, s.date)).filter(b => b[0] >= s.openT);
       E.date = s.date;
     } finally { E.busy = false; }
   }
@@ -317,7 +326,7 @@
       for (const m of markets) {
         const E = eng[m.id], t = m.today;
         if (!t) continue;
-        if (E && E.s && E.date === t.date) { E.bars = merge(E.bars.filter(b => b[0] >= (t.bars.at(-1)?.[0] ?? 0)), t.bars.map(b => b.slice(0, 5))); dirty.add(m.id); }
+        if (E && E.s && E.date === t.date) { const k = Assist.scaleOf(m.assist, 0, 0) || E.k; E.bars = Assist.mergeBars(t.bars, E.bars, k / E.k); E.k = k; dirty.add(m.id); }
         if (E && good(E)) continue;
         for (const x of t.trades || []) {
           const s = m.strategies.find(y => y.id === x.strategy);

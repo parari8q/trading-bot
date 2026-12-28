@@ -109,6 +109,18 @@ def test_futures_basis_from_common_bars():
         assert C.futures_basis(fut, idx) is None
 
 
+def test_etf_scale_from_common_bars():
+    t = pd.date_range("2026-12-21 14:30", periods=20, freq="5min", tz="UTC")
+    idx = pd.Series(np.linspace(27000, 27100, 20), index=t)
+    etf = idx / 41.0
+    etf.iloc[-3] *= 1.05                                     # jedna błędna cena ETF-u nie psuje przelicznika
+    with C.use("US100"):
+        s = C.etf_scale(idx, etf)
+        assert s and abs(s["value"] - 41.0) < 1e-6 and s["from"] == "QQQ"
+        assert C.etf_scale(idx.head(2), etf) is None
+        assert C.etf_scale(idx, pd.Series(np.linspace(600, 700, 20), index=t)) is None
+
+
 def test_early_close_session_is_full_and_closes_on_time():
     # 27.11.2026: Nasdaq zamyka się o 13:00 NY (42 świece 5-min)
     t = pd.date_range("2026-11-27 14:30", periods=42, freq="5min", tz="UTC")
