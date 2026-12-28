@@ -318,3 +318,12 @@ td.wrap { white-space: normal; }
 .weak:hover { opacity: .85; }
 details.weakgrp { margin: 8px 0 12px; }
 details.weakgrp > summary { cursor: pointer; padding: 6px 0; color: var(--muted, #9aa7b4); }
+
+/* przyciski przy sygnale: kopiowanie cen do XTB, wpis do dziennika */
+.cps { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.cp { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; padding: 6px 12px; font-size: 13px; }
+.cp span { color: var(--muted); } .cp b { font-variant-numeric: tabular-nums; }
+#cpMsg { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 50; padding: 10px 16px; border-radius: 10px;
+  background: var(--panel2); border: 1px solid var(--up); opacity: 0; pointer-events: none; transition: opacity .15s; }
+#cpMsg.on { opacity: 1; }
+@media (max-width: 700px) { .cmpt th, .cmpt td { white-space: normal; padding: 8px 5px; font-size: 13px; } .cmpt td.num { white-space: nowrap; } }
