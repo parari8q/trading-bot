@@ -85,7 +85,20 @@
     if (nClosed >= 1 && C(0) !== O(0) && n > 1) {
       const d = C(0) > O(0) ? 1 : -1;
       const sd = Math.abs(O(1) - (d > 0 ? L(0) : H(0)));
-      add('orb5', d, 1, Math.max(sd, 0.0005 * O(1)), 10, eod);
+      const sd5 = Math.max(sd, 0.0005 * O(1));
+      add('orb5', d, 1, sd5, 10, eod);
+      // 1b) ORB 5 z modelem: ten sam sygnał, gdy model spodziewa się zysku (jak orb5m_score w bot/cfd.py)
+      const m = cfg.orb5m_model, x = opt.orb5m || cfg.orb5m;
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: cfg.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(openT));
+      if (m && x && day >= m.from) {
+        const v = x.vol, g = O(0) / x.close - 1, dow = (new Date(day + 'T00:00:00Z').getUTCDay() + 6) % 7;      // 0 = poniedziałek
+        const f = { kierunek: d, zmiennosc: v, zmiana_zm: x.dvol, zakres: (H(0) - L(0)) / O(0) / v, ruch: d * (O(1) / O(0) - 1) / v,
+          luka: d * g / v, luka_abs: Math.abs(g) / v, wczoraj: d * x.ret1 / v, trend20: d * x.t20 / v, trend100: d * x.t100 / v,
+          ryzyko: sd5 / O(1) / v, forma: x.form, d0: +(dow === 0), d1: +(dow === 1), d2: +(dow === 2), d3: +(dow === 3) };
+        let score = m.b;
+        for (const k in m.w) score += m.w[k][0] * (f[k] - m.w[k][1]) / m.w[k][2];
+        if (score > 0) add('orb5m', d, 1, sd5, 10, eod);
+      }
     }
     // 2) ORB 15 i ORB 30
     for (const [key, nb] of [['orb15', 3], ['orb30', 6]]) {

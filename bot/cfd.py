@@ -15,6 +15,7 @@ state/cfd/ledger.csv (dopisywany tylko o nowe, zakończone sesje; nie przepisuje
 """
 from __future__ import annotations
 
+import json
 import logging
 import math
 from dataclasses import dataclass, field
@@ -43,6 +44,11 @@ NOISE_DAYS = 14
 ORB15D = {"US100": (5.0, 15.0, 15.0), "US30": (9.0, 27.0, 27.0)}
 ORB15D2 = {"US100": (5.0, 40.0, 10.0), "US30": (9.0, 72.0, 18.0)}      # wersja po szlifowaniu (stop 10, cel 40)
 DYN = {"orb15d": ORB15D, "orb15d2": ORB15D2}
+# ORB 5 z modelem: tylko US100 (tam był sprawdzony). Współczynniki zapisuje research/cfd_learn.py --model; gra na niby od „from”
+# – wcześniejsze sesje model już widział przy nauce, więc nie pokazujemy z nich wyniku.
+ORB5M_FILE = ROOT / "config" / "cfd_orb5m.json"
+ORB5M_DAYS = 100
+ONLY = {**DYN, "orb5m": {"US100": True}}
 
 
 @dataclass
@@ -151,6 +157,15 @@ STRATEGIES = {
         "rule": "Kierunek pierwszej świecy 5-min ({o}–{o5}). Wejście o {o5}, stop na drugim końcu tej świecy, "
                 "cel 10× ryzyko, zamknięcie najpóźniej na koniec sesji ({c}).",
         "source": "Zarattini i Aziz (2023), „Can Day Trading Really Be Profitable?”",
+        "url": "https://papers.ssrn.com/abstract=4416622",
+    },
+    "orb5m": {
+        "name": "Wybicie z 5 minut – z modelem", "short": "ORB 5 + model",
+        "rule": "Sygnał, stop i cel jak w „Wybicie z 5 minut” (wejście o {o5}), ale prosty model nauczony na latach 2016–2026 "
+                "ocenia sygnał przed wejściem i gra tylko te, po których spodziewa się zysku (w teście ok. 1 na 3). Patrzy m.in. na "
+                "szerokość stopu, zmienność, lukę, trend i wyniki 10 ostatnich zagrań ORB 5. Dni bez zagrania są więc normalne.",
+        "source": "Test uczenia 28.12.2026 na latach, których model nie widział (2019–2026): +177 → +206 R przy 36% zagrań, ale po "
+                  "poprawce na liczbę prób to wciąż może być przypadek (research/cfd_learn.py). Pretendent od 4.01.2027",
         "url": "https://papers.ssrn.com/abstract=4416622",
     },
     "orb15": {
@@ -524,8 +539,53 @@ def _emax(day: pd.DataFrame, st0: dict, eq: float, complete: bool, eod: int) -> 
     return out
 
 
+def orb5m_model() -> dict | None:
+    return json.loads(ORB5M_FILE.read_text(encoding="utf-8")) if M.id in ONLY["orb5m"] and ORB5M_FILE.exists() else None
+
+
+def _orb5m_hist(days: list[tuple[pd.Timestamp, pd.DataFrame]]) -> list[tuple[str, float, float]]:
+    """(data, rozpiętość dnia / otwarcie, zamknięcie): pełne sesje z archiwum, a sprzed archiwum – świece dzienne indeksu."""
+    arch = [(f"{d:%Y-%m-%d}", float((x["High"].max() - x["Low"].min()) / x["Open"].iloc[0]), float(x["Close"].iloc[-1]))
+            for d, x in days if _full_session(x)]
+    p = ROOT / "data" / "indices" / f"{M.file}.csv"
+    if not arch or not p.exists():
+        return arch
+    q = pd.read_csv(p).dropna(subset=["Open", "High", "Low", "Close"])
+    q = q[q["Date"] < arch[0][0]].tail(ORB5M_DAYS)
+    return [(r.Date, (r.High - r.Low) / r.Open, float(r.Close)) for r in q.itertuples()] + arch
+
+
+def orb5m_ctx(hist: list[tuple[str, float, float]], r5: list[tuple[str, float]], date: str) -> dict | None:
+    """Co model wie przed otwarciem sesji `date`: tylko wcześniejsze sesje i wcześniejsze zagrania ORB 5."""
+    past = [x for x in hist if x[0] < date][-ORB5M_DAYS:]
+    if len(past) < ORB5M_DAYS:
+        return None
+    rg, cl = np.array([x[1] for x in past]), np.array([x[2] for x in past])
+    form = [r for d, r in r5 if d < date][-10:]
+    return {"close": float(cl[-1]), "vol": float(rg[-14:].mean()), "dvol": float(rg[-5:].mean() / rg[-60:].mean()),
+            "ret1": float(cl[-1] / cl[-2] - 1), "t20": float(cl[-1] / cl[-20:].mean() - 1),
+            "t100": float(cl[-1] / cl.mean() - 1), "form": float(np.mean(form)) if form else 0.0}
+
+
+def orb5m_score(ctx: dict, d: int, dow: int, op: float, hi: float, lo: float, e: float, sd: float) -> float:
+    """Przewidywany wynik zagrania w R (jak `ridge` w research/cfd_learn.py; ten sam wzór jest w app/assist.js)."""
+    v, g, m = ctx["vol"], op / ctx["close"] - 1, ctx["model"]
+    x = {"kierunek": d, "zmiennosc": v, "zmiana_zm": ctx["dvol"], "zakres": (hi - lo) / op / v, "ruch": d * (e / op - 1) / v,
+         "luka": d * g / v, "luka_abs": abs(g) / v, "wczoraj": d * ctx["ret1"] / v, "trend20": d * ctx["t20"] / v,
+         "trend100": d * ctx["t100"] / v, "ryzyko": sd / e / v, "forma": ctx["form"], **{f"d{q}": float(dow == q) for q in range(4)}}
+    return float(m["b"] + sum(w * (x[k] - mu) / s for k, (w, mu, s) in m["w"].items()))
+
+
+def _orb5m_for(model: dict | None, hist, r5, date: str) -> dict | None:
+    if not model or date < model["from"]:
+        return None
+    ctx = orb5m_ctx(hist, r5, date)
+    return {**ctx, "model": model} if ctx else None
+
+
 def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd.DataFrame],
-                 equity: dict[str, float], complete: bool, force_dir: int | None = None, ema: dict | None = None) -> list[Trade]:
+                 equity: dict[str, float], complete: bool, force_dir: int | None = None, ema: dict | None = None,
+                 orb5m: dict | None = None) -> list[Trade]:
     """Zagrania jednego dnia. `force_dir` (+1/−1) – ten sam stop i cel, ale z narzuconym kierunkiem
     (do porównania z losowym kierunkiem). Wynik `noise` nie ma wersji z narzuconym kierunkiem."""
     out: list[Trade] = []
@@ -550,7 +610,11 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
     if c[0] != o[0] and len(day) > 1:
         d = 1 if c[0] > o[0] else -1
         stop_dist = abs(o[1] - (lo[0] if d > 0 else h[0]))
-        add("orb5", d, 1, max(stop_dist, 0.0005 * o[1]), 10, eod)
+        stop_dist = max(stop_dist, 0.0005 * o[1])
+        add("orb5", d, 1, stop_dist, 10, eod)
+        # 1b) ten sam sygnał, ale tylko gdy model spodziewa się zysku
+        if orb5m and orb5m_score(orb5m, d, day.index[0].tz_convert(M.tz).weekday(), o[0], h[0], lo[0], o[1], stop_dist) > 0:
+            add("orb5m", d, 1, stop_dist, 10, eod)
     # 2) ORB 15 i ORB 30: zakres 3 / 6 świec, wybicie zamknięciem do 12:00 NY
     for key, nb in (("orb15", 3), ("orb30", 6)):
         if len(day) <= nb:
@@ -688,13 +752,17 @@ def run_history(df: pd.DataFrame) -> tuple[list[dict], dict | None]:
     prev_close = None
     prev_days: list[pd.DataFrame] = []
     ema = None
+    model, r5 = orb5m_model(), []
+    hist = _orb5m_hist(days) if model else []
     for n, (d, day) in enumerate(days):
         complete = _full_session(day)
         is_last = n == len(days) - 1
-        trades = simulate_day(day, prev_close, prev_days, equity, complete, ema=ema)
+        o5m = _orb5m_for(model, hist, r5, f"{d:%Y-%m-%d}")
+        trades = simulate_day(day, prev_close, prev_days, equity, complete, ema=ema, orb5m=o5m)
+        r5 += [(f"{d:%Y-%m-%d}", t.r) for t in trades if t.strategy == "orb5" and t.r is not None]
         base = {}
         for fd in (1, -1):   # porównanie: ten sam stop i cel, kierunek narzucony (średnia z obu = losowy kierunek)
-            for tr in simulate_day(day, prev_close, prev_days, equity, complete, force_dir=fd):
+            for tr in simulate_day(day, prev_close, prev_days, equity, complete, force_dir=fd, orb5m=o5m):
                 if tr.r is not None:
                     base.setdefault(tr.strategy, []).append(tr.r)
         for tr in trades:
@@ -799,20 +867,24 @@ def rhythm(df: pd.DataFrame) -> dict | None:
                         "share_pct": round(avg[b] / tot * 100, 1)} for b in blocks if b in avg]}
 
 
-def session_params(df: pd.DataFrame) -> tuple[dict[str, dict], dict]:
+def session_params(df: pd.DataFrame, rows: list[dict] | None = None) -> tuple[dict[str, dict], dict]:
     """Dane potrzebne do policzenia sygnałów jednej sesji poza Pythonem (asystent w aplikacji):
     wczorajsze zamknięcie i szerokość „szumu” (sigma) dla każdej minuty sesji – dokładnie tak, jak w run_history.
     Zwraca (parametry każdej sesji wg daty, parametry dla sesji bieżącej/następnej)."""
     per, prev_close, prev_days, ema = {}, None, [], None
+    days = split_days(df)
+    model = orb5m_model()
+    hist = _orb5m_hist(days) if model else []
+    r5 = [(x["date"], x["r"]) for x in (run_history(df)[0] if rows is None else rows) if x["strategy"] == "orb5"] if model else []
 
-    def pack():
+    def pack(date="9999"):
         sig = _sigma(prev_days) if len(prev_days) >= NOISE_DAYS // 2 else {}
         return {"prev_close": round(prev_close, 2) if prev_close else None,
                 "sigma": {str(k): round(v, 7) for k, v in sorted(sig.items())},
-                "ema": {k: (int(v) if k == "nd" else float(v)) for k, v in ema.items()} if ema else None}
-    days = split_days(df)
+                "ema": {k: (int(v) if k == "nd" else float(v)) for k, v in ema.items()} if ema else None,
+                "orb5m": orb5m_ctx(hist, r5, date) if model else None}      # od kiedy gra – pilnuje „from” w modelu
     for n, (d, day) in enumerate(days):
-        per[f"{d:%Y-%m-%d}"] = pack()
+        per[f"{d:%Y-%m-%d}"] = pack(f"{d:%Y-%m-%d}")
         if _full_session(day):
             prev_close = float(day["Close"].iloc[-1])
             prev_days.append(day)
@@ -852,7 +924,7 @@ def sessions_archive(df: pd.DataFrame, rows: list[dict]) -> list[dict]:
 def replay(df: pd.DataFrame, rows: list[dict]) -> dict:
     """Trening „zagraj sesję”: ostatnie pełne sesje (świece 5-min) + zagrania naszych strategii tego dnia."""
     days = split_days(df)
-    params, _ = session_params(df)
+    params, _ = session_params(df, rows)
     out, prev = [], None
     for d, day in days:
         full = _full_session(day)
@@ -860,6 +932,7 @@ def replay(df: pd.DataFrame, rows: list[dict]) -> dict:
             out.append({"date": f"{d:%Y-%m-%d}", "prev_close": round(prev, 2),
                         "sigma": params.get(f"{d:%Y-%m-%d}", {}).get("sigma", {}),
                         "ema": params.get(f"{d:%Y-%m-%d}", {}).get("ema"),
+                        "orb5m": params.get(f"{d:%Y-%m-%d}", {}).get("orb5m"),
                         "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2)]
                                  for ts, r in zip(day.index, day.itertuples())],
                         "bots": [{"strategy": x["strategy"], "dir": x["dir"], "entry_t": x["entry_t"], "exit_t": x["exit_t"],
@@ -883,7 +956,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
     live_start = led["date"].min() if len(led) else None
     strategies = []
     for k, s in STRATEGIES.items():
-        if k in DYN and M.id not in DYN[k]:
+        if k in ONLY and M.id not in ONLY[k]:
             continue
         mine = [x for x in rows if x["strategy"] == k]
         test = [x for x in mine if live_start is None or x["date"] < live_start]
@@ -906,7 +979,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
                      "capital": CAPITAL, "risk_pct": RISK * 100, "leverage": MAX_LEVERAGE},
            "strategies": strategies, "today": None, "bars": len(df), "rhythm": rhythm(df),
            # asystent: parametry sesji (wczorajsze zamknięcie, szum) i reguły kosztów – sygnały liczy przeglądarka
-           "assist": {**session_params(df)[1], "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
+           "assist": {**session_params(df, rows)[1], "orb5m_model": orb5m_model(), "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
                       "early_close": {k: list(v) for k, v in EARLY_CLOSE.get(M.id, {}).items()},
                       "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id), "orb15d2": ORB15D2.get(M.id),
                       "noise_days": NOISE_DAYS, "basis": basis},
