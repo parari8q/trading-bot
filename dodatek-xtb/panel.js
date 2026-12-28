@@ -3,6 +3,7 @@
 // nic nie wysyła do sieci, nie klika i nie wypełnia niczego na stronie. Zlecenie składa człowiek.
 (() => {
   const STALE = 150e3;      // karta aplikacji w tle odzywa się co najmniej raz na minutę
+  const OFF = 5e3;          // przy odświeżaniu widoku aplikacja na chwilę milknie – nie straszymy od razu
   const host = document.createElement('div');
   host.style.cssText = 'all:initial;position:fixed;top:72px;right:16px;z-index:2147483647';
   const root = host.attachShadow({ mode: 'closed' });
@@ -59,11 +60,28 @@
     return e;
   }
   function render() {
-    const now = Date.now(), ms = Object.values(data).filter(m => m && now - m.at < STALE).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const now = Date.now(), all = Object.values(data).filter(Boolean), best = new Map();
+    // ten sam rynek w dwóch kartach: liczy się nowszy wpis
+    for (const m of all) {
+      const k = m.id + (m.demo ? ' demo' : ''), o = best.get(k);
+      if (m.state !== 'off' && now - m.at < STALE && (!o || m.at > o.at)) best.set(k, m);
+    }
+    const ms = [...best.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
     const view = ms.map(m => ({ ...m, at: 0, tickAt: 0, old: m.state === 'live' && !m.demo && (!m.tickAt || now - m.tickAt > 60e3) }));
-    const key = JSON.stringify(view);
+    const last = all.filter(m => !m.demo && now - m.at < 12 * 36e5).sort((a, b) => b.at - a.at)[0];
+    const why = view.length || !last ? '' : last.state !== 'off' ? 'sleep' : now - last.at < OFF ? 'join' : 'off';
+    const key = JSON.stringify([view, why, why === 'sleep' ? hm(last.at) : '']);
     if (key === shown) return;
     shown = key; body.textContent = '';
+    if (why === 'join') { body.append(h('div', 'mu', 'Łączę z aplikacją…')); return; }
+    if (why === 'sleep') {
+      body.append(h('div', 'warn', `Karta aplikacji milczy od ${hm(last.at)}.`), h('div', 'mu', 'Przeglądarka mogła ją uśpić. Kliknij kartę aplikacji, żeby się obudziła.'));
+      return;
+    }
+    if (why === 'off') {
+      body.append(h('div', 'warn', 'Asystent nie działa.'), h('div', 'mu', 'Sygnały idą tylko z widoku Asystenta albo „Na żywo”. Wróć tam i zostaw tę kartę otwartą.'));
+      return;
+    }
     if (!view.length) {
       body.append(h('div', 'warn', 'Brak połączenia z aplikacją.'), h('div', 'mu', 'Otwórz ją w drugiej karcie tej samej przeglądarki i włącz Asystenta.'));
       return;
@@ -107,6 +125,7 @@
     Object.assign(ui, all.ui || {});
     for (const k of Object.keys(all)) if (k.startsWith('rynek:') && !data[k]) data[k] = all[k];
     place(); render(); document.documentElement.append(host);
-    setInterval(render, 1000);
+    // XTB potrafi przebudować całą stronę (np. po zalogowaniu) i wyrzucić panel – wtedy wraca na miejsce
+    setInterval(() => { if (!host.isConnected && document.documentElement) document.documentElement.append(host); render(); }, 1000);
   });
 })();

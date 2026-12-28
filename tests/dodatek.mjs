@@ -69,6 +69,13 @@ async function until(re, ms = 15000) {
 }
 ok(await until(/Brak połączenia z aplikacją/), "Panel: brak informacji, że aplikacja nie jest połączona");
 
+// strona XTB przebudowuje się po zalogowaniu i wyrzuca wszystko, co było na niej wcześniej – panel ma wrócić
+await xtb.evaluate(() => { const b = document.body; document.documentElement.replaceChildren(document.head, b); });
+ok(await until(/Brak połączenia/, 4000), "Panel: nie wrócił po przebudowaniu strony XTB");
+await xtb.evaluate(() => { const x = document.documentElement.innerHTML; document.open(); document.write("<!doctype html><html>" + x + "</html>"); document.close(); });
+await xtb.waitForSelector("#p");
+ok(await until(/Brak połączenia/, 4000), "Panel: nie wrócił po podmianie dokumentu XTB");
+
 // hasło i pola na stronie XTB
 await xtb.fill("#u", "jan@example.com"); await xtb.type("#p", "TajneHaslo123"); await xtb.fill("#cena", "1");
 
@@ -118,6 +125,25 @@ await app.evaluate(() => { window.postMessage({ type: "xtb-panel", id: "<b>zly",
 ok(await until(/US30[\s\S]*<img src=x>[\s\S]*10\.5/, 4000), "Panel: poprawny sygnał US30 nie dotarł jako zwykły tekst");
 ok(!/zly|abc|1<img>/.test(await mem()), "Most przepuścił zły kształt danych");
 ok(await until(/Notowania stoją/, 4000), "Panel: brak ostrzeżenia o starych notowaniach");
+
+// druga karta aplikacji nie gasi pierwszej, wyjście z Asystenta i uśpiona karta mają własny opis
+const say = (pg, x) => pg.evaluate((d) => window.postMessage({ type: "xtb-panel", id: "US30", ...d }, "*"), x);
+const app2 = await ctx.newPage();
+await app2.goto("https://parari8q.github.io/trading-bot/");
+await app.evaluate(() => { location.hash = "#/"; });
+await app.waitForTimeout(500);
+for (const p of [app, app2]) await say(p, { state: "wait", openT: Date.UTC(2026, 11, 28, 14, 30) });
+ok(await until(/Czeka na sesję \(15:30\)/, 4000), "Panel: brak oczekiwania na sesję");
+await app2.close(); await new Promise((r) => setTimeout(r, 1500));
+ok(/Czeka na sesję/.test(await text()), "Panel: zamknięcie drugiej karty zgasiło pierwszą");
+await say(app, { state: "off" });
+ok(await until(/Łączę z aplikacją/, 3000) && await until(/Asystent nie działa/, 9000), "Panel: brak opisu po wyjściu z Asystenta");
+await say(app, { state: "live", price: "100.5", signals: [{ entry: "10.5", dir: 1, name: "stary", fresh: true }] });
+ok(await until(/stary/, 3000), "Panel: brak sygnału przed uśpieniem");
+// uśpiona karta: cofamy czas ostatniego odezwania się w pamięci dodatku
+await cdp.send("Runtime.evaluate", { contextId: iso.id, awaitPromise: true, expression: `chrome.storage.local.get(null).then(a => { for (const k of Object.keys(a)) if (k.startsWith("rynek:")) a[k].at = Date.now() - 200e3; return chrome.storage.local.set(a); })` });
+const sl = await until(/Karta aplikacji milczy od/, 4000);
+ok(sl && !/stary|10\.5/.test(sl), "Panel: po uśpieniu karty aplikacji wisi stary sygnał albo brak opisu");
 
 // zamknięcie karty aplikacji czyści panel
 await app.close();
