@@ -362,5 +362,25 @@
     "weight": "średnia"
    }
   ]
+ },
+ "emax": {
+  "hash": "efcbc9bc0ad5",
+  "date": "2026-12-28",
+  "verdict": "niepewna",
+  "summary": "Strategia polega na handlu momentum opartym o przecięcie średnich EMA na interwale 5-minutowym z filtrem trendu EMA 200. Wyniki z krótkiego okresu testowego pokazują dodatni zwrot, jednak istnieje kilka poważnych dziur związanych z nadmierną optymalizacją, kosztami transakcyjnymi oraz samą specyfiką sygnału.",
+  "holes": [
+   {
+    "title": "Dobieranie parametrów pod historię (Data Snooping)",
+    "text": "Test 2019-2026 na US100 był wybierany spośród aż 8 sprawdzonych wariantów EMA, co drógowskazem statystycznym podnosi ryzyko, że uzyskany wynik (+0,12 R) to czysty przypadek, a nie realna przewaga rynkowa.",
+    "test": "Uruchom strategię na nowym, całkowicie odizolowanym zbiorze danych z innego indeksu lub okresu, którego nie używano do testowania 8 wariantów.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Wpływ kosztów transakcyjnych i poślizgów",
+    "text": "Przy mniejszej liczbie zagrań i zmiennych wynikach w krótkim okresie testowym, koszty spreadu oraz poślizgów mogą łatwo pochłonąć niewielki dodatni średni zysk (np. +0,16 R na US500), zwłaszcza przy wejściach na otwarciu świecy.",
+    "test": "Wykonaj test symulacyjny ze zwiększonymi o 50% kosztami transakcyjnymi i sprawdź, czy strategia nadal generuje zysk.",
+    "weight": "średnia"
+   }
+  ]
  }
 }

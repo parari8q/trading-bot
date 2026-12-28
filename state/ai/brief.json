@@ -1,30 +1,20 @@
 {
- "date": "2026-12-25",
- "generated_utc": "2026-12-25T07:06:18Z",
+ "date": "2026-12-28",
+ "generated_utc": "2026-12-28T07:01:55Z",
  "calendar_ok": true,
- "calendar": [
-  {
-   "time": null,
-   "country": "USA",
-   "name": "Bank Holiday",
-   "title": "Bank Holiday",
-   "impact": "Holiday",
-   "forecast": null,
-   "previous": null
-  }
- ],
+ "calendar": [],
  "quotes": [
   {
    "name": "kontrakt na Nasdaq 100",
-   "date": "2026-12-24",
-   "value": 28272.5,
-   "change_pct": 0.46
+   "date": "2026-12-28",
+   "value": 28059.75,
+   "change_pct": -0.75
   },
   {
    "name": "kontrakt na Dow Jones",
-   "date": "2026-12-24",
-   "value": 50880.0,
-   "change_pct": 0.78
+   "date": "2026-12-28",
+   "value": 50822.0,
+   "change_pct": -0.11
   },
   {
    "name": "Nasdaq 100",
@@ -51,65 +41,62 @@
    "change_pct": 0.0
   }
  ],
- "lead": "Dzisiejsza sesja w USA stoi pod znakiem dnia wolnego od pracy, co oznacza brak tradycyjnego handlu na tamtejszych giełdach.",
+ "lead": "Inwestorzy na Wall Street przygotowują się na publikację protokołów z posiedzenia Fedu, które mogą wywołać większą zmienność na rynkach.",
  "points": [
-  {
-   "markets": [
-    "US30",
-    "US100"
-   ],
-   "text": "Poprzednia sesja przed świąteczną przerwą przyniosła wzrosty, w trakcie których indeks Dow Jones zyskał 0,86%, a Nasdaq 100 wzrósł o 0,5% na tle optymizmu dotyczącego relacji handlowych z Chinami.",
-   "src": [
-    "Q",
-    "N1",
-    "N2",
-    "N4"
-   ]
-  },
   {
    "markets": [
     "US100",
     "US30",
     "US500"
    ],
-   "text": "Indeks zmienności VIX spadł o 5,48% do poziomu 14,82, a rentowność 10-letnich obligacji USA wyniosła 5,03%, podczas gdy inwestorzy analizują dalsze perspektywy stóp procentowych Fed.",
+   "text": "Publikacja protokołów z posiedzenia Fedu oraz poszukiwanie wskazówek na temat stóp procentowych będą kluczowymi tematami dla amerykańskich indeksów.",
    "src": [
-    "Q",
     "N9",
-    "N10"
+    "N11",
+    "N14"
+   ]
+  },
+  {
+   "markets": [
+    "WIG20"
+   ],
+   "text": "Analitycy wskazują, że w 2027 roku WIG20 może mieć trudniej, podczas gdy mniejsze spółki i przemysł mogą przejąć inicjatywę na GPW.",
+   "src": [
+    "N25",
+    "N32"
    ]
   }
  ],
  "news": [
   {
-   "id": "N1",
-   "title": "Wall Street ends higher on Christmas Eve on trade optimism, megacap gains",
-   "source": "Reuters",
-   "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOR3ZJV0FWVFd5VzAtN3EtRV8tTllKZkNSTmF5OHFMbkp4eVc5bUJLNGhLTWlzNVh1UXNXbUZsM0R3VEd2NTZ1SlNtMlZZN0FsNi11M2JyZjJoT21sZ1F0OXJTSVJ3MDE3MFd6S09fczFXa0c3dGxVeEN0bjhhYTQ2dUItczU3a0FvTUlJckFSR09GRUFIZ3J3Q2dhRk9xU1VKZnJWRjlETENIbzBCYXZlR2JPbw?oc=5"
-  },
-  {
-   "id": "N2",
-   "title": "Dow Jones Today: China Trade Truce Lifts Tech, but Chip Bill Could Sink Stocks",
-   "source": "Yahoo Finance",
-   "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOcERyaDBVUUNBY3AxUEs4X2x2QUhoMXpwUEo5SjFxcFhZOC1wMWI2d29iajMzcVhrYUpENHMyLU1OUWUwOUJpa3VrS3g1R3pYSllFbGxLOGRJc2lsZVRGMzRicUg3Si1kZlRPaVBvMnVEV1FQckRlZW1CcnM4aGo2bFRrMTJWV2U3SmtGZUlQSnM3bGtOR05n?oc=5"
-  },
-  {
-   "id": "N4",
-   "title": "Stock Market Today: Dow, S&P 500, Nasdaq Futures Rise on Trade Truce Extension With China — BLIN, SPCX, C",
-   "source": "Benzinga",
-   "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxPdVhGb3NiTmU4cU8wcmJQMkVtdngxTjFqSEZpSElSNlJ4WEZ2VE1BaHNlcEgxOERtVnZtTncxQ1prcnNsRm9PMldtUVA3anZTVTU4UGNOd0w1Wl9BdDNQNHNRXzZ1dWxocUh1OGxEcUNnZmk1RWJaU090WnVZWmRfN2Y1cW1NcTlIVGdQNExRcmtmRXpnRlRBVDU0M1hWSUNNdFo1Z0hmbjhvMHlqMVNlRUJNTThrbW9GRkVHUFV5dkFuSk5TWFo4YTJMRlJPb2J3WXhpWFo3TkxoT0ZCMFRlNC1vdjZ6RlVpaVE2Z1NBMkc5RXBTMGEwQ0JB?oc=5"
-  },
-  {
    "id": "N9",
-   "title": "Dollar heads for best year since 2022 on Fed rate outlook, yuan gains",
-   "source": "Reuters",
-   "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNSTV0bERUNHV5QVIxUUswY01oa2dLVGxHSlVUUHR5VXgzRGZLRTJhbERqM0tCSVJrWjVTY2ZnWXRJZW10UUlyVW1DY1M3M0ZwcmpfNWFZUGlvNU0yMVpTeDV1YmVtQWFCODYyd3pEN2dTdHFVVE13UzZHZi10QTlTaU9rYw?oc=5"
+   "title": "Investors eye Fed minutes to close out volatile US stocks year",
+   "source": "Hilton Head Island Packet",
+   "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxOUmVCNFNMMkhiLWo0NFRIN1VhRXVhc09mbGcycnZjcXVGSWViV28wRG5tZ2U3azA2ZlBYVTZkSlhGTjRmWEh4WDlERDJZZHFrLUNpdkdZYWc1ZFkzTEJaN0dIaGNIN0ZsOG53X2pLUlZGYXVlTHJDbElScDVnVWUxLXZVaw?oc=5"
   },
   {
-   "id": "N10",
-   "title": "Investors eye Fed minutes to close out volatile US stocks year",
-   "source": "Merced Sun-Star",
-   "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQSE00N2tHSG5FOWlfTGQ2RWs5R3FId0tObTd6VzZ3MnB5TzlnV0FMTDlKQ2p4VUNkOC1yd05sUGtVdUxiS0ZKUmt5bW5mVXhaaE1SWFdob2NUV082SDBFTFhwRVE2b0lzRXA3dmpnUTUwd1ZOdGhEWWtQTWxoeEd5Y29SQ0g?oc=5"
+   "id": "N11",
+   "title": "US markets eye Fed minutes as rate hike clues sought",
+   "source": "China Labour Bulletin",
+   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQS1hkOTVralg3Um8yUWJwYWZGVFpnSlJKMGstYWN4YnlMaFVld0NMUTBBRjVwX0tWdnJwY1FqRC1JNTdQRGw2YWpKalFSR2hWLXV4akVFSlZ0SFVSOHctcU9pbXVocXFPanhYLUNhSGYwVUJaSmNxVml3WlExdnRWUlYwSGpSVGRtNmxkX0FMakZNWVVs?oc=5"
+  },
+  {
+   "id": "N14",
+   "title": "The Week Ahead: Fed Minutes Test Stock Market Recovery in Holiday-Shortened Week",
+   "source": "FXEmpire",
+   "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPdndVOHdjNTZ6dUd2ZXplc0dyZUhtQ1hOcm0tX0hSRjl2bE9YZVRZMUZORzFZeGFsYWJUelJaLW1RUnlFOUtrMjFaNzl6LUlBMzQ2a3ZMbU1jU29OTkQxUUJnZ21YMnJCVjRueDVKeDJBR2J4VWlIQ0wzUWpIYzc0YlpuYkU5b3pPSE9IeC1UOExtUWc2aFpFUkszNjJVQ2RBcmVHNkVHWVNHVXM2bTRiYWhmZ1pfOGhNLTBhbTBpczFhZHcxTlZnc2dR?oc=5"
+  },
+  {
+   "id": "N25",
+   "title": "Analityk: W 2027 r. WIG20 będzie miał pod górkę. Mniejsze spółki lepszym wyborem",
+   "source": "Parkiet.com",
+   "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOOHJIZHF5d1ZoellJRHoybGRTdGFSSmVkTl9FM0Uza2xKaFdGMFFLZVpqRkVydGFnZkd2VEN2eXRRV1BCTXZnYkI0QlMzeG9uR0FvLXAxUVlXdmRkWGNjSmxQQjVnYUZmbDROc05zc0tHa0dHTmFERjhiRU1SSkstMFRpV256ck5qMnhQd1haMzR2VGlMcGZFYnM0Vk0?oc=5"
+  },
+  {
+   "id": "N32",
+   "title": "Przemysł i małe spółki przejmą inicjatywę na GPW. Rekordowe portfele zasilą budownictwo w 2027 r.",
+   "source": "Puls Biznesu",
+   "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNZS1qMVB6X2E3OXEtWnNIYjRNeUtBSmJoVVkwVWRsR3BfVmZ4ajVkWkctMjVCNDQ3N19XX21EOHVHZ19ZYW0zbk1yLWFTaFdycmJnTDJJX2xzZ0JTYl9SU1BhS2tCeGN6d0JHN1VScTRKQU45eHNGUi1PQWFtWVduUHBEb3RyQ29CWFlvWWwtc0RJMnotUTJJaTB0LTEzelFLM3NXQjk1RnV0V0w1Y2ZHVGxoczdUeUxscExFOHlB?oc=5"
   }
  ],
  "dropped": 0
