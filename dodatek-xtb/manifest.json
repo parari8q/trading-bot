@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sygnały CFD przy XTB",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pokazuje na stronie XTB sygnał, stop i cel z Twojej aplikacji. Nie czyta strony XTB i nie składa zleceń.",
   "permissions": ["storage"],
   "content_scripts": [
