@@ -31,6 +31,7 @@ jobs:
           cp -r app/. _site/
           python -m bot.cli export --out _site/data
           node tests/assist_parity.mjs _site/data
+          node tests/levels.mjs _site/data
           node tests/compare.mjs _site/data/cfd.json
           node tests/ai.mjs _site
           node tests/smoke.mjs _site

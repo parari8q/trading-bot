@@ -1216,7 +1216,7 @@ function cfdToday(s, today, a, mk) {     // mk: rynek, gdy przy otwartej pozycji
   if (!today) return '<span class="muted">brak danych z sesji</span>';
   if (!trs.length) {
     if (today.complete) return '<span class="muted">bez zagrania w tej sesji</span>';
-    return `<span class="muted">${s.id === 'mom' ? 'czeka – wejście o 21:30' : s.id === 'noise' ? 'czeka na wyjście ceny z szumu (sprawdzane co 30 min)' : s.id === 'orb30' ? 'czeka na wybicie z zakresu 15:30–16:00' : s.id === 'orb15' ? 'czeka na wybicie z zakresu pierwszych 15 minut (linie na wykresie)' : s.id === 'orb15d' ? 'zlecenia oczekujące 5 pkt za liniami zakresu ORB 15' : 'bez zagrania'}</span>`;
+    return `<span class="muted">${s.id === 'mom' ? 'czeka – wejście o 21:30' : s.id.startsWith('noise') ? 'czeka na wyjście ceny z szumu (sprawdzane co 30 min)' : s.id === 'orb30' ? 'czeka na wybicie z zakresu 15:30–16:00' : s.id === 'orb15' ? 'czeka na wybicie z zakresu pierwszych 15 minut (linie na wykresie)' : s.id === 'orb15d' ? 'zlecenia oczekujące 5 pkt za liniami zakresu ORB 15' : 'bez zagrania'}</span>`;
   }
   return trs.map(t => {
     const d = t.dir > 0 ? '⬆ long' : '⬇ short';
@@ -1325,7 +1325,8 @@ async function viewCfd(mid, day) {
       <button class="btn small" id="cfdAll">wszystkie</button>${Object.keys(FEATURED.cfd).length ? ` <button class="btn small" id="cfdFeat" title="${featMarket(m.id) ? 'Najlepiej sprawdzone na latach danych' : 'Te same strategie, które są sprawdzone na US100'}">${featMarket(m.id) ? 'sprawdzone' : 'jak na US100'}</button>` : ''}</div>
     ${FEATURED.notes[m.id] ? `<p class="small warn">⚠️ ${esc(FEATURED.notes[m.id])}</p>` : ''}
     <div id="cfdFocus" class="small" style="margin:4px 0 2px"></div>
-    <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, zakres pierwszych 5 i 30 min, wczorajsze zamknięcie</span>${t && t.ema_seed ? ` <label class="chip"><input type="checkbox" id="cfdEmaT"${emaOn() ? ' checked' : ''}> <span style="color:#ffd54f">EMA 14</span> / <span style="color:#42a5f5">50</span> / <span style="color:#ff9800">200</span></label>` : ''}</div>
+    <div id="cfdLevels" class="small" style="margin:4px 0"></div>
+    <div class="legend small"><span class="muted">przerywana: ${m.has_volume ? 'VWAP' : 'średnia cena dnia'}, wczorajsze zamknięcie i podpisane poziomy strategii</span>${t && t.ema_seed ? ` <label class="chip"><input type="checkbox" id="cfdEmaT"${emaOn() ? ' checked' : ''}> <span style="color:#ffd54f">EMA 14</span> / <span style="color:#42a5f5">50</span> / <span style="color:#ff9800">200</span></label>` : ''}</div>
     <div class="cfdgrid">${cards}</div>
     ${rhythmCard(m)}
     <details class="card small" style="margin-top:12px"><summary><b>Jak liczymy i co znaczy R</b></summary>
@@ -1402,41 +1403,94 @@ if (window.klinecharts && !window.__emaSesReg) {
 }
 const CFD_EMA = 'cfd-ema';
 const emaOn = () => localStorage.getItem(CFD_EMA) !== '0';
-function cfdEma(t) {
+// force: wyróżniona strategia EMA 14/50 pokazuje swoje linie także przy wyłączonym przełączniku
+function cfdEma(t, force = false) {
   if (!chart) return;
-  chart.removeIndicator({ paneId: 'candle_pane', name: 'EMA_SES' });
-  if (emaOn() && t && t.ema_seed) chart.createIndicator({ name: 'EMA_SES', paneId: 'candle_pane', extendData: { ...t.ema_seed } }, true);
+  if (t) chart.__emaT = t;
+  const seed = chart.__emaT && chart.__emaT.ema_seed, on = !!seed && (emaOn() || force);
+  if (!!chart.__emaOn === on) return;
+  chart.__emaOn = on;
+  if (!on) { chart.removeIndicator({ paneId: 'candle_pane', name: 'EMA_SES' }); return; }
+  // świece są przesunięte na ceny XTB, więc wartości startowe średnich też
+  chart.createIndicator({ name: 'EMA_SES', paneId: 'candle_pane', extendData: { e14: NZ(seed.e14), e50: NZ(seed.e50), e200: NZ(seed.e200) } }, true);
 }
 
-// Linie zakresu ORB 15: górna i dolna granica pierwszych 15 minut ostatniej sesji na wykresie,
-// od otwarcia do końca okna na wybicie (150 min). Rysowane, gdy trzy pierwsze świece są już zamknięte.
-let orbLabelReady = false;
-// dyn = [odstęp, cel, stop] ORB 15 dynamicznego – wtedy także linie poziomów wejścia (zlecenia oczekujące)
-function orbLines(groupId, complete, dyn) {
-  if (!orbLabelReady && window.klinecharts) {
-    orbLabelReady = true;
-    klinecharts.registerOverlay({ name: 'orbLabel', totalStep: 2, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
-      createPointFigures: ({ overlay, coordinates }) => ({ type: 'text', ignoreEvent: true,
-        attrs: { x: coordinates[0].x - 4, y: coordinates[0].y - 3, text: overlay.extendData, align: 'right', baseline: 'bottom' } }) });
+// Poziomy strategii na wykresie (prośba właściciela 28.12.2026): zakresy ORB, granice szumu, wczorajsze zamknięcie.
+// Co narysować, liczy app/levels.js; tu tylko rysowanie. Linie są podpisane, w kolorze strategii.
+if (window.klinecharts && !window.__lvReg) {
+  window.__lvReg = true;
+  // podpis kończy się przy punkcie; gdy po lewej brakuje miejsca (telefon, początek sesji), stoi po prawej stronie punktu
+  const label = (c, side, text, width) => {
+    const right = c.x < 190 && c.x + 6 + text.length * 7 < width;
+    return { type: 'text', ignoreEvent: true, attrs: { x: right ? c.x + 6 : c.x - 4, y: c.y - side * 3, text, align: right ? 'left' : 'right', baseline: side > 0 ? 'bottom' : 'top' } };
+  };
+  const base = { totalStep: 2, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false };
+  klinecharts.registerOverlay({ name: 'orbLabel', ...base,
+    createPointFigures: ({ overlay, coordinates, bounding }) => label(coordinates[0], overlay.extendData.side, overlay.extendData.text, bounding.width) });
+  // granice szumu: schodki (każdy stopień = poziom ważny przy najbliższym sprawdzeniu) i kropki w chwili sprawdzenia
+  klinecharts.registerOverlay({ name: 'noiseLine', ...base,
+    createPointFigures: ({ overlay, coordinates: c, bounding }) => {
+      const { n, past, side, text, at, color } = overlay.extendData, figs = [];
+      const path = (a, b, col) => {
+        const pts = [];
+        for (let i = a; i < b; i++) pts.push(c[i * 3], c[i * 3 + 1]);
+        if (pts.length) figs.push({ type: 'line', ignoreEvent: true, attrs: { coordinates: pts }, styles: { style: 'dashed', dashedValue: [8, 4], size: 2, color: col } });
+      };
+      path(0, past, color); path(past, n, color + '66');
+      for (let i = 0; i < n; i++) figs.push({ type: 'circle', ignoreEvent: true, attrs: { x: c[i * 3 + 2].x, y: c[i * 3 + 2].y, r: 3 }, styles: { style: 'fill', color: i < past ? color : color + '66' } });
+      figs.push(label(c[at * 3 + 1], side, text, bounding.width));
+      return figs;
+    } });
+  // niewidoczny wskaźnik: rozciąga skalę ceny tak, żeby granice szumu mieściły się na wykresie
+  klinecharts.registerIndicator({ name: 'LVFIT', shortName: '', series: 'price', precision: 1,
+    figures: [{ key: 'lo', title: '', type: 'line' }, { key: 'hi', title: '', type: 'line' }],
+    styles: { lines: [{ color: 'transparent', size: 1 }, { color: 'transparent', size: 1 }] },
+    createTooltipDataSource: () => ({ name: '', calcParamsText: '', features: [], legends: [] }),
+    calc: (list, ind) => list.map(() => ({ ...(ind.extendData || {}) })) });
+}
+// Dane sesji dla levels.js. a = parametry rynku (assist)
+function lvSession(a, { bars, prev, sigma, openT, complete, now }) {
+  const o = openT || (bars.length ? Assist.sessionOpen(bars[0][0], a.tz, a.open) : 0), last = bars[bars.length - 1];
+  return { bars, prev, sigma, openT: o, sessMin: Assist.sessMinFor(a, o || Date.now()), barMin: a.bar_min, complete,
+    now: now || (last ? last[0] + a.bar_min * 60e3 : 0), dyn: { orb15d: a.orb15d, orb15d2: a.orb15d2 } };
+}
+// off: przesunięcie na ceny XTB, colOf: kolor strategii
+function lvDraw(groupId, groups, s, off, colOf) {
+  const text = (col, extendData, t, v) => chart.createOverlay({ name: 'orbLabel', groupId, lock: true, extendData,
+    styles: { text: { color: col, backgroundColor: 'transparent', borderSize: 0, size: 12, weight: 'bold' } }, points: [{ timestamp: t, value: v }] });
+  for (const g of groups) {
+    const main = colOf(g.ids[0]);
+    for (const l of g.lines) {
+      const col = l.thin ? colOf(l.thin) : main, v = l.v + off;
+      chart.createOverlay({ name: 'segment', groupId, lock: true, styles: { line: { color: col, size: l.thin ? 1 : 2, style: 'dashed', dashedValue: [8, 4] } },
+        points: [{ timestamp: l.t0, value: v }, { timestamp: l.t1, value: v }] });
+      // linie „kupno od / sprzedaż od” leżą tuż za zakresem: ich podpisy idą na zewnątrz, a podpisy zakresu do środka
+      const inside = !l.thin && g.lines.some(x => x.thin);
+      text(col, { text: `${l.label} ${num(v, 1)}`, side: inside ? -l.side : l.side }, l.t1, v);
+    }
+    // na telefonie bez bladych przyszłych stopni – zasłaniałyby podpisy
+    const C = isSmall() && g.next ? g.checks.slice(0, g.checks.indexOf(g.next) + 1) : g.checks;
+    if (!C.length) continue;
+    const step = 30 * 6e4, n = C.length;
+    const past = s.complete ? n : g.next ? C.indexOf(g.next) + 1 : n;     // dalsze stopnie blado – to dopiero przyszłe sprawdzenia
+    const at = s.complete || !g.next ? n - 1 : past - 1;
+    for (const [side, key, act] of [[1, 'up', 'kupno nad'], [-1, 'dn', 'sprzedaż pod']]) {
+      const points = C.flatMap(c => [c.t - step, c.t, c.bar].map(t => ({ timestamp: t, value: c[key] + off })));
+      const word = s.complete || !g.next ? `szum ${side > 0 ? 'góra' : 'dół'}` : `${hm(C[at].t)} ${act}`;
+      chart.createOverlay({ name: 'noiseLine', groupId, lock: true, points,
+        extendData: { n, past, side, at, color: main, text: `${word} ${num(C[at][key] + off, 1)}` },
+        styles: { text: { color: main, backgroundColor: 'transparent', borderSize: 0, size: 12, weight: 'bold' } } });
+    }
   }
-  if (!chart) return null;
-  const k = chart.getDataList();
-  if (!k.length) return null;
-  let s = k.length - 1;
-  while (s > 0 && k[s].timestamp - k[s - 1].timestamp < 3 * 36e5) s--;
-  if (k.length - s < (complete ? 3 : 4)) return null;
-  const r = k.slice(s, s + 3);
-  const hi = Math.max(...r.map(x => x.high)), lo = Math.min(...r.map(x => x.low));
-  const t0 = k[s].timestamp, t1 = t0 + 150 * 6e4;
-  const lines = [[hi, 'ORB 15 góra', CFD_COLOR.orb15], [lo, 'ORB 15 dół', CFD_COLOR.orb15]];
-  if (dyn) lines.push([hi + dyn[0], 'kupno od', CFD_COLOR.orb15d], [lo - dyn[0], 'sprzedaż od', CFD_COLOR.orb15d]);
-  for (const [v, txt, col] of lines) {
-    chart.createOverlay({ name: 'segment', groupId, lock: true, styles: { line: { color: col, size: txt.startsWith('ORB') ? 2 : 1, style: 'dashed', dashedValue: [8, 4] } },
-      points: [{ timestamp: t0, value: v }, { timestamp: t1, value: v }] });
-    chart.createOverlay({ name: 'orbLabel', groupId, lock: true, extendData: `${txt} ${num(v, 1)}`,
-      styles: { text: { color: col, backgroundColor: 'transparent', borderSize: 0, size: 12, weight: 'bold' } }, points: [{ timestamp: t1, value: v }] });
-  }
-  return `${t0}`;
+}
+function lvFit(f, off) {
+  // zapas u góry: tam stoją wartości VWAP i EMA, podpis górnej linii ma być pod nimi
+  if (f) f = { lo: f.lo, hi: f.hi + (f.hi - f.lo) * (isSmall() ? 0.22 : 0.1) };
+  const key = f ? `${f.lo + off}|${f.hi + off}` : '';
+  if (!chart || (chart.__lvFit || '') === key) return;
+  chart.__lvFit = key;
+  chart.removeIndicator({ paneId: 'candle_pane', name: 'LVFIT' });
+  if (f) chart.createIndicator({ name: 'LVFIT', paneId: 'candle_pane', extendData: { lo: f.lo + off, hi: f.hi + off } }, true);
 }
 
 // Wyróżniona strategia na wykresie Na żywo (zgłoszenie właściciela 24.12.2026: przy wszystkich strategiach wykres był
@@ -1457,6 +1511,29 @@ function cfdFocus(sid, force = false) {
     if (x) x.onclick = () => { CFD_PIN = null; cfdFocus(null); };
   }
 }
+// Poziomy włączonych strategii. Dwa rodzaje naraz (domyślnie Szum i ORB 30) są jeszcze czytelne; przy większej liczbie
+// pokazujemy je po wyróżnieniu strategii – inaczej linie i napisy zasłaniają świece.
+const LV_MAX = 2;
+function cfdLevels(c, trades, shown, foc) {
+  const a = c.assist, box = document.getElementById('cfdLevels');
+  if (!a || !window.Levels) return;
+  const live = LV && !LV.ticker && LV.bars.length, t = c.today;
+  if (!live && !(t && t.bars && t.bars.length)) return;
+  const s = lvSession(a, live ? { bars: LV.bars, prev: LV.prev, sigma: a.sigma, openT: LV.openT, complete: Date.now() >= LV.closeT, now: Date.now() }
+    : { bars: t.bars, prev: t.prev_close, sigma: t.sigma, complete: t.complete });
+  const ids = new Set(c.strategies.map(x => x.id).filter(id => shown.has(id)));
+  const many = !foc && Levels.families(ids).length > LV_MAX;
+  const groups = many ? [] : Levels.build(foc ? new Set([foc]) : ids, s);
+  lvDraw('tr', groups, s, NZOFF, id => CFD_COLOR[id]);
+  lvFit(Levels.fit(ids, s), NZOFF);
+  cfdEma(null, foc === 'emax');
+  if (box) {
+    const fmt = { px: v => num(NZ(v), 1), pts: v => num(v, 0), hm, trades };
+    const html = many ? '<span class="muted">Włączone strategie mają razem więcej niż dwa rodzaje poziomów. Wyróżnij jedną, żeby zobaczyć jej linie.</span>'
+      : groups.map(g => `<div><span class="dot" style="background:${CFD_COLOR[g.ids[0]]}"></span><b>${Levels.NAME[g.fam]}:</b> ${esc(Levels.text(g, s, fmt))}</div>`).join('');
+    if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
+  }
+}
 function cfdDrawTrades(c, trades) {
   if (!chart) return;
   CFD_LAST = [c, trades];
@@ -1464,9 +1541,7 @@ function cfdDrawTrades(c, trades) {
   const short = Object.fromEntries(c.strategies.map(s => [s.id, s.short]));
   const shown = cfdShown();
   const foc = CFD_FOCUS && shown.has(CFD_FOCUS) ? CFD_FOCUS : null;
-  // linie zakresu ORB 15 tylko przy wyróżnieniu ORB 15 albo gdy na wykresie są wyłącznie wersje ORB 15 (inaczej nakładają się napisy)
-  const orbOn = foc ? (foc === 'orb15' || foc === 'orb15d') : ((shown.has('orb15') || shown.has('orb15d')) && [...shown].every(x => x === 'orb15' || x === 'orb15d'));
-  if (orbOn && c.strategies.some(s => s.id === 'orb15')) orbLines('tr', !!(c.today && c.today.complete) || !LV, (foc ? foc === 'orb15d' : shown.has('orb15d')) && c.assist?.orb15d);
+  cfdLevels(c, trades, shown, foc);
   const list = trades.filter(x => shown.has(x.strategy));
   // najpierw przygaszone, na końcu wyróżnione (rysowane na wierzchu)
   list.sort((a, b) => (a.strategy === foc) - (b.strategy === foc));
@@ -1559,14 +1634,6 @@ async function mountCfdChart(c) {
     subscribeBar: ({ callback }) => { if (LV) LV.feed = callback; } }));
   chart.createIndicator({ name: 'VWAP', paneId: 'candle_pane' }, true);
   cfdEma(t);
-  // zakresy otwarcia
-  const rng = (n, label) => {
-    if (kb.length < n) return;
-    const hi = Math.max(...kb.slice(0, n).map(b => b.high)), lo = Math.min(...kb.slice(0, n).map(b => b.low));
-    const a = kb[0].timestamp, z = kb[Math.min(kb.length - 1, n + 11)].timestamp;
-    for (const v of [hi, lo]) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: '#5c6b7a', style: 'dashed' } }, points: [{ timestamp: a, value: v }, { timestamp: z, value: v }] });
-  };
-  rng(1); rng(6);
   if (t.prev_close) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: NZ(t.prev_close) }] });
   cfdDrawTrades(c, t.trades);
   // cała sesja na ekranie: od otwarcia do zamknięcia, z pustym miejscem na resztę dnia
@@ -2318,11 +2385,24 @@ function asOrders(trades, sname, now) {
   void now;
 }
 
+// Poziomy strategii włączonych w asystencie (najwyżej trzy rodzaje, w kolejności z levels.js). Tylko gdy coś się zmieniło.
+function asLevels(asOn) {
+  if (!window.Levels || !AS.bars.length) return;
+  const s = lvSession(AS.a, { bars: AS.bars, prev: AS.prev, sigma: AS.a.sigma, openT: AS.openT, complete: false, now: AS.demo ? 0 : Date.now() });
+  const fams = Levels.families(asOn).filter(f => f !== 'ema').slice(0, 3), groups = Levels.build(asOn, s, fams), off = D(AS.m.id, 0);
+  const key = JSON.stringify([groups, off]);
+  if (chart.__lvKey === key) return;
+  chart.__lvKey = key;
+  chart.removeOverlay({ groupId: 'aslv' });
+  lvDraw('aslv', groups, s, off, id => CFD_COLOR[id]);
+  lvFit(Levels.fit(new Set([...asOn].filter(id => fams.includes(Levels.FAM[id]))), s), off);
+}
+
 function asDraw(trades, redraw) {
   if (!chart || !AS) return;
   if (redraw) { chart.removeOverlay({ groupId: 'as' }); AS.drawn.clear(); }
   const asOn = new Set(asCfg()['s-' + AS.m.id] || AS.m.strategies.filter(x => (x.test?.avg_r ?? 0) >= 0.05).map(x => x.id));
-  if (!AS.drawn.has('orb15') && (asOn.has('orb15') || asOn.has('orb15d')) && orbLines('as', false, asOn.has('orb15d') && AS.m.assist?.orb15d)) AS.drawn.add('orb15');
+  asLevels(asOn);
   for (const t of trades) {
     const col = CFD_COLOR[t.strategy], st = { text: { backgroundColor: col, borderColor: col }, line: { color: col } };
     const k1 = `e|${t.strategy}|${t.entryT}`, k2 = `x|${t.strategy}|${t.entryT}`;
@@ -2629,7 +2709,7 @@ async function cfdLive(m, t0) {
   const mount = async () => {
     const ph = document.getElementById('cfdNoChart');
     if (ph) ph.outerHTML = '<div id="kchart" class="chartbox pzchart"></div>';
-    await mountCfdChart({ ...m, today: { date: L.date, prev_close: prev, bars: L.bars, trades: [] } });
+    await mountCfdChart({ ...m, today: { date: L.date, prev_close: prev, bars: L.bars, trades: [], ema_seed: today?.ema_seed || (a.ema && a.ema.nd >= 3 ? a.ema : null) } });
     L.mounted = true;
   };
   if (bars.length) await mount();
