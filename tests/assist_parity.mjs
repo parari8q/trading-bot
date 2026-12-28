@@ -11,7 +11,7 @@ for (const m of cfd.markets) {
   if (!fs.existsSync(f) || !m.assist) continue;
   for (const s of JSON.parse(fs.readFileSync(f, "utf8")).sessions) {
     const openT = A.sessionOpen(s.bars[0][0], m.assist.tz, m.assist.open);
-    const got = A.simulate(s.bars, s.prev_close, s.sigma, m.assist, { complete: true, openT, ema: s.ema }).filter(t => t.r != null);
+    const got = A.simulate(s.bars, s.prev_close, s.sigma, m.assist, { complete: true, openT, ema: s.ema, orb5m: s.orb5m }).filter(t => t.r != null);
     const key = t => `${t.strategy}|${t.dir}|${t.entry_t ?? t.entryT}|${t.exit_t ?? t.exitT}`;
     const want = new Map(s.bots.map(b => [key(b), b]));
     const have = new Map(got.map(t => [key(t), t]));

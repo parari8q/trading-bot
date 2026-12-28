@@ -1,6 +1,7 @@
 """Czy strategie CFD mogą się uczyć na historii? (prośba właściciela 28.12.2026)
 
     python research/cfd_learn.py <plik 1-min jak w cfd_polish.py, od 2016 r.>
+    python research/cfd_learn.py <plik> --model config/cfd_orb5m.json 2027-01-04   (tylko nauka modelu ORB 5 dla bot/cfd.py)
 
 Zasady ustalone PRZED testem (US100, świece 1-min; koszty jak w cfd_polish.py):
 A. Warunki: każde zagranie 7 strategii opisane tym, co wiadomo w chwili wejścia (CECHY). Dla każdej cechy trzy równe
@@ -135,9 +136,11 @@ def features(k, dr, i, e, sd, days=None):
             "trend100": dr * (last / cl.mean() - 1) / v, "ryzyko": sd / e / v}
 
 
-def day_trades(k):
+def day_trades(k, only=None):
     out = []
     for s, fn in STRATS.items():
+        if only and s != only:
+            continue
         res = []
         for mult in (1.0, 2.0, 3.0):
             CP.COST_PTS = CP.BASE_COST * mult
@@ -302,6 +305,38 @@ def stat(s):
     return f"suma {s.sum():+5.0f}R | 19-22 {s[s.index < '2023'].sum():+4.0f} 23-26 {s[s.index >= '2023'].sum():+4.0f} | obsunięcie {(e - e.cummax()).min():+4.0f}R"
 
 
+def add_form(T):
+    """forma: średnia z 10 ostatnich zagrań strategii sprzed dzisiejszej sesji"""
+    T["forma"] = 0.0
+    for _, g in T.groupby("strategia"):
+        c = np.r_[0.0, g["R"].cumsum().to_numpy()]
+        first = np.searchsorted(g["k"].to_numpy(), g["k"].to_numpy(), "left")
+        a = np.maximum(first - 10, 0)
+        T.loc[g.index, "forma"] = (c[first] - c[a]) / np.maximum(first - a, 1)
+    return T
+
+
+def save_model(path, out, start):
+    """Model `ridge` dla ORB 5 na wszystkich danych (jak w teście: co rok uczony na całej przeszłości) → współczynniki dla bot/cfd.py."""
+    global DAYS
+    import json
+    from sklearn.linear_model import Ridge
+
+    DAYS = CP.load(path)
+    T = add_form(pd.DataFrame([r for k in range(WARM, len(DAYS)) for r in day_trades(k, "ORB 5")]))
+    X, names = design(T), [*CECHY, "d0", "d1", "d2", "d3"]
+    mu, sd = X.mean(0), X.std(0)
+    keep = sd > 1e-12                       # godzina wejścia jest w ORB 5 stała
+    Z = (X[:, keep] - mu[keep]) / sd[keep]
+    m = Ridge(alpha=len(Z) / 10).fit(Z, np.clip(T["R"], -1.5, 5))
+    w = {n: [float(a), float(b), float(c)] for n, a, b, c in zip(np.array(names)[keep], m.coef_, mu[keep], sd[keep])}
+    last = f"{T['date'].max():%Y-%m-%d}"
+    json.dump({"from": start, "trained_until": last, "n_train": len(T), "b": float(m.intercept_), "w": w}, open(out, "w"), indent=1)
+    print(f"model ORB 5: {len(T)} zagrań do {last}, bierze {(m.predict(Z) > 0).mean():.0%}")
+    for n, v in sorted(w.items(), key=lambda q: -abs(q[1][0])):
+        print(f"  {n:10s} {v[0]:+.3f}")
+
+
 def main(path):
     global DAYS
     DAYS = CP.load(path)
@@ -310,12 +345,7 @@ def main(path):
     print(f"sesji: {len(DAYS)} ({DAYS[0]['date']:%Y-%m-%d} – {DAYS[-1]['date']:%Y-%m-%d})")
     with Pool(min(4, os.cpu_count() or 1)) as pool:
         T = pd.DataFrame([r for x in pool.imap(day_trades, range(WARM, len(DAYS)), 50) for r in x])
-        T["forma"] = 0.0
-        for s, g in T.groupby("strategia"):         # forma: 10 ostatnich zagrań sprzed dzisiejszej sesji
-            c = np.r_[0.0, g["R"].cumsum().to_numpy()]
-            first = np.searchsorted(g["k"].to_numpy(), g["k"].to_numpy(), "left")
-            a = np.maximum(first - 10, 0)
-            T.loc[g.index, "forma"] = (c[first] - c[a]) / np.maximum(first - a, 1)
+        T = add_form(T)
         by = {s: T[T["strategia"] == s].reset_index(drop=True) for s in STRATS}
         print("\n=== Baza (na zagranie) ===")
         for s, t in by.items():
@@ -394,4 +424,7 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if "--model" in sys.argv:
+        save_model(sys.argv[1], *sys.argv[3:5])
+    else:
+        main(sys.argv[1])

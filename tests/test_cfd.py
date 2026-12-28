@@ -154,3 +154,68 @@ def test_emax_cross_with_trend_enters_and_exits_on_cross():
         tr = C._emax(day, st, 1000.0, True, 77)
         assert tr and tr[0].dir == 1 and tr[0].exit_i is not None
         assert C._ema_roll(None, day)["nd"] == 1
+
+
+def _orb5m_setup(tmp_path, monkeypatch, start):
+    """Model „działa” od `start`, a sesje sprzed archiwum daje sztuczny plik dzienny."""
+    import json
+    m = json.loads(C.ORB5M_FILE.read_text(encoding="utf-8"))
+    m["from"] = start
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "m.json").write_text(json.dumps(m))
+    (tmp_path / "data" / "indices").mkdir(parents=True)
+    rng = np.random.default_rng(1)
+    c = 20000 * np.exp(np.cumsum(rng.normal(0, 0.01, 130)))
+    q = pd.DataFrame({"Date": [f"{x:%Y-%m-%d}" for x in pd.bdate_range(end="2026-09-30", periods=130)],
+                      "Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c})
+    q.to_csv(tmp_path / "data" / "indices" / "NDX.csv", index=False)
+    monkeypatch.setattr(C, "ORB5M_FILE", tmp_path / "config" / "m.json")
+    monkeypatch.setattr(C, "ROOT", tmp_path)
+
+
+def test_orb5m_is_filtered_orb5_and_starts_on_date(tmp_path, monkeypatch):
+    df = _bars(days=40)
+    _orb5m_setup(tmp_path, monkeypatch, "2026-10-07")
+    rows, _ = C.run_history(df)
+    base = {r["date"]: r for r in rows if r["strategy"] == "orb5"}
+    mine = [r for r in rows if r["strategy"] == "orb5m"]
+    assert 0 < len(mine) < len([d for d in base if d >= "2026-10-07"])
+    for r in mine:
+        assert r["date"] >= "2026-10-07"
+        assert all(r[k] == base[r["date"]][k] for k in ("dir", "entry", "exit", "r", "base_r"))
+    with C.use("US30"):                                      # sprawdzony tylko na US100
+        assert not [r for r in C.run_history(df)[0] if r["strategy"] == "orb5m"]
+
+
+def test_orb5m_context_uses_only_past(tmp_path, monkeypatch):
+    _orb5m_setup(tmp_path, monkeypatch, "2026-10-01")
+    df = _bars(days=30)
+    days = C.split_days(df)
+    k = 20
+    changed = pd.concat([d for _, d in days[:k]] + [d * 1.3 for _, d in days[k:]])
+    date = f"{days[k][0]:%Y-%m-%d}"
+    a, b = C.session_params(df)[0][date]["orb5m"], C.session_params(changed)[0][date]["orb5m"]
+    assert a is not None and a == b
+    assert C.orb5m_ctx(C._orb5m_hist(days)[:50], [], date) is None     # za krótka historia = brak zagrań
+
+
+def test_orb5m_same_in_browser(tmp_path, monkeypatch):
+    """app/assist.js podejmuje te same decyzje co Python."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("brak node")
+    root = Path(C.__file__).resolve().parents[1]
+    _orb5m_setup(tmp_path, monkeypatch, "2026-10-01")
+    df = _bars(days=40)
+    out = C._export_one(df, pd.Timestamp("2026-12-01", tz="UTC"))
+    (tmp_path / "out" / "replay").mkdir(parents=True)
+    (tmp_path / "out" / "cfd.json").write_text(json.dumps({"markets": [{"id": "US100", "assist": out["assist"]}]}))
+    (tmp_path / "out" / "replay" / "US100.json").write_text(json.dumps(out["_replay"]))
+    assert any(b["strategy"] == "orb5m" for s in out["_replay"]["sessions"] for b in s["bots"])
+    p = subprocess.run(["node", str(root / "tests" / "assist_parity.mjs"), str(tmp_path / "out")], capture_output=True, text=True, cwd=root)
+    assert p.returncode == 0, p.stderr

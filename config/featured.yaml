@@ -30,6 +30,7 @@ status:
       orb15: {s: wip, why: "US100, 2019–2026: +0,05 R na zagranie, przy 3× kosztach +0,02 R – za mało, żeby odróżnić od przypadku."}
       orb30: {s: fail, why: "US100, 2019–2026: +0,03 R na zagranie, nie do odróżnienia od przypadku; wersja ze zleceniem (ORB 30 zlec.) jest lepsza."}
       orb5: {s: fail, why: "US100, 2019–2026: +0,09 R, ale przy 3× kosztach na minusie – przewaga znika przy wyższym poślizgu."}
+      orb5m: {s: wip, why: "US100, 2019–2026, na latach niewidzianych przez model: ORB 5 od +177 do +206 R przy 36% zagrań, przy 3× kosztach nadal na plusie, ale po poprawce na liczbę prób może to być przypadek. Pretendent od 4.01.2027 – rozstrzygnie gra na niby."}
       gap: {s: fail, why: "US100, 2019–2026: Luka na minusie (−0,02 R), w 5 z 8 lat strata."}
       mom: {s: fail, why: "US100, 2019–2026: Momentum na minusie i gorsze od losowego kierunku."}
       orb15d: {s: fail, why: "US100, 2016–2026: cel 15 pkt i stop 15 pkt tracą w każdym roku – koszty zjadają mały cel."}
