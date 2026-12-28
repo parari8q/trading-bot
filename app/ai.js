@@ -134,7 +134,7 @@
   async function ownFacts(id) {
     const t = JSON.parse(localStorage.getItem("dziennik") || "[]").find(x => x.id === id);
     if (!t) return null;
-    const cfd = { US100: 1, US30: 1, W20: 1 }[t.symbol], open = t.exit == null || t.exit === "", risk = Math.abs(t.entry - t.stop), d = t.dir === "short" ? -1 : 1;
+    const cfd = { US100: 1, US30: 1, US500: 1, W20: 1 }[t.symbol], open = t.exit == null || t.exit === "", risk = Math.abs(t.entry - t.stop), d = t.dir === "short" ? -1 : 1;
     const f = cfd || !t.symbol ? null : await get(`symbols/${encodeURIComponent(t.symbol)}.json`);
     let bars = f ? dbars(daily(f, t.date_in, t.date_out)) : "";
     if (cfd) { const s = ((await get(`replay/${t.symbol}.json`))?.sessions || []).find(x => x.date === t.date_in); if (s) bars = "ŚWIECE 5-MIN (godzina otwarcie najwyższa najniższa zamknięcie), poziomy samego indeksu, w XTB przesunięte:\n" + ohlc(s.bars, hm); }

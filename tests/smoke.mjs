@@ -446,6 +446,40 @@ await page.click("#view tbody tr.click"); await page.waitForSelector("#jDel");
 await page.click("#jDel"); await page.click("#jDel"); await page.waitForSelector("a[href='#/dziennik/nowe']");
 ok(!(await page.$(".calgrid")), "Dziennik: zagranie nie usunięte");
 check("Dziennik");
+{ // własna transakcja a strategia, kopiowanie cen do XTB i wpis do dziennika przy otwartym sygnale CFD
+  const mk = (await (await fetch(`${URL0}data/cfd.json`)).json()).markets.find((x) => x.id === "US100");
+  const x = mk.strategies.find((q) => q.id === "noise1r").recent.find((q) => q.r != null && q.complete);
+  await go("#/dziennik/nowe", "Dziennik: porównanie", "#jSave");
+  await page.fill("#jSym", "US100"); await page.selectOption("#jDir", x.dir > 0 ? "long" : "short"); await page.fill("#jDin", x.date);
+  await page.fill("#jEntry", String(x.entry)); await page.fill("#jStop", String(x.stop)); await page.fill("#jExit", String(x.exit)); await page.selectOption("#jSetup", "Wyjście z szumu");
+  const v = () => page.$eval("#jCmp .cmpbox", (e) => e.dataset.v);
+  ok(await v() === "time", "Porównanie: brak prośby o godzinę wejścia");
+  await page.fill("#jTin", x.entry_time);
+  ok(await v() === "match" && /Szum/.test(await page.textContent("#jCmp")), `Porównanie: nie znalazło sygnału strategii (${await v()})`);
+  await page.click("#jSave"); await page.waitForSelector("#cmpCard");
+  ok(/Zgodnie z sygnałem/.test(await page.textContent("#cmpCard tbody")) && (await local("dziennik"))[0].cmp?.v === "match", "Porównanie: brak podsumowania w dzienniku albo nie zapamiętane");
+  await page.evaluate(() => localStorage.removeItem("dziennik"));
+  await page.route(/data\/cfd\.json/, async (route) => {
+    const r = await route.fetch(), j = await r.json(), m = j.markets.find((q) => q.id === "US100"), t = m.today;
+    m.assist.basis = { value: 100, from: "NQ", at: new Date().toISOString() };
+    t.complete = false; t.trades = [{ strategy: "orb30s", dir: 1, entry_t: Date.now() - 6e5, entry: 20000.04, stop: 19950, target: 20100.5, exit_t: null, exit: null, reason: "", r: null, pnl: null, open: true, notes: { now: 20010, unreal_r: 0.2 } }];
+    await route.fulfill({ response: r, json: j });
+  });
+  const keepAs = await page.evaluate(() => { const o = localStorage.getItem("asystent"); localStorage.removeItem("asystent"); return o; });
+  await page.reload();
+  await go("#/cfd/US100", "Przyciski do XTB", ".cfdtoday .cps");
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(URL0).origin });
+  const cps = await page.$$eval(".cfdtoday .cp[data-copy]", (b) => b.map((q) => q.dataset.copy));
+  ok(cps.join() === "20100.0,20050.0,20200.5", `Przyciski do XTB: złe ceny (${cps})`);
+  await page.click(".cfdtoday .cp[data-copy] >> nth=1"); await page.waitForSelector("#cpMsg.on");
+  ok(await page.evaluate(() => navigator.clipboard.readText()) === "20050.0", "Przyciski do XTB: cena nie trafiła do schowka");
+  await page.click(".cfdtoday .cp[data-jr]"); await page.waitForSelector("#jSave");
+  ok(await page.inputValue("#jEntry") === "20100" && await page.inputValue("#jStop") === "20050" && await page.inputValue("#jTin") !== "", "Do dziennika: formularz niewypełniony");
+  await page.unroute(/data\/cfd\.json/);
+  await page.evaluate((o) => { if (o) localStorage.setItem("asystent", o); }, keepAs);
+  await page.reload(); await page.waitForLoadState("networkidle");
+  check("Porównanie i przyciski do XTB");
+}
 await go("#/nauka", "Nauka", ".step");
 await go("#/trening", "Zagraj sesję", "#trL");
 for (const k of await page.$$eval("[data-tind]", (x) => x.map((e) => e.dataset.tind))) {
@@ -504,6 +538,13 @@ for (const id of pzIds) {
       ok(w <= 2, `Telefon: ${h} szersze niż ekran o ${w}px`);
     }
     await mp.goto(URL0 + "#/"); await mp.waitForSelector(".today .tcard");
+  }
+  { // dziennik z porównaniem na telefonie: karta i formularz mieszczą się na ekranie
+    await mp.evaluate(() => localStorage.setItem("dziennik", JSON.stringify([{ id: "x1", symbol: "US100", name: "Nasdaq 100 (US100)", dir: "long", account: "paper", date_in: "2026-12-22", time_in: "16:05", entry: 27500, stop: 27400, exit: 27600, date_out: "2026-12-22", qty: 1, fees: 5 }])));
+    for (const h of ["#/variants/dziennik", "#/dziennik/x1"]) { await mp.goto(URL0 + h); await mp.waitForSelector("#cmpCard, #jCmp"); await mp.waitForTimeout(300);
+      ok(await mp.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 2, `Telefon: porównanie w ${h} szersze niż ekran`);
+      ok(await mp.$$eval(".cmpt", (e) => e.every((x) => x.scrollWidth - x.clientWidth <= 2)), "Telefon: tabela porównania ucięta z boku"); }
+    await mp.evaluate(() => localStorage.removeItem("dziennik")); await mp.goto(URL0 + "#/"); await mp.waitForSelector(".today .tcard");
   }
   { // dzwoneczek na telefonie: panel mieści się na ekranie i nie wchodzi pod pasek zakładek
     await mp.tap("#bell"); await mp.tap("#bellPanel summary");
