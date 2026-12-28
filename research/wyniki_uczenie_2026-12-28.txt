@@ -1,0 +1,118 @@
+kontrola: Szum identyczny jak w cfd_polish w 2715 sesjach; cechy 365 zagrań nie zależą od przyszłości
+sesji: 2715 (2016-01-04 – 2026-11-25)
+
+=== Baza (na zagranie) ===
+Szum + stop    2016-18: n= 697 +0.193R | 2019-26: n=2102 +0.134R
+ORB 30 zlec.   2016-18: n= 628 +0.006R | 2019-26: n=1904 +0.066R
+ORB 15         2016-18: n= 632 +0.001R | 2019-26: n=1932 +0.050R
+ORB 5          2016-18: n= 645 +0.072R | 2019-26: n=1967 +0.090R
+EMA 14/50      2016-18: n= 402 -0.041R | 2019-26: n=1197 +0.099R
+Luka           2016-18: n= 296 -0.023R | 2019-26: n=1188 -0.023R
+Momentum       2016-18: n= 629 -0.005R | 2019-26: n=1910 -0.032R
+
+=== A. W jakich warunkach zarabiają i tracą (2019–2026, średnio R na zagranie: niska/średnia/wysoka wartość cechy) ===
+zależności: 95, p<0,05: 9 (przypadkiem ok. 5), po poprawce FDR: 1, ten sam znak w obu okresach: 45 z 95 (przypadkiem ok. 48)
+EMA 14/50     wczorajsza zmiana w stronę zagrania      +0.30 / +0.07 / -0.08                różnica 19-22 -0.52, 23-26 -0.24 | p=0.001 | FDR
+ORB 5         wynik 10 ostatnich zagrań strategii      +0.29 / +0.05 / -0.08                różnica 19-22 -0.27, 23-26 -0.48 | p=0.006
+ORB 15        wynik 10 ostatnich zagrań strategii      +0.11 / +0.11 / -0.07                różnica 19-22 -0.24, 23-26 -0.12 | p=0.008
+Szum + stop   sprzedaż / kupno                         +0.02 / +0.25                        różnica 19-22 +0.25, 23-26 +0.19 | p=0.012
+EMA 14/50     dzień tygodnia (pn–pt)                   +0.23 / -0.03 / -0.20 / +0.29 / +0.27 różnica 19-22 +0.61, 23-26 +0.27 | p=0.013
+ORB 30 zlec.  wynik 10 ostatnich zagrań strategii      +0.14 / +0.07 / -0.01                różnica 19-22 -0.22, 23-26 -0.08 | p=0.016
+Luka          jak duży ruch już był dziś               -0.06 / -0.06 / +0.05                różnica 19-22 +0.10, 23-26 +0.12 | p=0.031
+ORB 15        trend 20 sesji w stronę zagrania         -0.01 / +0.05 / +0.11                różnica 19-22 +0.02, 23-26 +0.24 | p=0.045
+ORB 15        dzień tygodnia (pn–pt)                   +0.02 / +0.09 / -0.04 / +0.00 / +0.18 różnica 19-22 +0.28, 23-26 +0.08 | p=0.050
+EMA 14/50     ruch od otwarcia w stronę zagrania       -0.00 / +0.06 / +0.23                różnica 19-22 +0.26, 23-26 +0.21 | p=0.052
+EMA 14/50     wielkość luki                            -0.01 / +0.07 / +0.23                różnica 19-22 +0.37, 23-26 +0.11 | p=0.053
+ORB 5         ruch od otwarcia w stronę zagrania       -0.09 / +0.22 / +0.14                różnica 19-22 +0.19, 23-26 +0.28 | p=0.077
+Luka          wielkość luki                            -0.06 / -0.02 / +0.02                różnica 19-22 +0.07, 23-26 +0.10 | p=0.095
+ORB 30 zlec.  dzień tygodnia (pn–pt)                   +0.03 / +0.10 / -0.01 / +0.04 / +0.18 różnica 19-22 +0.23, 23-26 +0.04 | p=0.120
+Szum + stop   wynik 10 ostatnich zagrań strategii      +0.24 / +0.08 / +0.08                różnica 19-22 -0.16, 23-26 -0.17 | p=0.138
+Szum + stop   zmienność z 14 sesji                     +0.05 / +0.15 / +0.20                różnica 19-22 +0.10, 23-26 +0.40 | p=0.152
+Szum + stop   zmienność rośnie (5 vs 60 sesji)         +0.04 / +0.16 / +0.20                różnica 19-22 +0.15, 23-26 +0.19 | p=0.153
+ORB 30 zlec.  wielkość luki                            +0.02 / +0.07 / +0.10                różnica 19-22 +0.09, 23-26 +0.07 | p=0.194
+Szum + stop   jak duży ruch już był dziś               +0.18 / +0.18 / +0.04                różnica 19-22 -0.18, 23-26 -0.11 | p=0.201
+ORB 30 zlec.  ruch od otwarcia w stronę zagrania       +0.01 / +0.10 / +0.09                różnica 19-22 +0.04, 23-26 +0.11 | p=0.227
+ORB 30 zlec.  zmienność z 14 sesji                     +0.10 / +0.06 / +0.03                różnica 19-22 +0.02, 23-26 -0.16 | p=0.268 | znak się odwraca
+Szum + stop   dzień tygodnia (pn–pt)                   -0.02 / +0.19 / +0.15 / +0.08 / +0.26 różnica 19-22 +0.34, 23-26 +0.09 | p=0.316
+Szum + stop   ruch od otwarcia w stronę zagrania       +0.14 / +0.23 / +0.04                różnica 19-22 +0.00, 23-26 -0.20 | p=0.376 | znak się odwraca
+Szum + stop   szerokość stopu                          +0.19 / +0.12 / +0.09                różnica 19-22 +0.06, 23-26 -0.37 | p=0.392 | znak się odwraca
+ORB 30 zlec.  trend 20 sesji w stronę zagrania         +0.04 / +0.07 / +0.09                różnica 19-22 -0.01, 23-26 +0.12 | p=0.405 | znak się odwraca
+Szum + stop   wczorajsza zmiana w stronę zagrania      +0.21 / +0.08 / +0.12                różnica 19-22 -0.19, 23-26 +0.02 | p=0.418 | znak się odwraca
+ORB 30 zlec.  luka na otwarciu w stronę zagrania       +0.07 / +0.02 / +0.11                różnica 19-22 +0.09, 23-26 +0.00 | p=0.435
+Szum + stop   trend 100 sesji w stronę zagrania        +0.08 / +0.15 / +0.17                różnica 19-22 -0.01, 23-26 +0.18 | p=0.487 | znak się odwraca
+ORB 30 zlec.  wczorajsza zmiana w stronę zagrania      +0.07 / +0.09 / +0.04                różnica 19-22 -0.01, 23-26 -0.06 | p=0.558
+Szum + stop   luka na otwarciu w stronę zagrania       +0.10 / +0.14 / +0.16                różnica 19-22 +0.18, 23-26 -0.04 | p=0.564 | znak się odwraca
+ORB 30 zlec.  godzina wejścia                          +0.05 / +0.08 / +0.08                różnica 19-22 +0.00, 23-26 +0.07 | p=0.587
+ORB 30 zlec.  zmienność rośnie (5 vs 60 sesji)         +0.07 / +0.08 / +0.04                różnica 19-22 -0.02, 23-26 -0.04 | p=0.615
+ORB 30 zlec.  trend 100 sesji w stronę zagrania        +0.06 / +0.04 / +0.09                różnica 19-22 -0.01, 23-26 +0.05 | p=0.677 | znak się odwraca
+ORB 30 zlec.  sprzedaż / kupno                         +0.06 / +0.07                        różnica 19-22 +0.01, 23-26 +0.02 | p=0.761
+Szum + stop   trend 20 sesji w stronę zagrania         +0.10 / +0.17 / +0.13                różnica 19-22 -0.02, 23-26 +0.11 | p=0.775 | znak się odwraca
+Szum + stop   wielkość luki                            +0.15 / +0.13 / +0.12                różnica 19-22 +0.10, 23-26 -0.15 | p=0.838 | znak się odwraca
+Szum + stop   godzina wejścia                          +0.13 / +0.17 / +0.11                różnica 19-22 +0.01, 23-26 -0.04 | p=0.877 | znak się odwraca
+ORB 30 zlec.  jak duży ruch już był dziś               +0.07 / +0.06 / +0.07                różnica 19-22 -0.01, 23-26 -0.01 | p=0.888
+ORB 30 zlec.  szerokość stopu                          +0.07 / +0.06 / +0.07                różnica 19-22 -0.02, 23-26 +0.00 | p=0.940 | znak się odwraca
+
+sprawdzenie p<0,05 na 2016–18 (różnica skrajnych grup, te same granice); ten sam znak: 7 z 9
+EMA 14/50     wczorajsza zmiana w stronę zagrania      2016-18 -0.07 | 19-22 -0.52 | 23-26 -0.24
+ORB 5         wynik 10 ostatnich zagrań strategii      2016-18 -0.19 | 19-22 -0.27 | 23-26 -0.48
+ORB 15        wynik 10 ostatnich zagrań strategii      2016-18 -0.03 | 19-22 -0.24 | 23-26 -0.12
+Szum + stop   sprzedaż / kupno                         2016-18 -0.30 | 19-22 +0.25 | 23-26 +0.19
+EMA 14/50     dzień tygodnia (pn–pt)                   2016-18 +0.39 | 19-22 +0.61 | 23-26 +0.27
+ORB 30 zlec.  wynik 10 ostatnich zagrań strategii      2016-18 +0.07 | 19-22 -0.22 | 23-26 -0.08
+Luka          jak duży ruch już był dziś               2016-18 +0.13 | 19-22 +0.10 | 23-26 +0.12
+ORB 15        trend 20 sesji w stronę zagrania         2016-18 +0.02 | 19-22 +0.02 | 23-26 +0.24
+ORB 15        dzień tygodnia (pn–pt)                   2016-18 +0.25 | 19-22 +0.28 | 23-26 +0.08
+
+=== B. Model uczony na przeszłości, oceniany na kolejnych latach 2019–2026 ===
+Szum + stop   log     n=2102 bierze  57% | wzięte +0.131R odrzucone +0.137R | suma  +281R →  +157R | lepszych lat 5 | p=0.396 (Holm 1.00) | koszty×2 +215R → +107R | koszty×3 +148R → +57R
+Szum + stop   ridge   n=2102 bierze  77% | wzięte +0.157R odrzucone +0.055R | suma  +281R →  +255R | lepszych lat 6 | p=0.115 (Holm 1.00) | koszty×2 +215R → +138R | koszty×3 +148R → +63R
+Szum + stop   drzewa  n=2102 bierze  79% | wzięte +0.128R odrzucone +0.154R | suma  +281R →  +212R | lepszych lat 5 | p=0.634 (Holm 1.00) | koszty×2 +215R → +192R | koszty×3 +148R → +123R
+ORB 30 zlec.  log     n=1904 bierze  51% | wzięte +0.070R odrzucone +0.061R | suma  +126R →   +68R | lepszych lat 4 | p=0.353 (Holm 1.00) | koszty×2 +101R → +57R | koszty×3 +76R → +39R
+ORB 30 zlec.  ridge   n=1904 bierze  62% | wzięte +0.081R odrzucone +0.043R | suma  +126R →   +95R | lepszych lat 6 | p=0.159 (Holm 1.00) | koszty×2 +101R → +84R | koszty×3 +76R → +64R
+ORB 30 zlec.  drzewa  n=1904 bierze  63% | wzięte +0.062R odrzucone +0.074R | suma  +126R →   +74R | lepszych lat 3 | p=0.515 (Holm 1.00) | koszty×2 +101R → +39R | koszty×3 +76R → +27R
+ORB 15        log     n=1932 bierze  50% | wzięte +0.097R odrzucone +0.003R | suma   +97R →   +94R | lepszych lat 6 | p=0.036 (Holm 0.61) | koszty×2 +69R → +73R | koszty×3 +41R → +65R
+ORB 15        ridge   n=1932 bierze  59% | wzięte +0.073R odrzucone +0.017R | suma   +97R →   +83R | lepszych lat 5 | p=0.102 (Holm 1.00) | koszty×2 +69R → +66R | koszty×3 +41R → +49R
+ORB 15        drzewa  n=1932 bierze  60% | wzięte +0.062R odrzucone +0.033R | suma   +97R →   +71R | lepszych lat 6 | p=0.147 (Holm 1.00) | koszty×2 +69R → +47R | koszty×3 +41R → +21R
+ORB 5         log     n=1967 bierze  49% | wzięte +0.179R odrzucone +0.005R | suma  +177R →  +171R | lepszych lat 6 | p=0.039 (Holm 0.62) | koszty×2 +49R → +127R | koszty×3 -79R → +75R
+ORB 5         ridge   n=1967 bierze  36% | wzięte +0.290R odrzucone -0.023R | suma  +177R →  +206R | lepszych lat 5 | p=0.003 (Holm 0.07) | koszty×2 +49R → +142R | koszty×3 -79R → +142R
+ORB 5         drzewa  n=1967 bierze  46% | wzięte +0.230R odrzucone -0.032R | suma  +177R →  +210R | lepszych lat 7 | p=0.011 (Holm 0.23) | koszty×2 +49R → +129R | koszty×3 -79R → +146R
+EMA 14/50     log     n=1197 bierze  54% | wzięte +0.146R odrzucone +0.043R | suma  +118R →   +94R | lepszych lat 6 | p=0.184 (Holm 1.00) | koszty×2 +77R → +79R | koszty×3 +37R → +70R
+EMA 14/50     ridge   n=1197 bierze  47% | wzięte +0.223R odrzucone -0.013R | suma  +118R →  +126R | lepszych lat 8 | p=0.021 (Holm 0.38) | koszty×2 +77R → +122R | koszty×3 +37R → +118R
+EMA 14/50     drzewa  n=1197 bierze  43% | wzięte +0.170R odrzucone +0.045R | suma  +118R →   +87R | lepszych lat 5 | p=0.160 (Holm 1.00) | koszty×2 +77R → +64R | koszty×3 +37R → +27R
+Luka          log     n=1188 bierze  54% | wzięte +0.009R odrzucone -0.059R | suma   -27R →    +6R | lepszych lat 7 | p=0.020 (Holm 0.38) | koszty×2 -55R → -15R | koszty×3 -83R → -37R
+Luka          ridge   n=1188 bierze  46% | wzięte -0.019R odrzucone -0.026R | suma   -27R →   -10R | lepszych lat 4 | p=0.342 (Holm 1.00) | koszty×2 -55R → -14R | koszty×3 -83R → -27R
+Luka          drzewa  n=1188 bierze  42% | wzięte -0.022R odrzucone -0.023R | suma   -27R →   -11R | lepszych lat 5 | p=0.399 (Holm 1.00) | koszty×2 -55R → -20R | koszty×3 -83R → -24R
+Momentum      log     n=1910 bierze  49% | wzięte -0.012R odrzucone -0.051R | suma   -60R →   -11R | lepszych lat 7 | p=0.081 (Holm 1.00) | koszty×2 -95R → -15R | koszty×3 -129R → -55R
+Momentum      ridge   n=1910 bierze  33% | wzięte -0.015R odrzucone -0.040R | suma   -60R →    -9R | lepszych lat 6 | p=0.172 (Holm 1.00) | koszty×2 -95R → -6R | koszty×3 -129R → -17R
+Momentum      drzewa  n=1910 bierze  29% | wzięte -0.032R odrzucone -0.032R | suma   -60R →   -18R | lepszych lat 4 | p=0.549 (Holm 1.00) | koszty×2 -95R → -22R | koszty×3 -129R → -29R
+
+=== C. Coroczny wybór ustawień z przeszłości ===
+Szum: obecne: pasmo 1, co 30 min, stop 1R        suma  +281R | 19-22  +98 23-26 +183 | obsunięcie  -24R
+Szum: średnia wszystkich ustawień z siatki       suma  +230R | 19-22 +139 23-26  +91 | obsunięcie  -26R
+Szum: uczenie co rok, cała przeszłość            suma  +267R | 19-22 +166 23-26 +101 | obsunięcie  -43R | różnica -14R t=-0.24
+      wybory 1.0/30/1.5 1.0/30/1.5 0.8/60/1.5 0.8/30/1.5 0.8/30/1.5 0.8/15/None 0.8/30/1.5 0.8/30/1.0
+Szum: uczenie co rok, ostatnie 3 lata            suma  +275R | 19-22 +166 23-26 +109 | obsunięcie  -34R | różnica -7R t=-0.11
+      wybory 1.0/30/1.5 1.0/30/1.5 0.8/60/1.5 0.8/30/1.5 0.8/15/None 0.8/15/0.75 0.8/15/0.75 1.0/30/1.0
+ORB: obecne: 30 min, cel 2R                     suma  +126R | 19-22  +53 23-26  +72 | obsunięcie  -22R
+ORB: średnia wszystkich ustawień z siatki       suma  +117R | 19-22  +66 23-26  +51 | obsunięcie  -27R
+ORB: uczenie co rok, cała przeszłość            suma  +134R | 19-22  +95 23-26  +39 | obsunięcie  -45R | różnica +8R t=+0.18
+      wybory 3/3.0 3/3.0 3/3.0 3/3.0 3/3.0 3/3.0 3/3.0 3/3.0
+ORB: uczenie co rok, ostatnie 3 lata            suma  +141R | 19-22  +95 23-26  +46 | obsunięcie  -22R | różnica +15R t=+0.37
+      wybory 3/3.0 3/3.0 3/3.0 3/3.0 3/3.0 3/3.0 6/3.0 6/3.0
+
+=== D. Włączanie i wyłączanie według ostatnich wyników ===
+Szum + stop   zawsze  +281R | 60 sesji na plusie: gra  72%, suma  +147R (na sesję +0.103 vs wyłączona +0.247) | 250 sesji na plusie: gra  98%, suma  +262R (na sesję +0.137 vs wyłączona +0.383)
+ORB 30 zlec.  zawsze  +126R | 60 sesji na plusie: gra  70%, suma   +73R (na sesję +0.053 vs wyłączona +0.088) | 250 sesji na plusie: gra  88%, suma   +81R (na sesję +0.047 vs wyłączona +0.189)
+ORB 15        zawsze   +97R | 60 sesji na plusie: gra  66%, suma   +31R (na sesję +0.024 vs wyłączona +0.097) | 250 sesji na plusie: gra  79%, suma   +82R (na sesję +0.053 vs wyłączona +0.035)
+ORB 5         zawsze  +177R | 60 sesji na plusie: gra  64%, suma    +6R (na sesję +0.005 vs wyłączona +0.243) | 250 sesji na plusie: gra  91%, suma  +135R (na sesję +0.075 vs wyłączona +0.249)
+EMA 14/50     zawsze  +118R | 60 sesji na plusie: gra  67%, suma   +47R (na sesję +0.035 vs wyłączona +0.111) | 250 sesji na plusie: gra  82%, suma   +51R (na sesję +0.031 vs wyłączona +0.194)
+Luka          zawsze   -27R | 60 sesji na plusie: gra  44%, suma   -36R (na sesję -0.042 vs wyłączona +0.008) | 250 sesji na plusie: gra  33%, suma   -27R (na sesję -0.042 vs wyłączona -0.000)
+Momentum      zawsze   -60R | 60 sesji na plusie: gra  31%, suma   -23R (na sesję -0.037 vs wyłączona -0.028) | 250 sesji na plusie: gra  22%, suma   -14R (na sesję -0.033 vs wyłączona -0.030)
+co miesiąc najlepsza z 7 w ostatnich 12 mies.: suma  +132R | 19-22  +15 23-26 +117 | obsunięcie  -41R
+zawsze Szum + stop:                            suma  +281R | 19-22  +98 23-26 +183 | obsunięcie  -24R
+
+=== E. Jak silną zależność model by wykrył (sztuczna różnica między połowami zagrań, 60 losowań) ===
+d            0.0  0.1  0.2  0.3   0.4   0.6
+s                                          
+ORB 30 zlec.  3%  15%  52%  97%  100%  100%
+Szum + stop   3%   8%  20%  57%   87%  100%
