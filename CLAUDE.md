@@ -54,6 +54,12 @@ Te zasady obowiązują w każdej sesji.
 - Finnhub pozwala na jedno połączenie na klucz: używaj `NOTIFY.socket(klucz)`, nigdy własnego `new WebSocket`.
 - `app/market.js`: widoki #/rynek, #/skaner, #/alerty i panel alertu na wykresie. To podgląd, nie sygnały strategii.
 
+## Dodatek do przeglądarki przy XTB (28.12.2026)
+- `dodatek-xtb/`: panel z sygnałem, stopem i celem na xstation5.xtb.com. `app.js` (`xpSend`) → `most.js` → pamięć dodatku → `panel.js`.
+- Obietnica dana właścicielowi: dodatek nie czyta strony XTB ani haseł, nic nie wysyła, nie składa zleceń i nie wypełnia pól.
+  Jedyne uprawnienie to `storage`. Pilnuje tego `node tests/dodatek.mjs _site`; nie poluzowuj tego testu.
+- Po zmianie podbij `version` w `manifest.json`: dodatek nie aktualizuje się sam, właściciel musi dostać nową paczkę.
+
 ## Podstawy (z researchu, listopad 2026)
 - A: krótkoterminowe odbicie mierzone względem rynku (Blitz i in. 2013, JFM; de Groot, Huij, Zhou),
   najsilniejsze przy wysokiej zmienności (Nagel 2012, RFS); szeroki stop + limit czasu (Kaminski i Lo 2014).
