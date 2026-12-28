@@ -1,0 +1,42 @@
+sesji: 1967 (2019-01-02 – 2026-11-25)
+kontrola: obecna zasada = cfd_polish.noise, identycznie w każdej sesji
+
+=== Szum + stop 1R ===
+OBECNIE: co 30 min                zagrań 2102 | na zagranie +0.134R trafne 35% | suma  +281R (t=+3.05) 19-22  +98 23-26 +183 | obsunięcie -24R | koszty×2 +215R ×3 +148R
+                                  lata 19:+1 20:+10 21:+39 22:+49 23:+77 24:+15 25:+49 26:+42
+10 min za linią (pomysł)          zagrań 2485 | na zagranie +0.101R trafne 32% | suma  +250R (t=+2.61) 19-22 +126 23-26 +124 | obsunięcie -33R | koszty×2 +169R ×3 +89R | różnica -31R t=-0.60 (19-22 +28, 23-26 -59)
+                                  lata 19:-7 20:+64 21:+34 22:+35 23:+79 24:+19 25:+12 26:+14
+  sąsiad: 5 min                   zagrań 3145 | na zagranie +0.091R trafne 31% | suma  +288R (t=+2.70) 19-22 +162 23-26 +126 | obsunięcie -30R | koszty×2 +181R ×3 +75R | różnica +6R t=+0.09 (19-22 +64, 23-26 -57)
+                                  lata 19:-7 20:+71 21:+27 22:+71 23:+70 24:+13 25:+16 26:+27
+  sąsiad: 15 min                  zagrań 2102 | na zagranie +0.120R trafne 34% | suma  +253R (t=+2.78) 19-22 +115 23-26 +137 | obsunięcie -27R | koszty×2 +187R ×3 +122R | różnica -28R t=-0.67 (19-22 +18, 23-26 -46)
+                                  lata 19:+6 20:+27 21:+44 22:+39 23:+71 24:+5 25:+37 26:+24
+  sąsiad: 20 min                  zagrań 1878 | na zagranie +0.119R trafne 36% | suma  +223R (t=+2.61) 19-22  +92 23-26 +131 | obsunięcie -36R | koszty×2 +167R ×3 +111R | różnica -58R t=-1.30 (19-22 -6, 23-26 -52)
+                                  lata 19:+3 20:+20 21:+36 22:+32 23:+52 24:+22 25:+36 26:+21
+  sąsiad: 30 min                  zagrań 1493 | na zagranie +0.104R trafne 37% | suma  +156R (t=+2.37) 19-22  +75 23-26  +81 | obsunięcie -44R | koszty×2 +113R ×3 +70R | różnica -125R t=-2.34 (19-22 -23, 23-26 -103)
+                                  lata 19:-21 20:-1 21:+36 22:+61 23:+33 24:+25 25:-8 26:+30
+  10 min, także knoty za linią    zagrań 1844 | na zagranie +0.143R trafne 36% | suma  +264R (t=+3.06) 19-22 +138 23-26 +126 | obsunięcie -29R | koszty×2 +209R ×3 +154R | różnica -17R t=-0.38 (19-22 +41, 23-26 -58)
+                                  lata 19:+7 20:+39 21:+27 22:+65 23:+45 24:+14 25:+45 26:+21
+  10 min, wyjście też po 10 min   zagrań 2680 | na zagranie +0.092R trafne 32% | suma  +248R (t=+2.61) 19-22 +135 23-26 +113 | obsunięcie -33R | koszty×2 +161R ×3 +73R | różnica -33R t=-0.62 (19-22 +37, 23-26 -70)
+                                  lata 19:-14 20:+70 21:+32 22:+46 23:+77 24:+18 25:+3 26:+15
+  co 30 min + filtr 10 min        zagrań 1750 | na zagranie +0.141R trafne 36% | suma  +247R (t=+2.87) 19-22  +82 23-26 +165 | obsunięcie -39R | koszty×2 +194R ×3 +140R | różnica -34R t=-1.00 (19-22 -15, 23-26 -18)
+                                  lata 19:-5 20:+7 21:+51 22:+30 23:+62 24:+22 25:+33 26:+47
+
+=== Szum bez stopu ===
+OBECNIE: co 30 min                zagrań 1899 | na zagranie +0.126R trafne 41% | suma  +239R (t=+2.31) 19-22 +114 23-26 +125 | obsunięcie -47R | koszty×2 +179R ×3 +119R
+                                  lata 19:+11 20:+18 21:+36 22:+50 23:+66 24:+6 25:+34 26:+18
+10 min za linią (pomysł)          zagrań 2151 | na zagranie +0.084R trafne 38% | suma  +181R (t=+1.71) 19-22 +109 23-26  +71 | obsunięcie -49R | koszty×2 +111R ×3 +40R | różnica -59R t=-1.07 (19-22 -5, 23-26 -53)
+                                  lata 19:+5 20:+62 21:+18 22:+24 23:+72 24:+1 25:+7 26:-8
+  sąsiad: 5 min                   zagrań 2622 | na zagranie +0.071R trafne 37% | suma  +187R (t=+1.57) 19-22 +110 23-26  +77 | obsunięcie -57R | koszty×2 +98R ×3 +9R | różnica -52R t=-0.76 (19-22 -4, 23-26 -48)
+                                  lata 19:+6 20:+49 21:+1 22:+55 23:+67 24:+8 25:-17 26:+19
+  sąsiad: 15 min                  zagrań 1888 | na zagranie +0.131R trafne 39% | suma  +246R (t=+2.50) 19-22 +151 23-26  +95 | obsunięcie -45R | koszty×2 +187R ×3 +128R | różnica +7R t=+0.14 (19-22 +37, 23-26 -30)
+                                  lata 19:+13 20:+67 21:+40 22:+31 23:+56 24:+8 25:+35 26:-4
+  sąsiad: 20 min                  zagrań 1701 | na zagranie +0.139R trafne 41% | suma  +236R (t=+2.54) 19-22 +138 23-26  +97 | obsunięcie -42R | koszty×2 +184R ×3 +133R | różnica -3R t=-0.06 (19-22 +24, 23-26 -27)
+                                  lata 19:+6 20:+46 21:+48 22:+38 23:+37 24:+16 25:+42 26:+3
+  sąsiad: 30 min                  zagrań 1359 | na zagranie +0.140R trafne 42% | suma  +190R (t=+2.62) 19-22 +113 23-26  +77 | obsunięcie -47R | koszty×2 +151R ×3 +112R | różnica -49R t=-0.79 (19-22 -2, 23-26 -48)
+                                  lata 19:-12 20:+22 21:+40 22:+63 23:+36 24:+23 25:-3 26:+22
+  10 min, także knoty za linią    zagrań 1665 | na zagranie +0.140R trafne 41% | suma  +232R (t=+2.56) 19-22 +142 23-26  +90 | obsunięcie -34R | koszty×2 +182R ×3 +132R | różnica -7R t=-0.13 (19-22 +28, 23-26 -35)
+                                  lata 19:+10 20:+61 21:+36 22:+35 23:+35 24:+9 25:+41 26:+5
+  10 min, wyjście też po 10 min   zagrań 2436 | na zagranie +0.096R trafne 36% | suma  +235R (t=+2.36) 19-22 +144 23-26  +91 | obsunięcie -39R | koszty×2 +155R ×3 +75R | różnica -5R t=-0.08 (19-22 +30, 23-26 -34)
+                                  lata 19:-7 20:+82 21:+17 22:+51 23:+58 24:+19 25:+1 26:+12
+  co 30 min + filtr 10 min        zagrań 1570 | na zagranie +0.155R trafne 41% | suma  +243R (t=+2.60) 19-22 +129 23-26 +114 | obsunięcie -51R | koszty×2 +195R ×3 +147R | różnica +4R t=+0.09 (19-22 +14, 23-26 -11)
+                                  lata 19:+2 20:+25 21:+57 22:+45 23:+61 24:+14 25:+14 26:+26
