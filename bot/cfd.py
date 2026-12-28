@@ -580,7 +580,11 @@ def _orb5m_for(model: dict | None, hist, r5, date: str) -> dict | None:
     if not model or date < model["from"]:
         return None
     ctx = orb5m_ctx(hist, r5, date)
-    return {**ctx, "model": model} if ctx else None
+    if not ctx:
+        log.warning("ORB 5 z modelem nie gra %s: %d z %d potrzebnych sesji historii (data/indices/%s.csv)",
+                    date, sum(x[0] < date for x in hist), ORB5M_DAYS, M.file)
+        return None
+    return {**ctx, "model": model}
 
 
 def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd.DataFrame],
