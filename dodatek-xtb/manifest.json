@@ -1,11 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Sygnały CFD przy XTB",
-  "version": "1.0.1",
-  "description": "Pokazuje na stronie XTB sygnał, stop i cel z Twojej aplikacji. Nie czyta strony XTB i nie składa zleceń.",
-  "permissions": ["storage"],
+  "version": "1.1.0",
+  "description": "Boczny panel z sygnałem, stopem i celem z Twojej aplikacji. Nie ma dostępu do strony XTB i nie składa zleceń.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "sidePanel"],
+  "action": { "default_title": "Pokaż sygnały CFD" },
+  "side_panel": { "default_path": "panel.html" },
+  "background": { "service_worker": "start.js" },
   "content_scripts": [
-    { "matches": ["https://parari8q.github.io/trading-bot/*"], "js": ["most.js"], "run_at": "document_start" },
-    { "matches": ["https://xstation5.xtb.com/*"], "js": ["panel.js"], "run_at": "document_idle" }
+    { "matches": ["https://parari8q.github.io/trading-bot/*"], "js": ["most.js"], "run_at": "document_start" }
   ]
 }
