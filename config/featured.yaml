@@ -9,7 +9,7 @@ cfd_notes:
   US500: "Na S&P 500 żadna strategia nie przeszła testu na danych minutowych 2019–2026 (HistData, 1826 sesji): Szum + stop ok. 0 R, ORB-y i Luka na minusie w 7 z 8 lat. Tu grają tylko na niby, do porównania."
   US30: "Na Dow Jones nie mamy długich darmowych danych minutowych (Dukascopy odmawia pobierania), był tylko zgrubny test Szumu na świecach godzinowych z ok. 3 lat – na minusie. Tu strategie grają tylko na niby, bez sprawdzenia."
 cfd:
-  noise1r: "Szum + stop (na US100): +0,25 R na zagranie w latach 2019–2026, każdy rok na plusie, przy 3× kosztach +0,13 R"
+  noise1r: "Szum + stop (na US100): +0,25 R na dzień z zagraniem w latach 2019–2026, każdy rok na plusie, przy 3× kosztach +0,13 R"
   noise1g: "Szum + ochrona: ten sam wynik co Szum + stop, ale spokojniejszy (mniejsze wahania)"
   orb30s: "ORB 30 zlec. (na US100): mała, ale stała przewaga (+0,07 R, 6 z 8 lat na plusie), przy 3× kosztach nadal na plusie"
 akcje:
@@ -23,9 +23,9 @@ akcje:
 status:
   cfd:
     US100:
-      noise1r: {s: ok, why: "US100, dane minutowe 2019–2026 (1967 sesji): +0,25 R na zagranie, każdy rok na plusie, przy 3× kosztach +0,13 R."}
+      noise1r: {s: ok, why: "US100, dane minutowe 2019–2026 (1967 sesji): +0,25 R na dzień z zagraniem, każdy rok na plusie, przy 3× kosztach +0,13 R."}
       noise1g: {s: ok, why: "US100, 2019–2026: ten sam wynik co Szum + stop (+0,25 R), mniejsze wahania; zasady dobrane na tych samych danych, więc potwierdzi ją gra na niby."}
-      noise: {s: ok, why: "US100, 2019–2026: +0,21 R na zagranie, każdy rok na plusie, przy 3× kosztach +0,10 R. Szum + stop daje to samo z twardym stopem."}
+      noise: {s: ok, why: "US100, 2019–2026: +0,21 R na dzień z zagraniem, każdy rok na plusie, przy 3× kosztach +0,10 R. Szum + stop daje to samo z twardym stopem."}
       orb30s: {s: ok, why: "US100, 2019–2026: mała, ale stała przewaga (+0,07 R, 6 z 8 lat na plusie), przy 3× kosztach nadal +0,04 R."}
       orb15: {s: wip, why: "US100, 2019–2026: +0,05 R na zagranie, przy 3× kosztach +0,02 R – za mało, żeby odróżnić od przypadku."}
       orb30: {s: fail, why: "US100, 2019–2026: +0,03 R na zagranie, nie do odróżnienia od przypadku; wersja ze zleceniem (ORB 30 zlec.) jest lepsza."}
