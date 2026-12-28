@@ -382,5 +382,31 @@
     "weight": "średnia"
    }
   ]
+ },
+ "orb5m": {
+  "hash": "264ea06a3846",
+  "date": "2026-12-28",
+  "verdict": "niepewna",
+  "summary": "Strategia nakłada filtr w postaci modelu liniowego na wybicia ORB 5, ograniczając liczbę transakcji do około 36%. Choć testy pokazują wzrost zysku w R, uzyskana przewaga nie jest istotna statystycznie (p=0,07), co oznacza spore ryzyko, że lepszy wynik jest dziełem przypadku. Dodatkowo występuje groźna rozbieżność między danymi używanymi do nauki a danymi rynkowymi w czasie rzeczywistym.",
+  "holes": [
+   {
+    "title": "Brak udowodnionej przewagi statystycznej (ryzyko dopasowania do szumu)",
+    "text": "Wzrost wyniku z +177 R na +206 R wygląda dobrze, ale po poprawce na liczbę prób p-value wynosi 0,07. Oznacza to, że poprawa wyników mogła nastąpić w wyniku losowego zbiegu okoliczności na danych historycznych, a nie z faktycznej zdolności modelu do przewidywania zysków.",
+    "test": "Wykonaj test permutacyjny: rozlosuj kolejność zysków i strat zagrań ORB 5 w zbiorze treningowym i sprawdź, jak często losowo wyuczony model generuje podobną poprawę wyniku na danych testowych.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Różnice w danych wejściowych między nauką a egzekucją (CFD vs Yahoo)",
+    "text": "Model uczył się na notowaniach cen CFD od brokera, natomiast w praktyce analizuje świece z Yahoo Finance. Pierwsza 5-minutowa świeca sesji często się różni na obu źródłach – na 46 prób decyzja modelu rozbiegała się aż w 8 przypadkach (ponad 17% rozbieżności). Nie widać, czy model zachowa zyski, gdy dostanie inne ceny otwarcia i ekstrema świecy.",
+    "test": "Wygeneruj sygnały modelu w całym okresie 2019–2026 wyłącznie na danych pobranych z Yahoo Finance i porównaj stopy zwrotu z testem wykonanym na danych CFD.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Uzależnienie decyzji od historii ostatnich 10 zagrań",
+    "text": "Jedną z cech modelu są wyniki ostatnich 10 zagrań ORB 5. Gdy rynek nagle zmienia charakter (np. z silnego trendu przechodzi w wąski zakres), model z opóźnieniem reaguje na zmianę reżimu, co może prowadzić do serii strat przed ponownym 'wyłączeniem' zagrań przez filtr.",
+    "test": "Wyklucz z wektora cech modelu historię 10 ostatnich zagrań i przetestuj, czy model oparty wyłącznie na parametrach danej sesji (luka, zmienność, szerokość stopu) utrzymuje swoje wyniki.",
+    "weight": "średnia"
+   }
+  ]
  }
 }
