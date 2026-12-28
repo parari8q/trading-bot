@@ -830,11 +830,13 @@ SESSIONS_FROM = "2026-12-16"      # archiwum „Na żywo” – od dnia uruchomi
 def sessions_archive(df: pd.DataFrame, rows: list[dict]) -> list[dict]:
     """Zakończone sesje od SESSIONS_FROM: świece i zagrania strategii – do przeglądania w „Na żywo”."""
     out, prev = [], None
+    params, _ = session_params(df)
     for d, day in split_days(df):
         full = _full_session(day)
         ds = f"{d:%Y-%m-%d}"
         if full and ds >= SESSIONS_FROM:
-            out.append({"date": ds, "complete": True, "prev_close": prev, "last_bar": day.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"),
+            out.append({"date": ds, "complete": True, "prev_close": prev, "sigma": params.get(ds, {}).get("sigma", {}),
+                        "ema_seed": ema_seed(df, day.index[0]), "last_bar": day.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"),
                         "bars": [[int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2),
                                   int(getattr(r, "Volume", 0)) if getattr(r, "Volume", 0) == getattr(r, "Volume", 0) else 0]
                                  for ts, r in zip(day.index, day.itertuples())],
@@ -916,6 +918,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
         day = today["day"]
         out["today"] = {
             "date": today["date"], "complete": today["complete"], "prev_close": today["prev_close"],
+            "sigma": session_params(df)[0].get(today["date"], {}).get("sigma", {}),   # granice szumu na wykresie Na żywo
             "ema_seed": ema_seed(df, day.index[0]),
             "last_bar": day.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"),
             "open_t": int((day.index[0].tz_convert(M.tz).normalize() + pd.Timedelta(minutes=M.open[0] * 60 + M.open[1])).timestamp() * 1000),
