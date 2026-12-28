@@ -1211,7 +1211,7 @@ function typicalHold(s) {
   const d = (s.recent || []).map(x => x.dur).filter(x => x != null).sort((x, y) => x - y);
   return d.length >= 5 ? d[Math.floor(d.length / 2)] : null;
 }
-function cfdToday(s, today, a) {
+function cfdToday(s, today, a, mk) {     // mk: rynek, gdy przy otwartej pozycji mają być przyciski do XTB
   const trs = (today?.trades || []).filter(t => t.strategy === s.id);
   if (!today) return '<span class="muted">brak danych z sesji</span>';
   if (!trs.length) {
@@ -1221,7 +1221,7 @@ function cfdToday(s, today, a) {
   return trs.map(t => {
     const d = t.dir > 0 ? '⬆ long' : '⬇ short';
     const head = `${d} od ${hm(t.entry_t)} po ${num(NZ(t.entry))}, stop ${num(NZ(t.stop))}${t.target ? `, cel ${num(NZ(t.target))}` : ''}`;
-    if (t.open) return `${head} · <b>w grze</b>: teraz ${num(t.notes.now)} (${rr(t.notes.unreal_r)}${t.notes.unreal_pnl != null ? `, ${zl(t.notes.unreal_pnl)}` : ''})${holdTxt(t, a, !today.complete)}`;
+    if (t.open) return `${head} · <b>w grze</b>: teraz ${num(NZ(t.notes.now))} (${rr(t.notes.unreal_r)}${t.notes.unreal_pnl != null ? `, ${zl(t.notes.unreal_pnl)}` : ''})${holdTxt(t, a, !today.complete)}${mk && !today.complete ? orderBtns(mk, t, NZ) : ''}`;
     const dur = t.exit_t && t.entry_t ? ` · trwało ${minTxt((t.exit_t - t.entry_t) / 60e3)}` : '';
     return `${head} → ${esc(t.reason)} o ${hm(t.exit_t)} po ${num(NZ(t.exit))}: <b>${rr(t.r)}</b>${t.pnl != null ? ` (${zl(t.pnl)})` : ''}${dur}`;
   }).join('<br>');
@@ -1303,7 +1303,7 @@ async function viewCfd(mid, day) {
   const lastBar = t ? new Date(t.last_bar) : null;
   const card = s => `<div class="card cfdcard ${cfdShown().has(s.id) ? '' : 'dim'}${isFail(s.id, m.id) ? ' weak' : ''}" data-s="${s.id}" style="border-left:4px solid ${CFD_COLOR[s.id]}">
       <div class="row" style="justify-content:space-between"><span><b>${esc(s.name)}</b> ${stBadge(s.id, m.id)}</span>${spark((s.equity || []).map((p, i) => [i, p[1]]), 90, 26, m.costs.capital)}</div>
-      <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t, m.assist)}</div>${typicalHold(s) != null ? `<div class="small muted">zwykle trzyma pozycję ok. ${minTxt(typicalHold(s))} (mediana ostatnich zagrań), zawsze zamyka w tej samej sesji</div>` : ''}
+      <div style="margin:6px 0" class="cfdtoday" data-s="${s.id}">${cfdToday(s, t, m.assist, isArch ? null : m)}</div>${typicalHold(s) != null ? `<div class="small muted">zwykle trzyma pozycję ok. ${minTxt(typicalHold(s))} (mediana ostatnich zagrań), zawsze zamyka w tej samej sesji</div>` : ''}
       ${cfdStats(s.live, m.live_start ? `Na niby od ${dmyy(m.live_start)}` : 'Na niby')}
       <div class="row" style="margin-top:6px"><a class="small" href="#/cfdstrat/${m.id}/${s.id}">Zasady, wyniki i wszystkie zagrania →</a>${(t?.trades || []).filter(x => x.strategy === s.id).slice(-1).map(x => `<button class="small" data-ask="cfd|${m.id}|${t.date}|${s.id}|${hm(x.entry_t)}">💬 Zapytaj</button>`).join('')}</div>
     </div>`;
@@ -1776,7 +1776,7 @@ function trFinish() {
 const JR_KEY = 'dziennik';
 const jrLoad = () => JSON.parse(localStorage.getItem(JR_KEY) || '[]');
 const jrSave = a => localStorage.setItem(JR_KEY, JSON.stringify(a));
-const SETUPS = ['A – odbicie', 'B – wybicie', 'C – powrót nad średnią', 'Wybicie z 5 min', 'Wybicie z 30 min', 'Zamknięcie luki', 'Wyjście z szumu', 'Momentum dnia', 'EMA 200', 'Formacja', 'Inny'];
+const SETUPS = ['A – odbicie', 'B – wybicie', 'C – powrót nad średnią', 'Wybicie z 5 min', 'Wybicie z 15 min', 'Wybicie z 30 min', 'Zamknięcie luki', 'Wyjście z szumu', 'Momentum dnia', 'Przecięcie EMA', 'EMA 200', 'Formacja', 'Inny'];
 const MISTAKES = ['FOMO (gonienie ceny)', 'Przesunięty stop', 'Brak stopu', 'Za wcześnie zamknięte', 'Za duża pozycja', 'Odegranie się po stracie', 'Poza planem'];
 const CFD_IDX = { US100: 'Nasdaq 100 (US100)', US30: 'Dow Jones (US30)', US500: 'S&P 500 (US500)', W20: 'WIG20 (W20)' };
 function jrCalc(t) {
@@ -1797,9 +1797,86 @@ async function jrPrices() {
   return { px, list };
 }
 
+// --- Moje transakcje CFD a strategie (prośba właściciela 28.12.2026). Obliczenia w app/compare.js. ---
+const cmpRank = mid => sid => stRank(sid, mid);
+async function cmpBooks() {
+  const c = await load('cfd.json').catch(() => null);
+  await loadFeatured();
+  return Object.fromEntries((c?.markets || []).map(m => [m.id, { m, b: Compare.book(m), name: Object.fromEntries(m.strategies.map(s => [s.id, s.short])) }]));
+}
+// Dopasowanie jednego wpisu; gdy sesja wypadła już z danych (~60 sesji), używamy wyniku zapamiętanego przy wpisie.
+function cmpOf(t, books) {
+  const k = books[t.symbol];
+  if (!k) return null;
+  const c = Compare.match(t, k.b, cmpRank(t.symbol));
+  return c.v === 'old' && t.cmp ? t.cmp : c;
+}
+// Zapamiętanie rozstrzygniętych porównań przy wpisach, zanim dane sesji znikną
+function cmpRemember(all, books) {
+  let ch = false;
+  for (const t of all) {
+    const c = cmpOf(t, books);
+    if (!c || c === t.cmp || !(c.v === 'none' || (c.tr && c.tr.r != null))) continue;
+    if (JSON.stringify(c) !== JSON.stringify(t.cmp)) { t.cmp = c; ch = true; }
+  }
+  if (ch) jrSave(all);
+}
+const lagTxt = n => n == null ? '' : n > 0 ? `${minTxt(n)} po sygnale` : n < 0 ? `${minTxt(-n)} przed sygnałem` : 'równo z sygnałem';
+function cmpShort(c, books, mid) {
+  if (!c) return '';
+  const nm = c.tr ? esc(books[mid]?.name[c.tr.strategy] || c.tr.strategy) : '';
+  return { match: `✅ ${nm}`, late: `🕒 późno: ${nm}`, against: `↔ odwrotnie niż ${nm}`, none: '➖ bez sygnału', time: '❔ brak godziny', wait: '⏳ czeka na dane', old: 'brak danych', gone: 'sygnał niepotwierdzony' }[c.v];
+}
+function cmpBox(t, books) {
+  const c = cmpOf(t, books);
+  if (!c) return '';
+  const k = books[t.symbol], x = c.tr, r = Compare.mine(t), nm = x && `<b>${esc(k.name[x.strategy] || x.strategy)}</b>`;
+  const head = { match: `✅ Zgodnie z sygnałem ${nm}${c.lag != null ? ` (${lagTxt(c.lag)})` : ''}`, late: `🕒 Ten sam kierunek co ${nm}, ale wejście dopiero ${lagTxt(c.lag)}`,
+    against: `↔ W tym czasie ${nm} miała pozycję w drugą stronę`, none: '➖ Żadna strategia nie miała wtedy pozycji w tym kierunku',
+    time: '❔ Wpisz godzinę wejścia, a porównam zagranie ze strategiami', wait: '⏳ Porównanie pojawi się, gdy bot policzy tę sesję',
+    old: 'Ta sesja jest starsza niż dane strategii (trzymamy ostatnie ok. 60 sesji)', gone: 'Asystent pokazał ten sygnał, ale bot po sesji go nie potwierdził (drobna różnica notowań)' }[c.v];
+  let more = '';
+  if (x) {
+    const sd = Math.abs(x.entry - x.stop), risk = Math.abs(t.entry - t.stop);
+    more = `<div class="small" style="margin-top:4px">Strategia: ${x.dir > 0 ? '⬆ long' : '⬇ short'} o ${hm(x.entry_t)}, stop ${num(sd, 1)} pkt${x.r != null ? ` → ${esc(x.reason)} o ${hm(x.exit_t)}: <b>${rr(x.r)}</b>` : ', jeszcze w grze'}${r != null ? ` · Ty: <b>${rr(r)}</b>` : ''}</div>`;
+    if (c.v !== 'against' && risk > 0 && sd > 0 && (risk / sd > 1.3 || risk / sd < 0.7)) more += `<div class="small muted">Twój stop to ${num(risk, 1)} pkt, więc 1 R znaczy u Ciebie co innego niż w strategii.</div>`;
+  }
+  return `<div class="why cmpbox" data-v="${c.v}">${head}${x ? ' ' + stBadge(x.strategy, t.symbol) : ''}${more}</div>`;
+}
+function cmpCard(tr, books) {
+  const mineC = tr.filter(t => books[t.symbol]);
+  if (!mineC.length) return '';
+  const rows = mineC.map(t => ({ t, c: cmpOf(t, books) }));
+  const G = Compare.groups(rows, (sid, mid) => stRank(sid, mid));
+  const L = [['signal', '✅ Zgodnie z sygnałem'], ['late', '🕒 Sygnał był, wejście późno'], ['weak', '✗ Sygnał słabej strategii'], ['own', '➖ Bez sygnału albo pod prąd']];
+  const body = L.filter(([k]) => G[k].n).map(([k, l]) => `<tr><td>${l}</td><td class="num">${G[k].n}</td><td class="num">${rr(G[k].avg)}</td><td class="num">${k === 'own' || !G[k].both ? '–' : rr(G[k].strat)}</td></tr>`).join('');
+  const n = L.reduce((s, [k]) => s + G[k].n, 0), noTime = rows.filter(x => x.c.v === 'time').length;
+  const closed = mineC.filter(t => Compare.mine(t) != null);
+  const fees = closed.reduce((s, t) => s + (+t.fees || 0), 0), pnl = closed.reduce((s, t) => s + (jrCalc(t).pnl || 0), 0), noFee = closed.filter(t => t.fees == null).length;
+  // każdy sygnał sprawdzonych strategii od pierwszego wpisu na danym rynku
+  const all = [];
+  for (const [mid, k] of Object.entries(books)) {
+    const my = closed.filter(t => t.symbol === mid);
+    if (!my.length) continue;
+    const since = my.map(t => t.date_in).sort()[0];
+    for (const s of k.m.strategies.filter(s => stOf(s.id, mid)?.s === 'ok')) { const e = Compare.every(k.b, s.id, since); if (e.n) all.push(`<tr><td>${esc(s.short)} <span class="muted">${esc(k.m.xtb)}, ${e.full ? `od ${dmyy(since)}` : 'z ostatnich ~60 sesji'}</span></td><td class="num">${e.n}</td><td class="num">${rr(e.avg)}</td><td class="num">${rr(e.sum)}</td></tr>`); }
+  }
+  const mySum = closed.reduce((s, t) => s + Compare.mine(t), 0);
+  return `<div class="card" id="cmpCard" style="margin-top:12px"><h3 style="margin-top:0">⚖️ Twoje transakcje CFD a strategie</h3>
+    ${body ? `<div class="tablewrap cmpt"><table><thead><tr><th>Wejście</th><th class="num">Zagr.</th><th class="num">Ty</th><th class="num">Strategia</th></tr></thead><tbody>${body}</tbody></table></div><p class="small muted" style="margin:6px 0 0">Średni wynik na zagranie. „Strategia” to jej wynik w tych samych zagraniach.</p>` : '<p class="small muted">Tabela pojawi się po pierwszym zamkniętym zagraniu z godziną wejścia.</p>'}
+    ${n && n < 20 ? `<p class="small muted">Na razie ${n} z 20 zagrań potrzebnych do pierwszych ostrożnych wniosków. Przy tak małej liczbie różnice to głównie przypadek.</p>` : ''}
+    ${noTime ? `<p class="small">❔ ${noTime} ${noTime === 1 ? 'zagranie nie ma' : 'zagrań nie ma'} godziny wejścia. Dopisz ją, żeby weszły do porównania.</p>` : ''}
+    ${closed.length ? `<p class="small">Wynik na CFD: <b>${zl(pnl)}</b>, w tym wpisane opłaty: ${num(fees)} zł${noFee ? ` <span class="muted">(${noFee} bez wpisanych opłat)</span>` : ''}.</p>` : ''}
+    ${all.length ? `<details class="small"><summary>Co dałoby branie każdego sygnału sprawdzonych strategii</summary><div class="tablewrap cmpt" style="margin-top:6px"><table><thead><tr><th>Strategia</th><th class="num">Zagr.</th><th class="num">Średnio</th><th class="num">Razem</th></tr></thead><tbody>${all.join('')}
+      <tr><td><b>Ty</b> <span class="muted">wszystkie CFD</span></td><td class="num">${closed.length}</td><td class="num">${rr(mySum / closed.length)}</td><td class="num">${rr(mySum)}</td></tr></tbody></table></div></details>` : ''}
+    <details class="small muted"><summary>Jak to porównujemy</summary><p>„Zgodnie z sygnałem” to wejście w tym samym kierunku, od 5 minut przed do ${Compare.FRESH} minut po sygnale. Gdy pasuje kilka strategii, pierwszeństwo ma wybrany setup, potem strategia sprawdzona. Wynik strategii jest po kosztach XTB, Twój po wpisanych opłatach (jeśli podana jest ilość).</p></details></div>`;
+}
+
 async function viewJournal() {
-  const all = jrLoad().sort((a, b) => (b.date_in || '').localeCompare(a.date_in || ''));
-  const { px } = await jrPrices();
+  const all = jrLoad().sort((a, b) => (b.date_in || '').localeCompare(a.date_in || '') || (b.time_in || '').localeCompare(a.time_in || ''));
+  const { px } = await jrPrices(), books = await cmpBooks();
+  if (!location.hash.startsWith('#/variants/dziennik')) return;          // ktoś zdążył przejść na inny ekran
+  cmpRemember(all, books);
   const filt = localStorage.getItem('jr-acc') || 'all';
   const tr = all.filter(t => filt === 'all' || t.account === filt);
   const closed = tr.filter(t => t.exit != null && t.exit !== ''), open = tr.filter(t => !(t.exit != null && t.exit !== ''));
@@ -1819,7 +1896,7 @@ async function viewJournal() {
   const setupRows = group('setup'), mistakeRows = group('mistakes');
   const row = x => { const c = jrCalc(x), now = px[x.symbol];
     const ur = c.exit == null && now != null && c.risk > 0 ? c.d * (now - x.entry) / c.risk : null;
-    return `<tr class="click" onclick="location.hash='#/dziennik/${x.id}'"><td>${dmyy(x.date_in)}</td><td><b>${esc(x.name || x.symbol)}</b>${x.account === 'real' ? ' <span class="badge champion">💰</span>' : ''}</td>
+    return `<tr class="click" onclick="location.hash='#/dziennik/${x.id}'"><td>${dmyy(x.date_in)}</td><td><b>${esc(x.name || x.symbol)}</b>${x.account === 'real' ? ' <span class="badge champion">💰</span>' : ''}${books[x.symbol] ? `<div class="small muted">${cmpShort(cmpOf(x, books), books, x.symbol)}</div>` : ''}</td>
       <td>${x.dir === 'short' ? '⬇ short' : '⬆ long'}</td><td class="num">${num(+x.entry)}</td>
       <td class="num">${x.exit != null && x.exit !== '' ? num(+x.exit) : now != null ? `<span class="muted">teraz ${num(now)}</span>` : '–'}</td>
       <td class="num">${c.r != null ? rr(c.r) : ur != null ? `<span class="muted">${rr(ur)}</span>` : '–'}</td><td class="num hide-sm">${c.pnl != null ? zl(c.pnl) : '–'}</td><td class="hide-sm small">${esc(x.setup || '')}</td></tr>`; };
@@ -1836,6 +1913,7 @@ async function viewJournal() {
       <div class="tcard"><div class="k">Wynik</div><div class="v">${zl(sumPnl)}</div><div class="s">po wpisanych opłatach</div></div>
     </div>
     ${curve.length > 1 ? `<div class="card" style="margin-top:12px"><b>Krzywa wyniku</b> <span class="small muted">(1000 zł, gdyby każde zagranie ryzykowało 1% = 10 zł)</span>${equityChart(curve)}</div>` : ''}
+    ${cmpCard(tr, books)}
     ${jrCalendar(cs)}
     ${open.length ? `<h2>Otwarte</h2><div class="tablewrap"><table><thead><tr><th>Wejście</th><th>Instrument</th><th>Kierunek</th><th class="num">Cena</th><th class="num">Teraz</th><th class="num">R</th><th class="num hide-sm">Wynik</th><th class="hide-sm">Setup</th></tr></thead><tbody>${open.map(row).join('')}</tbody></table></div>` : ''}
     ${closed.length ? `<h2>Zamknięte</h2><div class="tablewrap"><table><thead><tr><th>Wejście</th><th>Instrument</th><th>Kierunek</th><th class="num">Cena</th><th class="num">Wyjście</th><th class="num">R</th><th class="num hide-sm">Wynik</th><th class="hide-sm">Setup</th></tr></thead><tbody>${closed.map(row).join('')}</tbody></table></div>` : ''}
@@ -1877,12 +1955,16 @@ function jrCalendar(cs) {
 }
 document.addEventListener('change', e => { if (e.target.id === 'jrYm') { localStorage.setItem('jr-ym', e.target.value); viewJournal(); } });
 
+// Wpis zaczęty przyciskiem „Dodaj do dziennika” przy sygnale: dane czekają na otwarcie formularza
+let JR_DRAFT = null;
+const jrTakeDraft = () => { const d = JR_DRAFT; JR_DRAFT = null; return d || {}; };
 async function viewJournalEntry(id) {
   const all = jrLoad();
   const isNew = id === 'nowe';
-  const t = isNew ? { id: 't' + Date.now().toString(36), dir: 'long', account: 'paper', date_in: new Date().toISOString().slice(0, 10), mistakes: [] } : all.find(x => x.id === id);
+  const t = isNew ? { id: 't' + Date.now().toString(36), dir: 'long', account: 'paper', date_in: new Date().toISOString().slice(0, 10), mistakes: [], ...jrTakeDraft() } : all.find(x => x.id === id);
   if (!t) { $view.innerHTML = '<p>Nie ma takiego zagrania.</p>'; return; }
-  const { px, list } = await jrPrices();
+  const { px, list } = await jrPrices(), books = await cmpBooks();
+  if (!location.hash.startsWith('#/dziennik/')) return;
   const opts = Object.entries(CFD_IDX).map(([k, l]) => `<option value="${k}">${l} · CFD</option>`).join('') + list.map(s => `<option value="${esc(s.symbol)}">${esc(s.name)} (${esc(s.ticker)})</option>`).join('');
   const v = k => t[k] == null ? '' : esc(t[k]);
   $view.innerHTML = `<div class="row spread"><h1 style="margin:0">${isNew ? '＋ Nowe zagranie' : '✏️ Zagranie'}</h1><a class="btn" href="#/variants/dziennik">← Dziennik</a></div>
@@ -1891,6 +1973,7 @@ async function viewJournalEntry(id) {
       <label>Kierunek<select id="jDir" class="trsel"><option value="long" ${t.dir === 'long' ? 'selected' : ''}>⬆ long (kupno)</option><option value="short" ${t.dir === 'short' ? 'selected' : ''}>⬇ short (sprzedaż)</option></select></label>
       <label>Konto<select id="jAcc" class="trsel"><option value="paper" ${t.account !== 'real' ? 'selected' : ''}>Na niby</option><option value="real" ${t.account === 'real' ? 'selected' : ''}>💰 Prawdziwe</option></select></label>
       <label>Data wejścia<input type="date" id="jDin" value="${v('date_in')}"></label>
+      <label>Godzina wejścia<input type="time" id="jTin" value="${v('time_in')}"></label>
       <label>Cena wejścia<input type="number" step="any" id="jEntry" value="${v('entry')}"></label>
       <label>Stop loss<input type="number" step="any" id="jStop" value="${v('stop')}"></label>
       <label>Cel (opcjonalnie)<input type="number" step="any" id="jTarget" value="${v('target')}"></label>
@@ -1901,6 +1984,7 @@ async function viewJournalEntry(id) {
       <label style="grid-column:1/-1">Setup<select id="jSetup" class="trsel"><option value=""></option>${SETUPS.map(s => `<option ${t.setup === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     </div>
     <p id="jCalc" class="why"></p>
+    <div id="jCmp"></div>
     <p class="small"><b>Błędy</b> (zaznacz uczciwie – to najcenniejsza część dziennika):</p>
     <div class="chips">${MISTAKES.map(m => `<label class="chip"><input type="checkbox" value="${esc(m)}" ${(t.mistakes || []).includes(m) ? 'checked' : ''}> ${esc(m)}</label>`).join('')}</div>
     <label class="small muted" style="display:grid;gap:4px;margin-top:10px">Notatka: dlaczego wchodzę, co widzę na wykresie, co czuję<textarea id="jNote" rows="4">${v('note')}</textarea></label>
@@ -1908,11 +1992,16 @@ async function viewJournalEntry(id) {
       ${!isNew ? `<button data-ask="own|${esc(t.id)}">💬 Zapytaj</button><button id="jDel" class="danger">Usuń</button>` : ''}
       ${!isNew && t.symbol && !CFD_IDX[t.symbol] ? `<a class="btn" href="#/chart/${encodeURIComponent(t.symbol)}">Wykres</a>` : ''}</div></div>`;
   const g = id2 => document.getElementById(id2).value;
-  const read = () => ({ ...t, symbol: g('jSym').trim(), name: (list.find(s => s.symbol === g('jSym').trim())?.name) || CFD_IDX[g('jSym').trim()] || g('jSym').trim(),
-    dir: g('jDir'), account: g('jAcc'), date_in: g('jDin'), entry: +g('jEntry'), stop: +g('jStop'), target: g('jTarget') === '' ? null : +g('jTarget'),
+  const read0 = () => ({ ...t, symbol: g('jSym').trim(), name: (list.find(s => s.symbol === g('jSym').trim())?.name) || CFD_IDX[g('jSym').trim()] || g('jSym').trim(),
+    dir: g('jDir'), account: g('jAcc'), date_in: g('jDin'), time_in: g('jTin') || null, entry: +g('jEntry'), stop: +g('jStop'), target: g('jTarget') === '' ? null : +g('jTarget'),
     qty: g('jQty') === '' ? null : +g('jQty'), fees: g('jFees') === '' ? null : +g('jFees'), date_out: g('jDout') || null, exit: g('jExit') === '' ? null : +g('jExit'),
     setup: g('jSetup'), mistakes: [...$view.querySelectorAll('.chip input:checked')].map(i => i.value), note: g('jNote') });
-  const upd = () => { const x = read(), c = jrCalc(x); const el = document.getElementById('jCalc');
+  // po zmianie instrumentu, kierunku, daty, godziny albo setupu zapamiętane porównanie jest nieaktualne
+  const read = () => { const x = read0();
+    if (['symbol', 'dir', 'date_in', 'time_in', 'setup'].some(k => (x[k] || '') !== (t[k] || ''))) delete x.cmp;
+    if (x.sig && (x.symbol !== t.symbol || x.date_in !== t.date_in)) delete x.sig;
+    return x; };
+  const upd = () => { const x = read(), c = jrCalc(x); document.getElementById('jCmp').innerHTML = cmpBox(x, books); const el = document.getElementById('jCalc');
     if (!x.entry || !x.stop || c.risk === 0) { el.textContent = 'Wpisz cenę wejścia i stop – policzę ryzyko i wynik w R.'; return; }
     const rk = x.qty ? c.risk * x.qty : null, tR = x.target ? c.d * (x.target - x.entry) / c.risk : null, now = px[x.symbol];
     el.innerHTML = `Ryzyko: ${num(c.risk)} na sztukę/punkt${rk ? ` = <b>${num(rk)} zł</b>` : ''}${tR != null ? ` · cel to <b>${num(tR, 1)} R</b>` : ''}${c.r != null ? ` · wynik <b>${rr(c.r)}</b>${c.pnl != null && x.qty ? ` (${zl(c.pnl)})` : ''}` : now != null ? ` · teraz ${num(now)}: <b>${rr(c.d * (now - x.entry) / c.risk)}</b>` : ''}`; };
@@ -2020,6 +2109,7 @@ async function viewAssist(mid) {
       <div class="row small" style="margin-top:8px">Kapitał <input id="asCap" type="number" min="100" step="100" value="${cfg.capital || 1000}" style="width:90px"> zł ·
         ryzyko <input id="asRisk" type="number" min="0.1" max="5" step="0.1" value="${cfg.risk || 1}" style="width:60px"> % ·
         1 pkt przy 1 locie = <input id="asPv" type="number" min="0.1" step="0.1" value="${pv}" style="width:70px"> zł <span class="muted">(sprawdź w XTB: Specyfikacja instrumentu)</span></div>
+      <div class="row small" style="margin-top:8px">Kopiowane ceny <select id="asSep" class="trsel"><option value=".">z kropką (28057.3)</option><option value="," ${cfg.sep === ',' ? 'selected' : ''}>z przecinkiem (28057,3)</option></select> <span class="muted">zmień, jeśli XTB nie przyjmuje wklejonej ceny</span></div>
     </details>
     <h2>Dziennik sygnałów</h2><div id="asLog"></div>
     <details class="card small" style="margin-top:12px"><summary><b>Jak to działa i na co uważać</b></summary>
@@ -2032,6 +2122,7 @@ async function viewAssist(mid) {
   const saveStrat = () => asSet({ ['s-' + m.id]: [...$view.querySelectorAll('#asStrat input:checked')].map(i => i.value) });
   $view.querySelectorAll('#asStrat input').forEach(i => i.onchange = () => { saveStrat(); if (AS) asEval(true); });
   for (const [id, k] of [['asCap', 'capital'], ['asRisk', 'risk'], ['asPv', 'pv-' + m.id]]) document.getElementById(id).onchange = e => { asSet({ [k]: +e.target.value }); if (AS) asEval(true); };
+  document.getElementById('asSep').onchange = e => { asSet({ sep: e.target.value }); if (AS) asEval(true); };
   const go = document.getElementById('asGo');
   if (go) go.onclick = () => {
     if (go.dataset.on) { stopAssist(); asSet({ on: false }); asToggleUi(false); asStatus('Asystent wyłączony.'); return; }
@@ -2158,7 +2249,47 @@ function asEval(redraw) {
   asDraw(trades, redraw);
 }
 
+// Przyciski przy sygnale: kopiowanie cen do okna zlecenia w XTB i wpis do dziennika. Zlecenie składa się samodzielnie w XTB.
+const cpNum = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', asCfg().sep === ',' ? ',' : '.');
+const cpBtn = (label, v) => `<button type="button" class="cp" data-copy="${cpNum(v)}" aria-label="Kopiuj: ${label} ${cpNum(v)}"><span>${label}</span><b>${cpNum(v)}</b> ⧉</button>`;
+// t: zagranie w cenach indeksu, f: przelicznik na ceny z ekranu (jak w XTB)
+function orderBtns(m, t, f, jr = true) {
+  const stop = t.strategy !== 'noise', L = lots(m, Math.abs(t.entry - t.stop)), e = x => Math.round(f(x) * 10) / 10;
+  const d = { symbol: m.id, dir: t.dir > 0 ? 'long' : 'short', entry: e(t.entry), stop: e(t.stop), target: t.target != null ? e(t.target) : null,
+    qty: Math.round(Math.max(L.lot, L.ml) * L.pv * 100) / 100, sig: { s: t.strategy, t: t.entry_t } };
+  return `<div class="cps">${cpBtn('Wejście', f(t.entry))}${stop ? cpBtn('Stop', f(t.stop)) : ''}${t.target != null ? cpBtn('Cel', f(t.target)) : ''}${jr ? `<button type="button" class="cp" data-jr="${esc(JSON.stringify(d))}">📒 Do dziennika</button>` : ''}</div>`;
+}
+async function copyTxt(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch { /* starsza przeglądarka albo brak zgody */ }
+  const a = document.createElement('textarea');
+  a.value = s; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* bez kopiowania */ }
+  a.remove(); return ok;
+}
+let cpTimer = null;
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-copy],[data-jr]');
+  if (!b) return;
+  if (b.dataset.jr) {
+    const n = Date.now(), d = JSON.parse(b.dataset.jr);
+    JR_DRAFT = { ...d, date_in: tzDate(n, 'Europe/Warsaw'), time_in: hm(n) };
+    location.hash = '#/dziennik/nowe'; return;
+  }
+  const v = b.dataset.copy, ok = await copyTxt(v);
+  let el = document.getElementById('cpMsg');
+  if (!el) { el = document.createElement('div'); el.id = 'cpMsg'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = ok ? `✓ Skopiowano ${v}` : `Nie udało się skopiować. Przepisz: ${v}`;
+  el.classList.add('on'); clearTimeout(cpTimer); cpTimer = setTimeout(() => el.classList.remove('on'), 2200);
+});
+// Karty sygnałów odświeżają się co chwilę. Nie podmieniamy ich, gdy ktoś właśnie naciska przycisk – inaczej kliknięcie by przepadło.
+let cpHold = 0;
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.cp')) cpHold = Date.now() + 1500; }, true);
+document.addEventListener('click', () => { cpHold = 0; });
+document.addEventListener('pointercancel', () => { cpHold = 0; });
+const cpBusy = () => Date.now() < cpHold;
+
 function asOrders(trades, sname, now) {
+  if (cpBusy()) return;
   const el = document.getElementById('asOrders');
   if (!el || !AS) return;
   const { m } = AS;
@@ -2175,6 +2306,7 @@ function asOrders(trades, sname, now) {
         <span>Take profit</span><b>${tp != null ? `${num(tp, 1)} pkt` : 'bez TP'}</b><span class="muted">${tp != null ? `${PX(m.id)}: ${num(D(m.id, t.target), 1)}` : t.strategy.startsWith('noise') ? 'zamkniesz, gdy cena wróci do szumu – dam znać' : 'zamkniesz o czasie – dam znać'}</span>
         <span>Wielkość</span>${size}<span></span>
       </div>
+      ${orderBtns(m, { ...t, entry_t: t.entryT }, x => D(m.id, x), !AS.demo)}
       ${(() => { const lot = Math.max(L.lot, L.ml), dep = marginZl(m, lot, t.entry, L.pv), sh = dep / L.cap * 100;
         return sh >= 30 ? `<div class="why ${sh >= 80 ? 'down' : ''}">💰 Depozyt w XTB ok. <b>${num(dep, 0)} zł</b> za ${num(lot, 3).replace(/0$/, "")} lota (dźwignia 1:${Math.round(1 / (MARGIN[m.id] || 0.1))}) – to ${num(sh, 0)}% kapitału ${num(L.cap, 0)} zł.${sh >= 100 ? ' Za mało środków na tę pozycję.' : ' Mały stop = duża pozycja, więc niewielki ruch przeciw zjada dużą część konta.'}</div>` : ''; })()}
       ${!t.final && !t.closeNow ? `<div class="small muted">⏱ pozycja trwa ${minTxt(((AS.demo ? AS.bars[AS.bars.length - 1][0] + AS.a.bar_min * 60e3 : now) - t.entryT) / 60e3)}</div>` : ''}
@@ -2516,7 +2648,7 @@ async function cfdLive(m, t0) {
         notes: { now: cur, unreal_r: Math.round(((x.dir * (cur - x.entry)) / x.sd) * 100) / 100, unreal_pnl: null } };
     });
     const tt = { complete, trades: L.trades };
-    document.querySelectorAll('.cfdtoday[data-s]').forEach(el => { const st = sname[el.dataset.s]; if (st) el.innerHTML = cfdToday(st, tt, m.assist); });
+    if (!cpBusy()) document.querySelectorAll('.cfdtoday[data-s]').forEach(el => { const st = sname[el.dataset.s]; if (st) el.innerHTML = cfdToday(st, tt, m.assist, m); });
     if (chart) cfdDrawTrades(m, L.trades);
     const stEl = document.getElementById('cfdState');
     if (stEl) stEl.textContent = `${complete ? '⚪ sesja zamknięta' : '🟢 sesja trwa'} · dzisiaj ${dmyy(L.date)}, dane do ${hm(n)}`;
