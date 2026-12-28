@@ -2098,8 +2098,29 @@ const CFD_SRC = { US100: 'OANDA:NAS100_USD', US30: 'OANDA:US30_USD', US500: 'OAN
 const PT_VALUE = { US100: 72, US30: 18, US500: 180, W20: 20 };       // zł za 1 pkt przy 1 locie (orientacyjnie: 20 $ / 5 $ / 50 $ / 20 zł)
 let AS = null, actx = null;
 
+// Dodatek do przeglądarki (dodatek-xtb/): panel z sygnałami na stronie XTB. Aplikacja ogłasza stan we własnej karcie,
+// a odbiera go tylko zainstalowany dodatek. Nie idą tam klucze ani wielkość konta. Bez dodatku nic się nie dzieje.
+const xpSay = x => window.postMessage({ type: 'xtb-panel', ...x }, location.origin);
+const xpWait = (m, openT) => xpSay({ id: m.id, state: 'wait', openT });
+// trades: zagrania z Assist.simulate z polem final; now: teraz (w trybie próbnym czas sesji); f: przelicznik na ceny z XTB
+function xpSend(m, trades, { bars, now, f, tickAt, demo = false }) {
+  const on = asOn(m), n = bars.length, p = v => (v == null ? null : cpNum(f(v)));
+  const signals = trades.filter(t => on.has(t.strategy) && (!t.final || now - t.exitT < 30 * 60e3)).map(t => {
+    const st = stOf(t.strategy, m.id);
+    return { name: m.strategies.find(s => s.id === t.strategy)?.name || t.strategy, status: st ? ST_LABEL[st.s] : '', dir: t.dir > 0 ? 1 : -1, t: t.entryT,
+      entry: p(t.entry), stop: t.strategy === 'noise' ? null : p(t.stop), target: p(t.target),
+      fresh: !t.final && t.entryI >= n - 1, closeNow: !!t.closeNow, done: !!t.final, reason: t.final ? REASON_PL[t.reason] || t.reason : '' };
+  }).sort((a, b) => a.done - b.done || b.t - a.t);
+  xpSay({ id: m.id, state: 'live', demo, price: p(bars[n - 1][4]), tickAt, signals });
+}
+// strategie wybrane w Asystencie (domyślnie te na plusie w historii)
+const asOn = m => new Set(asCfg()['s-' + m.id] || m.strategies.filter(s => (s.test?.avg_r ?? 0) >= 0.05).map(s => s.id));
+// ostatnia świeca, na której strategia zamyka pozycję o czasie
+const asCloseAt = (id, a, sessMin) => (id === 'gap' ? 55 : sessMin - a.bar_min);
+
 function stopAssist() {
   if (!AS) return;
+  xpSay({ id: AS.m.id, demo: AS.demo, state: 'off' });
   AS.stopped = true;
   try { AS.ws && AS.ws.close(); } catch { /* już zamknięte */ }
   clearInterval(AS.timer); clearInterval(AS.refresh);
@@ -2143,6 +2164,7 @@ const marginZl = (m, lot, price, pv) => lot * price * pv * (MARGIN[m.id] || 0.1)
 
 async function viewAssist(mid) {
   const c = await load('cfd.json');
+  await loadFeatured();
   const m = pickMarket(c, mid);
   if (!m || !m.assist) { $view.innerHTML = '<p class="muted">Brak danych dla asystenta.</p>'; return; }
   const cfg = asCfg();
@@ -2284,7 +2306,7 @@ function asEval(redraw) {
   const now = AS.demo ? bars[n - 1][0] + 60e3 : Date.now();
   const nClosed = bars.filter(b => b[0] + a.bar_min * 60e3 <= now).length;
   const sessMin = Assist.sessMinFor(a, AS.openT);
-  const on = new Set(asCfg()['s-' + m.id] || m.strategies.filter(s => (s.test?.avg_r ?? 0) >= 0.05).map(s => s.id));
+  const on = asOn(m);
   const lastOff = Math.round((bars[n - 1][0] - AS.openT) / 60e3);
   const complete = now >= AS.openT + sessMin * 60e3;
   const trades = Assist.simulate(bars, AS.prev, a.sigma, a, { nClosed: complete ? n : nClosed, complete, openT: AS.openT }).filter(t => on.has(t.strategy));
@@ -2293,9 +2315,8 @@ function asEval(redraw) {
     const key = `${t.strategy}|${t.entryT}`;
     const old = AS.known.get(key);
     t.fresh = t.entryI >= n - 1;
-    const closeAt = t.strategy === 'gap' ? 55 : sessMin - a.bar_min;
     t.final = t.exitI != null && (t.reason !== 'czas' || complete || t.exitI < nClosed);
-    t.closeNow = !t.final && lastOff >= closeAt;
+    t.closeNow = !t.final && lastOff >= asCloseAt(t.strategy, a, sessMin);
     if (!old) {
       if (t.fresh) {
         if (!AS.demo) window.NOTIFY.cfdIn(m, m.strategies.find(s => s.id === t.strategy), t);
@@ -2312,6 +2333,7 @@ function asEval(redraw) {
     else if (t.closeNow && !old.closeNow) asNotify(`${m.xtb}: zamknij pozycję`, `${sname[t.strategy]}: koniec czasu strategii – zamknij po rynku`, false);
     AS.known.set(key, { final: t.final, closeNow: t.closeNow });
   }
+  xpSend(m, trades, { bars, now, f: x => D(m.id, x), tickAt: AS.lastTick, demo: AS.demo });
   asOrders(trades, sname, now);
   asDraw(trades, redraw);
 }
@@ -2557,6 +2579,7 @@ async function asLive(m, key) {
     if (A.sess && !A.ready && !A.preparing && n >= A.sess.openT - 60e3) await prepare();
     asStatus(msg());
     if (A.ready) asEval(false);
+    if (A.sess && n < A.sess.openT) xpWait(m, A.sess.openT); else if (!A.bars.length) xpWait(m, null);
   };
   let ws;
   const connect = () => {
@@ -2660,6 +2683,7 @@ function asRenderLog() {
 let LV = null;
 function stopLive() {
   if (!LV) return;
+  xpSay({ id: LV.m.id, state: 'off' });
   LV.stopped = true;
   try { LV.ws && LV.ws.close(); } catch { /* zamknięte */ }
   clearInterval(LV.timer);
@@ -2686,7 +2710,11 @@ function cfdTicker(m, key, info) {
   connect();
   // o otwarciu sesji przechodzimy na pełny tryb na żywo (wykres i sygnały)
   const next = m.assist && asNextSession(Date.now(), m.assist);
-  L.timer = setInterval(() => { if (LV === L && next && Date.now() >= next.openT + 30e3) { stopLive(); route(); } }, 30e3);
+  if (next) xpWait(m, next.openT);
+  L.timer = setInterval(() => {
+    if (LV !== L || !next) return;
+    if (Date.now() >= next.openT + 30e3) { stopLive(); route(); } else xpWait(m, next.openT);
+  }, 30e3);
 }
 
 async function cfdLive(m, t0) {
@@ -2712,7 +2740,7 @@ async function cfdLive(m, t0) {
     await mountCfdChart({ ...m, today: { date: L.date, prev_close: prev, bars: L.bars, trades: [], ema_seed: today?.ema_seed || (a.ema && a.ema.nd >= 3 ? a.ema : null) } });
     L.mounted = true;
   };
-  if (bars.length) await mount();
+  if (bars.length) await mount(); else xpWait(m, null);
   const sname = Object.fromEntries(m.strategies.map(x => [x.id, x]));
   const update = () => {
     if (LV !== L || !L.bars.length) return;
@@ -2720,9 +2748,14 @@ async function cfdLive(m, t0) {
     const complete = n >= L.closeT;
     const nClosed = L.bars.filter(b => b[0] + a.bar_min * 60e3 <= n).length;
     const raw = Assist.simulate(L.bars, prev, a.sigma, a, { nClosed: complete ? nb : nClosed, complete, openT: L.openT });
-    const cur = L.bars[nb - 1][4];
+    const cur = L.bars[nb - 1][4], sessMin = Assist.sessMinFor(a, L.openT), lastOff = (L.bars[nb - 1][0] - L.openT) / 60e3;
+    for (const x of raw) {
+      x.final = x.exitI != null && (x.reason !== 'czas' || complete || x.exitI < nClosed);
+      x.closeNow = !x.final && lastOff >= asCloseAt(x.strategy, a, sessMin);
+    }
+    xpSend(m, raw, { bars: L.bars, now: n, f: x => x + xtbOff(m.id), tickAt: L.lastTick });
     L.trades = raw.map(x => {
-      const final = x.exitI != null && (x.reason !== 'czas' || complete || x.exitI < nClosed);
+      const final = x.final;
       return { strategy: x.strategy, dir: x.dir, entry_t: x.entryT, entry: x.entry, stop: x.stop, target: x.target,
         exit_t: final ? x.exitT : null, exit: final ? x.exit : null, reason: x.reason, r: final ? x.r : null, pnl: null, open: !final,
         notes: { now: cur, unreal_r: Math.round(((x.dir * (cur - x.entry)) / x.sd) * 100) / 100, unreal_pnl: null } };
