@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Sygnały CFD</title>
+<style>
+  body{margin:0;font:14px/1.4 system-ui,sans-serif;color:#e6edf3;background:#12181f}
+  h1{margin:0;padding:10px 12px;font-size:15px;background:#1b242e}
+  #b{padding:4px 12px 12px} a{color:#58a6ff}
+  button:focus-visible{outline:2px solid #58a6ff}
+  .m{display:flex;justify-content:space-between;margin-top:10px;font-size:15px}.mu{color:#9aa7b4;font-size:13px}
+  .warn{color:#ffb454;font-size:13px;margin-top:4px}
+  .s{margin-top:8px;padding:8px 10px;background:#19212a;border-left:4px solid #26a69a;border-radius:6px}.s.sell{border-color:#ef5350}.s.done{border-color:#ffb454}
+  .d{font-weight:700}.c{display:flex;gap:6px;margin-top:7px}
+  .c button{all:unset;cursor:pointer;flex:1;text-align:center;background:#263341;border-radius:6px;padding:5px 2px}.c button:hover{background:#32445a}
+  .c span{display:block;font-size:12px;color:#9aa7b4}
+  #msg{position:sticky;bottom:0;padding:8px 12px;background:#12181f;color:#7ee2b8}#msg:empty{display:none}
+</style>
+</head>
+<body>
+<h1>Sygnały CFD</h1>
+<div id="b"></div>
+<div id="msg" role="status"></div>
+<script src="panel.js"></script>
+</body>
+</html>

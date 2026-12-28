@@ -55,9 +55,10 @@ Te zasady obowiązują w każdej sesji.
 - `app/market.js`: widoki #/rynek, #/skaner, #/alerty i panel alertu na wykresie. To podgląd, nie sygnały strategii.
 
 ## Dodatek do przeglądarki przy XTB (28.12.2026)
-- `dodatek-xtb/`: panel z sygnałem, stopem i celem na xstation5.xtb.com. `app.js` (`xpSend`) → `most.js` → pamięć dodatku → `panel.js`.
-- Obietnica dana właścicielowi: dodatek nie czyta strony XTB ani haseł, nic nie wysyła, nie składa zleceń i nie wypełnia pól.
-  Jedyne uprawnienie to `storage`. Pilnuje tego `node tests/dodatek.mjs _site`; nie poluzowuj tego testu.
+- `dodatek-xtb/`: boczny panel przeglądarki z sygnałem, stopem i celem. `app.js` (`xpSend`) → `most.js` → pamięć dodatku → `panel.js`.
+  Nakładka na stronie XTB (1.0.x) znikała u właściciela, dlatego od 1.1.0 dodatek nie działa na stronie XTB wcale.
+- Obietnica dana właścicielowi: dodatek nie ma dostępu do strony XTB ani haseł, nic nie wysyła, nie składa zleceń i nie wypełnia pól.
+  Uprawnienia tylko `storage` i `sidePanel`. Pilnuje tego `node tests/dodatek.mjs _site`; nie poluzowuj tego testu.
 - Po zmianie podbij `version` w `manifest.json`: dodatek nie aktualizuje się sam, właściciel musi dostać nową paczkę.
 
 ## Podstawy (z researchu, listopad 2026)

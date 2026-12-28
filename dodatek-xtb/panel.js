@@ -1,32 +1,11 @@
-// Panel z sygnałami na stronie XTB. Dane bierze tylko z pamięci dodatku (most.js).
-// Zasady, których pilnuje tests/dodatek.mjs: nie czyta strony XTB, nie słucha klawiatury ani pól,
-// nic nie wysyła do sieci, nie klika i nie wypełnia niczego na stronie. Zlecenie składa człowiek.
+// Boczny panel przeglądarki z sygnałami. Dane bierze tylko z pamięci dodatku (most.js).
+// Dodatek nie działa na stronie XTB i nie ma do niej dostępu (pilnuje tego tests/dodatek.mjs). Zlecenie składa człowiek.
+// Do wersji 1.0.1 panel był nakładką na stronie XTB, ale strona go usuwała (28.12.2026).
 (() => {
   const STALE = 150e3;      // karta aplikacji w tle odzywa się co najmniej raz na minutę
   const OFF = 5e3;          // przy odświeżaniu widoku aplikacja na chwilę milknie – nie straszymy od razu
-  const host = document.createElement('div');
-  host.style.cssText = 'all:initial;position:fixed;top:72px;right:16px;z-index:2147483647';
-  const root = host.attachShadow({ mode: 'closed' });
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-
-  root.append(h('style', '', `
-    .p{width:264px;font:13px/1.4 system-ui,sans-serif;color:#e6edf3;background:#12181f;border:1px solid #2d3946;border-radius:10px;box-shadow:0 6px 24px #0008;overflow:hidden}
-    .h{display:flex;align-items:center;gap:6px;padding:7px 8px 7px 11px;background:#1b242e;cursor:move;user-select:none;touch-action:none}
-    .h b{flex:1}.h button{all:unset;cursor:pointer;padding:0 8px;font-size:16px;border-radius:6px}
-    button:focus-visible{outline:2px solid #58a6ff}
-    .b{padding:4px 11px 10px;max-height:60vh;overflow:auto}.min .b{display:none}
-    .m{display:flex;justify-content:space-between;margin-top:8px}.mu{color:#9aa7b4;font-size:12px}
-    .warn{color:#ffb454;font-size:12px;margin-top:4px}
-    .s{margin-top:7px;padding:7px 9px;background:#19212a;border-left:4px solid #26a69a;border-radius:6px}.s.sell{border-color:#ef5350}.s.done{border-color:#ffb454}
-    .d{font-weight:700}.c{display:flex;gap:5px;margin-top:6px}
-    .c button{all:unset;cursor:pointer;flex:1;text-align:center;background:#263341;border-radius:6px;padding:4px 2px}.c button:hover{background:#32445a}
-    .c span{display:block;font-size:11px;color:#9aa7b4}.c b{font-size:13px}
-    .msg{padding:0 11px 8px;font-size:12px;color:#7ee2b8}.msg:empty{display:none}`));
-  const box = h('div', 'p'), head = h('div', 'h'), body = h('div', 'b'), msg = h('div', 'msg');
-  msg.setAttribute('role', 'status');
-  const min = h('button', '', '–');
-  min.type = 'button';
-  head.append(h('b', '', 'Sygnały CFD'), min); box.append(head, body, msg); root.append(box);
+  const body = document.getElementById('b'), msg = document.getElementById('msg');
 
   const hm = t => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
   let data = {}, shown = '', msgT = null;
@@ -34,7 +13,7 @@
   async function copy(v) {
     let ok = false;
     try { await navigator.clipboard.writeText(v); ok = true; } catch {
-      const a = h('textarea'); a.value = v; root.append(a); a.select();
+      const a = h('textarea'); a.value = v; document.body.append(a); a.select();
       try { ok = document.execCommand('copy'); } catch { /* bez kopiowania */ }
       a.remove();
     }
@@ -59,6 +38,7 @@
     if (!s.stop) e.append(h('div', 'warn', 'Ta strategia gra bez stop lossa.'));
     return e;
   }
+  const openApp = () => { const p = h('p'), a = h('a', '', 'Otwórz Asystenta'); a.href = 'https://parari8q.github.io/trading-bot/#/asystent/US100'; a.target = '_blank'; a.rel = 'noopener'; p.append(a); return p; };
   function render() {
     const now = Date.now(), all = Object.values(data).filter(Boolean), best = new Map();
     // ten sam rynek w dwóch kartach: liczy się nowszy wpis
@@ -79,11 +59,11 @@
       return;
     }
     if (why === 'off') {
-      body.append(h('div', 'warn', 'Asystent nie działa.'), h('div', 'mu', 'Sygnały idą tylko z widoku Asystenta albo „Na żywo”. Wróć tam i zostaw tę kartę otwartą.'));
+      body.append(h('div', 'warn', 'Asystent nie działa.'), h('div', 'mu', 'Sygnały idą tylko z widoku Asystenta albo „Na żywo”. Wróć tam i zostaw tę kartę otwartą.'), openApp());
       return;
     }
     if (!view.length) {
-      body.append(h('div', 'warn', 'Brak połączenia z aplikacją.'), h('div', 'mu', 'Otwórz ją w drugiej karcie tej samej przeglądarki i włącz Asystenta.'));
+      body.append(h('div', 'warn', 'Brak połączenia z aplikacją.'), h('div', 'mu', 'Otwórz ją w karcie tej samej przeglądarki i włącz Asystenta.'), openApp());
       return;
     }
     for (const m of view) {
@@ -96,36 +76,13 @@
     }
   }
 
-  // położenie i zwinięcie panelu
-  const ui = { x: null, y: null, min: false };
-  const place = () => {
-    box.classList.toggle('min', ui.min); min.textContent = ui.min ? '+' : '–'; min.setAttribute('aria-label', ui.min ? 'Rozwiń panel' : 'Zwiń panel');
-    if (ui.x == null) return;
-    host.style.right = 'auto';
-    host.style.left = Math.max(0, Math.min(ui.x, innerWidth - 80)) + 'px'; host.style.top = Math.max(0, Math.min(ui.y, innerHeight - 40)) + 'px';
-  };
-  const save = () => { try { chrome.storage.local.set({ ui }); } catch { /* dodatek przeładowany */ } };
-  min.addEventListener('click', () => { ui.min = !ui.min; place(); save(); });
-  head.addEventListener('pointerdown', e => {
-    if (e.target === min) return;
-    const r = host.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-    head.setPointerCapture(e.pointerId);
-    const move = v => { ui.x = v.clientX - dx; ui.y = v.clientY - dy; place(); };
-    head.addEventListener('pointermove', move);
-    head.addEventListener('lostpointercapture', () => { head.removeEventListener('pointermove', move); save(); }, { once: true });
-  });
-  window.addEventListener('resize', place);
-
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area !== 'local') return;
     for (const [k, v] of Object.entries(ch)) if (k.startsWith('rynek:')) { if (v.newValue) data[k] = v.newValue; else delete data[k]; }
     render();
   });
   chrome.storage.local.get(null).then(all => {
-    Object.assign(ui, all.ui || {});
     for (const k of Object.keys(all)) if (k.startsWith('rynek:') && !data[k]) data[k] = all[k];
-    place(); render(); document.documentElement.append(host);
-    // XTB potrafi przebudować całą stronę (np. po zalogowaniu) i wyrzucić panel – wtedy wraca na miejsce
-    setInterval(() => { if (!host.isConnected && document.documentElement) document.documentElement.append(host); render(); }, 1000);
+    render(); setInterval(render, 1000);
   });
 })();
