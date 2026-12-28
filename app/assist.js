@@ -264,7 +264,7 @@
     return x => {                                       // x: {p, t}; zwraca transakcje do użycia (zwykle [x] albo [])
       if (!(x.p > 0)) return [];
       if (ok.length ? near(x.p, mid()) : !hold) { wait = []; take(x); return [x]; }
-      if (wait.length && !near(x.p, wait[wait.length - 1].p)) wait = [];
+      if (wait.length && Math.abs(x.p / wait[wait.length - 1].p - 1) > 3 * tol) wait = [];     // szybki ruch też ma się potwierdzić
       wait.push(x);
       if (wait.length < need || Math.abs(x.t - wait[0].t) < span) return [];
       const out = wait; ok = []; wait = [];

@@ -18,6 +18,7 @@ ok(!run([...calm, 612, 612, 612, 600.1, 612, 600]).includes(612), "Odsiew: seria
 ok(!run([...calm, [612, 6000], [612, 6000], [612, 6001], [612, 6001], [612, 6002], 600.1]).includes(612), "Odsiew: pakiet błędnych cen z jednej chwili przeszedł");
 ok(run([612, ...calm]).join() === calm.join(), "Odsiew: błędna pierwsza cena przeszła albo zablokowała następne");
 ok(run([...calm, 606, 606.1, 606.2, 606.1, 606.3]).slice(6).join() === "606,606.1,606.2,606.1,606.3", "Odsiew: prawdziwy skok nie przeszedł w całości");
+ok(run([...calm, ...[1, 2, 3, 4, 5].map((i) => [600 * (1 + i * 0.0015), 6000 + i * 800])]).length === 11, "Odsiew: gwałtowne wybicie (0,15% co 0,8 s) nie przeszło w całości");
 const trend = Array.from({ length: 200 }, (_, i) => 600 + i * 0.1);
 ok(run(trend).length === 200, "Odsiew: szybki trend gubi ceny");
 ok(run([50, 50.3, 49.9], { tol: 0.01, need: 3, hold: false }).length === 3, "Odsiew: spółka z alertem czeka na potwierdzenie pierwszej ceny");
