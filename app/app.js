@@ -2145,7 +2145,7 @@ function beep(up) {
 }
 function asNotify(title, body, up) {
   beep(up);
-  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch { /* brak wibracji */ }
+  try { navigator.userActivation?.hasBeenActive !== false && navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch { /* brak wibracji */ }
   try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification(title, { body, icon: 'icons/icon.svg', tag: title }); } catch { /* brak powiadomień */ }
 }
 
@@ -2520,15 +2520,10 @@ async function asLive(m, key) {
       // w trakcie sesji „pc” to wczorajsze zamknięcie ETF-u; przed otwarciem jeszcze może być przedwczorajsze
       const pc = q && (Date.now() >= A.sess.openT ? q.pc : q.c);
       if (!pc) return;
-      A.k = A.prev / pc;
+      A.k = Assist.scaleOf(A.a, A.prev, pc);
       A.openT = A.sess.openT;
-      A.bars = t ? t.bars.map(b => b.slice(0, 5)).filter(b => b[0] >= A.openT) : [];
       // świece zapisane wcześniej w tej przeglądarce (np. przed odświeżeniem strony) uzupełniają te z eksportu
-      const saved = asSaved(m.id, A.sess.date);
-      if (saved.length) {
-        const have = new Set(A.bars.map(b => b[0]));
-        A.bars = [...A.bars, ...saved.filter(b => !have.has(b[0]) && b[0] >= A.openT)].sort((x, y) => x[0] - y[0]);
-      }
+      A.bars = Assist.mergeBars(t ? t.bars : [], asSaved(m.id, A.sess.date)).filter(b => b[0] >= A.openT);
       A.known.clear(); A.drawn.clear(); A.hole = null; A.lastTick = null;
       if (A.bars.length) await asChart(A.m, A.bars, A.prev);
       else { disposeChart(); document.getElementById('kchart').style.display = 'none'; }
@@ -2598,17 +2593,17 @@ async function asLive(m, key) {
   };
   connect();
   A.timer = setInterval(tick, 2000);
-  // co 5 min świece z eksportu (indeks) uzupełniają dziury sprzed włączenia
+  // co 5 min świece z eksportu (indeks) zastępują sklejone w przeglądarce i uzupełniają dziury sprzed włączenia
   A.refresh = setInterval(async () => {
     if (AS !== A || !A.ready) return;
+    const off = asOff(m.id);
     delete cache['cfd.json'];
     const c2 = await load('cfd.json').catch(() => null);
     const m2 = c2 && c2.markets.find(x => x.id === m.id);
     if (!m2 || !m2.today || m2.today.date !== A.sess.date) return;
-    const have = new Set(A.bars.map(b => b[0])), first = A.bars.find(b => b[0] >= (A.hole || 0))?.[0] ?? Infinity;
-    const add = m2.today.bars.filter(b => !have.has(b[0]) && b[0] < first && b[0] >= A.openT).map(b => b.slice(0, 5));
-    if (!add.length) return;
-    A.bars = [...A.bars, ...add].sort((x, y) => x[0] - y[0]);
+    const k = Assist.scaleOf(m2.assist, 0, 0) || A.k, had = JSON.stringify(A.bars);
+    A.bars = Assist.mergeBars(m2.today.bars, A.bars, k / A.k).filter(b => b[0] >= A.openT); A.k = k;
+    if (JSON.stringify(A.bars) === had && asOff(m.id) === off) return;      // przesunięcie na ceny XTB też się zmienia
     await asChart(A.m, A.bars, A.prev);
     asEval(true);
   }, 5 * 60e3);
@@ -2616,11 +2611,12 @@ async function asLive(m, key) {
 }
 
 // Świece bieżącej sesji w przeglądarce: po odświeżeniu strony wykres i sygnały wracają, zamiast liczyć się od zera.
+// as-bars2: od 28.12.2026 ceny są odsiewane, a stare zapisy (as-bars) mogły mieć w środku błędną świecę.
 function asSaveBars(mid, date, bars) {
-  try { localStorage.setItem('as-bars-' + mid, JSON.stringify({ date, bars })); } catch { /* brak miejsca */ }
+  try { localStorage.setItem('as-bars2-' + mid, JSON.stringify({ date, bars })); } catch { /* brak miejsca */ }
 }
 function asSaved(mid, date) {
-  try { const s = JSON.parse(localStorage.getItem('as-bars-' + mid) || 'null'); return s && s.date === date ? s.bars : []; } catch { return []; }
+  try { const s = JSON.parse(localStorage.getItem('as-bars2-' + mid) || 'null'); return s && s.date === date ? s.bars : []; } catch { return []; }
 }
 
 function asToggleUi(on) {
@@ -2730,10 +2726,8 @@ async function cfdLive(m, t0) {
   if (!location.hash.startsWith('#/cfd') || LV) return;               // użytkownik zdążył przejść gdzie indziej
   const today = t0 && t0.date === s.date ? t0 : null;
   const prev = today ? today.prev_close : a.prev_close;
-  let bars = today ? today.bars.map(b => b.slice(0, 5)) : [];
-  const saved = asSaved(m.id, s.date), have = new Set(bars.map(b => b[0]));
-  bars = [...bars, ...saved.filter(b => !have.has(b[0]) && b[0] >= s.openT)].sort((x, y) => x[0] - y[0]);
-  const L = LV = { m, bars, openT: s.openT, closeT: s.closeT, date: s.date, prev, k: prev / q.pc, feed: null, trades: [] };
+  const bars = Assist.mergeBars(today ? today.bars : [], asSaved(m.id, s.date)).filter(b => b[0] >= s.openT);
+  const L = LV = { m, bars, openT: s.openT, closeT: s.closeT, date: s.date, prev, k: Assist.scaleOf(a, prev, q.pc), feed: null, trades: [] };
   const mount = async () => {
     const ph = document.getElementById('cfdNoChart');
     if (ph) ph.outerHTML = '<div id="kchart" class="chartbox pzchart"></div>';
@@ -2795,6 +2789,19 @@ async function cfdLive(m, t0) {
       if (!L.lastUi || Date.now() - L.lastUi > 500) { L.lastUi = Date.now(); update(); }
     };
     ws.onclose = () => { if (!L.stopped && LV === L) setTimeout(() => { if (!L.stopped && LV === L) connect(); }, 5000); };
+  };
+  // nowy eksport (co ~15 min): świece indeksu z serwera zastępują sklejone w przeglądarce, więc ewentualny błąd sam znika
+  L.heal = async () => {
+    const c2 = await load('cfd.json').catch(() => null), m2 = c2 && c2.markets.find(x => x.id === m.id);
+    if (LV !== L || !m2 || !m2.today || m2.today.date !== L.date) return;
+    const k = Assist.scaleOf(m2.assist, 0, 0) || L.k, had = JSON.stringify(L.bars);
+    L.bars = Assist.mergeBars(m2.today.bars, L.bars, k / L.k).filter(b => b[0] >= L.openT); L.k = k;
+    if (JSON.stringify(L.bars) === had) return;
+    const pos = chartPos();
+    await mount();
+    if (LV !== L) return;
+    chartBack(pos);
+    update(); cfdFocus(CFD_FOCUS, true);
   };
   connect();
   L.timer = setInterval(update, 2000);
@@ -2936,11 +2943,18 @@ renderFresh();
 route();
 // Odświeżanie danych co minutę, ale widok przebudowuje się TYLKO gdy przyszły nowe dane (nowy eksport, co ~15 min)
 // i tylko na ekranach z danymi na bieżąco (Dziś, Na żywo, Strategie). Nauka, Zadania, dziennik, wykres spółki,
-// asystent i Na żywo co do sekundy nie są ruszane. Gdy ktoś coś wpisuje, przebudowa czeka na następną okazję.
+// asystent nie są ruszane; Na żywo co do sekundy podmienia tylko świece na te z serwera (LV.heal). Gdy ktoś coś wpisuje, przebudowa czeka na następną okazję.
 // Zgłoszenie właściciela 24.12.2026: „strona co jakiś czas się resetuje”.
 let LAST_GEN = null;
 load('meta.json').then(m => { LAST_GEN = m.generated_utc; }).catch(() => {});
 const AUTO_PAGES = new Set(['', 'cfd', 'variants', 'rynek']);
+// położenie wykresu, jeśli ktoś go cofnął – do przywrócenia po przebudowie
+function chartPos() {
+  if (!chart) return null;
+  const list = chart.getDataList(), vr = chart.getVisibleRange();
+  return list.length && vr.realTo < list.length - 1 ? { space: chart.getBarSpace().bar, ts: list[Math.max(0, vr.realTo - 1)].timestamp } : null;
+}
+function chartBack(p) { if (p && chart) { chart.setBarSpace(p.space); chart.scrollToTimestamp(p.ts, 0); } }
 async function refreshIfNew() {
   if (document.hidden) return;
   let gen = null;
@@ -2952,17 +2966,14 @@ async function refreshIfNew() {
   for (const k of Object.keys(cache)) delete cache[k];
   renderFresh();
   const [, page = ''] = location.hash.split('/');
+  if (LV && LV.heal) { await LV.heal(); return; }
   if (!AUTO_PAGES.has(page) || (page === 'cfd' && /^\d{4}-/.test(location.hash.split('/')[3] || '')) || LV) return;
   // widok zostaje: przewinięcie strony, otwarte sekcje, wyróżniona strategia i – jeśli ktoś cofnął wykres – jego położenie
-  const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open), focus: CFD_FOCUS, pin: CFD_PIN, hash: location.hash };
-  if (chart) {
-    const list = chart.getDataList(), vr = chart.getVisibleRange();
-    if (list.length && vr.realTo < list.length - 1) keep.chart = { space: chart.getBarSpace().bar, ts: list[Math.max(0, vr.realTo - 1)].timestamp };
-  }
+  const keep = { y: window.scrollY, open: [...$view.querySelectorAll('details')].map(d => d.open), focus: CFD_FOCUS, pin: CFD_PIN, hash: location.hash, chart: chartPos() };
   await route();
   if (location.hash !== keep.hash) return;
   $view.querySelectorAll('details').forEach((d, i) => { if (keep.open[i] != null) d.open = keep.open[i]; });
-  if (keep.chart && chart) { chart.setBarSpace(keep.chart.space); chart.scrollToTimestamp(keep.chart.ts, 0); }
+  chartBack(keep.chart);
   if (keep.focus && page === 'cfd') { CFD_PIN = keep.pin || null; cfdFocus(keep.focus, true); }
   window.scrollTo(0, keep.y);
 }

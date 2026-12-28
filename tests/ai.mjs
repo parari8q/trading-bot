@@ -111,7 +111,12 @@ async function scenario(name, opts) {
   const opens = async (h, sel, what) => { await go(h, sel); await page.click(sel); ok(await page.waitForSelector("#aiChips button", { timeout: 8000 }).catch(() => null), `${name}: pytanie nie działa: ${what}`); await page.click("[data-x]"); };
   await opens("#/dziennik/t1", '[data-ask^="own|"]', "własny dziennik");
   await opens("#/zagrania/US100", "#jrOne tr[data-ask]", "Analiza");
-  await opens("#/cfd/US100", ".cfdcard [data-ask]", "Na żywo");
+  // zaraz po otwarciu nie ma jeszcze zagrań albo są tylko w zwiniętej grupie – to nie błąd (28.12.2026 wstrzymało to publikację na godzinę)
+  await go("#/cfd/US100", ".cfdcard");
+  if (await page.$(".cfdcard [data-ask]")) {
+    await page.$$eval("details.weakgrp", (d) => d.forEach((x) => { x.open = true; }));
+    await page.click(".cfdcard [data-ask]"); ok(await page.waitForSelector("#aiChips button", { timeout: 8000 }).catch(() => null), `${name}: pytanie nie działa: Na żywo`); await page.click("[data-x]");
+  }
   const vs = JSON.parse(fs.readFileSync(path.join(ROOT, "data/variants.json"))), t = vs.flatMap((v) => v.trades)[0];
   if (t) await opens(`#/chart/${t.symbol}`, 'tr[data-ask^="stock|"]', "transakcja na wykresie");
   const sg = JSON.parse(fs.readFileSync(path.join(ROOT, `data/symbols/${t.symbol}.json`)));

@@ -252,7 +252,42 @@
     return bars;
   }
 
-  const api = { simulate, addTick, sessionOpen, sessMinFor };
+  // Odsiew błędnych cen z notowań na żywo (28.12.2026: jedna taka cena wystrzeliła świecę w górę, a w XTB nic się nie działo).
+  // W strumieniu trafiają się transakcje pakietowe i spóźnione, zawarte daleko od rynku. Cenę dalej niż `tol` od mediany
+  // ostatnich przyjętych wstrzymujemy. Gdy rynek naprawdę skoczył, kolejne transakcje to potwierdzają (`need` z rzędu,
+  // co najmniej `span` ms) i wtedy przechodzą wszystkie wstrzymane; jeśli cena wróciła, wstrzymane przepadają.
+  function tickFilter({ tol = 0.001, need = 4, span = 3000, hold = true } = {}) {
+    let ok = [], wait = [];
+    const mid = () => ok.slice().sort((a, b) => a - b)[ok.length >> 1];
+    const near = (a, b) => Math.abs(a / b - 1) <= tol;
+    const take = x => { ok.push(x.p); if (ok.length > 5) ok.shift(); };
+    return x => {                                       // x: {p, t}; zwraca transakcje do użycia (zwykle [x] albo [])
+      if (!(x.p > 0)) return [];
+      if (ok.length ? near(x.p, mid()) : !hold) { wait = []; take(x); return [x]; }
+      if (wait.length && Math.abs(x.p / wait[wait.length - 1].p - 1) > 3 * tol) wait = [];     // szybki ruch też ma się potwierdzić
+      wait.push(x);
+      if (wait.length < need || Math.abs(x.t - wait[0].t) < span) return [];
+      const out = wait; ok = []; wait = [];
+      out.forEach(take);
+      return out;
+    };
+  }
+
+  // Świece z serwera (indeks) mają pierwszeństwo przed sklejonymi w przeglądarce. Wyjątek: ostatnia z serwera,
+  // bo mogła być jeszcze niepełna w chwili eksportu. f: poprawka na zmianę przelicznika świec z przeglądarki.
+  function mergeBars(srv, own, f = 1) {
+    const m = new Map(srv.map(b => [b[0], b.slice(0, 5)])), end = srv.length ? srv[srv.length - 1][0] : -Infinity;
+    for (const b of own) if (!m.has(b[0]) || b[0] === end) m.set(b[0], f === 1 ? b : [b[0], ...b.slice(1, 5).map(v => Math.round(v * f * 100) / 100)]);
+    return [...m.values()].sort((x, y) => x[0] - y[0]);
+  }
+
+  // Przelicznik ETF → indeks: z bota (te same świece indeksu i ETF-u), a gdy go brak – z wczorajszych zamknięć.
+  function scaleOf(cfg, prev, pc, now = Date.now()) {
+    const s = cfg && cfg.scale;
+    return s && s.value > 0 && now - Date.parse(s.at) < 6 * 864e5 ? s.value : prev / pc;
+  }
+
+  const api = { simulate, addTick, tickFilter, mergeBars, scaleOf, sessionOpen, sessMinFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Assist = api;
 })(typeof window !== 'undefined' ? window : globalThis);

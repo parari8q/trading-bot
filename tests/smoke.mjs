@@ -342,11 +342,13 @@ for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m
   ok(nDef > 0 && nDef < nChips, `Na żywo: domyślnie powinny być zaznaczone tylko sprawdzone strategie (${nDef} z ${nChips})`);
   await page.click("#cfdAll"); await page.waitForTimeout(600);
   const nAll = await page.evaluate(() => window.appChart.getOverlays().length);
+  // znaczniki zagrań osobno: przy jednej strategii dochodzą linie poziomów, więc przy małej liczbie zagrań wszystkich nakładek jest więcej
+  const marks = () => page.evaluate(() => window.appChart.getOverlays().filter(o => o.name === "simpleAnnotation").length);
+  const mAll = await marks();
   const allF = await page.$$eval("#cfdF input", xs => xs.map(x => x.value));
   for (const v of allF.filter(x => x !== "noise")) { await page.uncheck(`#cfdF input[value="${v}"]`); await page.waitForTimeout(150); }
   await page.waitForTimeout(600);
-  const nOne = await page.evaluate(() => window.appChart.getOverlays().length);
-  ok(nOne <= nAll && (await page.$$(".cfdcard.dim")).length === allF.length - 1, "Na żywo: filtr strategii nie działa");
+  ok((await marks()) <= mAll && (await page.$$(".cfdcard.dim")).length === allF.length - 1, "Na żywo: filtr strategii nie działa");
   await page.reload(); await page.waitForSelector("#cfdF");
   ok((await page.$$("#cfdF input:checked")).length === 1, "Na żywo: wybór strategii nie jest zapamiętany");
   await page.click("#cfdAll"); await page.waitForTimeout(600);

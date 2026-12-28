@@ -306,10 +306,25 @@ def fetch(period: str = "60d") -> pd.DataFrame:
                 try:
                     q = _clean(yf.download(M.volume_from, period=period, interval="5m", auto_adjust=False, progress=False, prepost=False))
                     df["Volume"] = q["Volume"].reindex(df.index) if "Volume" in q else np.nan
+                    df.attrs["scale"] = etf_scale(df["Close"], q["Close"])
                 except Exception as e:  # noqa: BLE001
                     log.warning("Yahoo %s: %s", M.volume_from, e)
             return df
     return _clean(None)
+
+
+def etf_scale(index: pd.Series, etf: pd.Series) -> dict | None:
+    """Przelicznik ETF → indeks (np. QQQ → Nasdaq 100) z ostatnich wspólnych świec 5-min. Przeglądarka skleja
+    świece indeksu z transakcji ETF-u; liczenie z zamknięcia podanego przez Finnhub przesuwa wszystko, gdy jest ono nieaktualne."""
+    both = pd.concat([index, etf], axis=1, keys=["i", "e"]).dropna()
+    both = both[both["e"] > 0].tail(12)
+    if len(both) < 3:
+        return None
+    r = both["i"] / both["e"]
+    v = float(r.median())
+    if not np.isfinite(v) or v <= 0 or (r / v - 1).abs().median() > 0.001:     # rozjazd = coś nie tak z danymi
+        return None
+    return {"value": round(v, 6), "at": both.index[-1].strftime("%Y-%m-%dT%H:%M:%SZ"), "from": M.volume_from}
 
 
 FUTURES = {"US100": "NQ=F", "US30": "YM=F", "US500": "ES=F"}     # XTB wycenia CFD na indeksy USA według kontraktów terminowych
@@ -954,6 +969,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
     """Jeden rynek (bieżący M) do cfd.json."""
     basis = futures_basis() if fresh is None else None
     fresh = fetch() if fresh is None else fresh
+    scale = fresh.attrs.get("scale")
     df = merge(load_archive(), fresh)
     rows, today = run_history(df)
     led = read_ledger()
@@ -986,7 +1002,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "assist": {**session_params(df, rows)[1], "orb5m_model": orb5m_model(), "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
                       "early_close": {k: list(v) for k, v in EARLY_CLOSE.get(M.id, {}).items()},
                       "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id), "orb15d2": ORB15D2.get(M.id),
-                      "noise_days": NOISE_DAYS, "basis": basis},
+                      "noise_days": NOISE_DAYS, "basis": basis, "scale": scale},
            "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows),
            "_journal": {"live_start": live_start, "rows": [
                {k: x.get(k) for k in ("date", "strategy", "dir", "entry_time", "r", "reason", "mfe", "mae", "dur")}
