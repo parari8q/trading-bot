@@ -3,7 +3,7 @@
 import fs from "fs";
 import http from "http";
 import path from "path";
-import { chromium } from "playwright";
+import { chromium, devices } from "playwright";
 await import("../app/assist.js");
 const A = globalThis.Assist, fails = [];
 let checks = 0;
@@ -31,6 +31,16 @@ const now = Date.parse("2026-12-28T15:00:00Z");
 ok(A.scaleOf({ scale: { value: 41, at: "2026-12-24T18:00:00Z" } }, 24600, 590, now) === 41, "Przelicznik: nie używa wartości z bota");
 ok(A.scaleOf({ scale: { value: 41, at: "2026-12-01T18:00:00Z" } }, 24600, 600, now) === 41 && A.scaleOf({}, 24600, 600, now) === 41, "Przelicznik: brak wartości zapasowej");
 
+// --- świece 1-min ---
+const M0 = 1e12 - (1e12 % 3e5), mb = (i, p, h = p + 1, l = p - 1) => [M0 + i * 6e4, p, h, l, p];
+const mm = A.minuteBars([mb(0, 100), mb(1, 101)], [[M0 + 6e4, 10, 10.3, 9, 10.2], [M0 + 12e4, 10.2, 10.3, 10.1, 10.3], [M0 + 9e6, 1, 1, 1, 1]], 10, M0, M0 + 9e6);
+ok(mm.length === 3 && mm[1][4] === 102 && mm[2][4] === 103, "1 min: serwer i przeglądarka źle połączone");
+ok(A.minuteHoles([mb(0, 1), mb(1, 1), mb(5, 1)]).length === 1 && !A.minuteHoles(mm).length, "1 min: dziury");
+const five = [mb(0, 100), mb(1, 103), mb(2, 106), mb(3, 103), mb(4, 100), mb(5, 98)], mo = (o) => A.minuteOf({ entry_t: M0, entry: 106, exit_t: M0, exit: 100, reason: "stop", ...o }, five).map((t) => t && (t - M0) / 6e4);
+ok(mo({}).join() === "2,4", `1 min: wyjście przed wejściem albo zła minuta (${mo({})})`);
+ok(mo({ entry: 100, exit: 100, reason: "czas" }).join() === "0,4", "1 min: wyjście na koniec czasu to ostatnia minuta");
+ok(mo({ exit_t: null })[1] === null, "1 min: otwarta pozycja dostała wyjście");
+
 // --- cała ścieżka w przeglądarce: podstawiony Finnhub, zegar w środku sesji ---
 const ROOT = path.resolve(process.argv[2] || "_site");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webmanifest": "application/json" };
@@ -46,8 +56,8 @@ const day = new Date(Date.now() + 864e5); while ([0, 6].includes(day.getUTCDay()
 const ny = us.assist.prev_close, openT = A.sessionOpen(day.getTime(), us.assist.tz, us.assist.open), start = openT + 32 * 60e3;
 const K = ny / 600, MAX = 600.6 * K, date = new Date(openT).toISOString().slice(0, 10);
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-for (const [hash, name] of [["#/cfd/US100", "Na żywo"], ["#/asystent/US100", "Asystent"]]) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: "block" }), page = await ctx.newPage(), errs = [];
+for (const [hash, name, one] of [["#/cfd/US100", "Na żywo"], ["#/cfd/US100", "Na żywo 1 min", 1], ["#/cfd/US100", "Na żywo 1 min telefon", 2], ["#/asystent/US100", "Asystent"]]) {
+  const ctx = await browser.newContext({ ...(one === 2 ? devices["iPhone 13"] : { viewport: { width: 1280, height: 900 } }), serviceWorkers: "block" }), page = await ctx.newPage(), errs = [];
   page.on("pageerror", (e) => errs.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
   // zamknięcie ETF-u z Finnhub sprzed dwóch sesji: bez przelicznika z bota wszystko przesunęłoby się w górę
@@ -63,17 +73,38 @@ for (const [hash, name] of [["#/cfd/US100", "Na żywo"], ["#/asystent/US100", "A
     const hist = []; for (let t = openT + 1000; t < start; t += 10e3) hist.push([p(t), t]);
     setTimeout(() => send(hist), 300);
     setTimeout(() => { send([[618, start + 100, 9e6]]); send([[p(start), start + 300], [618, start + 400, 9e6], [618, start + 400, 9e6], [p(start), start + 900]]); sent++; }, 900);
+    page.exposeFunction("testTick", () => send([[p(start) + 0.05, start + 27e3], [p(start) + 0.06, start + 61e3]])).catch(() => {});
   }));
   await page.addInitScript((d) => { const R = Date; window.Date = class extends R { constructor(...x) { if (x.length) super(...x); else super(R.now() + d); } static now() { return R.now() + d; } }; }, start + 1000 - Date.now());
   await page.addInitScript(() => { if (!localStorage.getItem("asystent")) localStorage.setItem("asystent", JSON.stringify({ key: "k", on: true })); });
+  if (one) {
+    await page.addInitScript(() => localStorage.setItem("cfd-tf", "1"));
+    await ctx.route(/data\/m1\/US100\.json/, (r) => r.fulfill({ json: { days: { [date]: Array.from({ length: 10 }, (_, i) => [openT + i * 6e4, ny, ny + 3, ny - 3, ny + 1, 5]) }, gap_etf: { typ: 1.5, p95: 5, n: 900 }, gap_fut: { typ: 2.5, p95: 8, n: 900 } } }));
+  }
   await page.goto(base + hash);
   await page.waitForFunction(() => window.appChart && window.appChart.getDataList().length >= 6, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak świec na żywo ${errs.join(" | ")}`));
   await page.waitForTimeout(1500);
   const bars = () => page.evaluate(() => window.appChart.getDataList().map((b) => [b.timestamp, b.high, b.low, b.close]));
   const b1 = await bars(), top = Math.max(...b1.map((b) => b[1]));
-  ok(sent > 0 && b1.length === 7 && top < MAX, `${name}: błędna cena wystrzeliła wykres: najwyżej ${top}, powinno być poniżej ${MAX.toFixed(1)} (${b1.length} świec)`);
+  ok(sent > 0 && (one || b1.length === 7) && top < MAX, `${name}: błędna cena wystrzeliła wykres: najwyżej ${top}, powinno być poniżej ${MAX.toFixed(1)} (${b1.length} świec)`);
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${hash.slice(2, 5)}.png` });
-  if (hash.startsWith("#/cfd")) {                // nowe świece z serwera zastępują te z przeglądarki, bez przeładowania strony
+  if (one) {
+    const gap = b1.filter((b, i) => i && b[0] - b1[i - 1][0] !== 6e4).length, wick = Math.max(...b1.slice(-3).map((b) => (b[1] - b[2]) / K));
+    ok(b1.length === 33 && !gap, `${name}: ${b1.length} świec 1-min zamiast 33, dziur ${gap}`);
+    ok(Math.abs(b1[3][1] - (ny + 3)) < 0.01, `${name}: minuty z serwera nie mają pierwszeństwa`);
+    ok(top < MAX && wick < 0.5, `${name}: błędna cena na świecy 1-min (najwyżej ${top}, knot ${wick})`);
+    await page.evaluate(() => window.testTick()); await page.waitForTimeout(400);
+    const b2 = await bars();
+    ok(b2.length === 34 && b2[33][0] - b2[32][0] === 6e4, `${name}: nowa minuta nie dodała świecy (${b2.length})`);
+    ok(b2[32][3] !== b1[32][3], `${name}: poprzednia minuta nie dostała ostatniej ceny z paczki`);
+    ok(/strategie dalej liczą/.test(await page.textContent("#cfdM1")), `${name}: brak opisu`);
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name}: strona przewija się w bok`);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-m1-${one}.png` });
+    await page.click('#cfdTf [data-tf="5"]'); await page.waitForTimeout(700);
+    ok((await bars()).length === 7, `${name}: powrót do 5 min`);
+    await page.click('#cfdTf [data-tf="1"]'); await page.waitForTimeout(700);
+    ok((await bars()).length === 34, `${name}: powrót do 1 min`);
+  } else if (hash.startsWith("#/cfd")) {                // nowe świece z serwera zastępują te z przeglądarki, bez przeładowania strony
     const sb = b1.slice(0, 6).map((b) => [b[0], ny + 1, ny + 2, ny - 2, ny + 1, 1]);
     box.today = { date, complete: false, prev_close: ny, sigma: us.assist.sigma, ema_seed: null, last_bar: new Date(sb[5][0]).toISOString(), open_t: openT, bars: sb, trades: [] };
     box.gen = "2026-12-28T14:15:00Z";

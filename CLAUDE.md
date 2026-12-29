@@ -54,6 +54,11 @@ Te zasady obowiązują w każdej sesji.
 - Finnhub pozwala na jedno połączenie na klucz: używaj `NOTIFY.socket(klucz)`, nigdy własnego `new WebSocket`.
 - `app/market.js`: widoki #/rynek, #/skaner, #/alerty i panel alertu na wykresie. To podgląd, nie sygnały strategii.
 
+## Świece 1-min w Na żywo (29.12.2026)
+- Tylko podgląd: strategie, sygnały i dziennik na niby liczą na świecach 5-min. Serwer: `cfd.fetch_minutes` → `m1/<rynek>.json`
+  (tylko eksport `--live`), przeglądarka: `NOTIFY.minutes(etf)` (ceny ETF-u, ciaśniejszy odsiew), łączenie: `Assist.minuteBars`.
+  Test: `node tests/live.mjs _site`.
+
 ## Dodatek do przeglądarki przy XTB (28.12.2026)
 - `dodatek-xtb/`: boczny panel przeglądarki z sygnałem, stopem i celem. `app.js` (`xpSend`) → `most.js` → pamięć dodatku → `panel.js`.
   Nakładka na stronie XTB (1.0.x) znikała u właściciela, dlatego od 1.1.0 dodatek nie działa na stronie XTB wcale.
