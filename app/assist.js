@@ -3,6 +3,9 @@
 (function (root) {
   'use strict';
 
+  // Strategie z pozycją do 5 minut: wyjście zawsze na zamknięciu świecy wejścia
+  const SCALP = ['szum5', 'last5'];
+
   // Minuta otwarcia sesji (UTC, ms) dla dnia, w którym wypada `t`, w strefie rynku.
   function sessionOpen(t, tz, open) {
     const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -153,6 +156,28 @@
         if (r1 !== 0) add('mom', r1 > 0 ? 1 : -1, i1530, 0.004 * O(i1530), null, eod);
       }
     }
+    // 4b) pozycje do 5 minut (jak _scalp w bot/cfd.py)
+    if (cfg.scalp_from && new Intl.DateTimeFormat('en-CA', { timeZone: cfg.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(openT)) >= cfg.scalp_from) {
+      const NB = 6, go = (key, d, i, x) => {
+        let sd = 0;
+        for (let q = i - NB; q < i; q++) sd += (H(q) - L(q)) / NB;
+        const m = out.length;
+        add(key, d, i, sd, null, i);
+        if (out.length > m) Object.assign(out[m], x);
+      };
+      if (prevClose && sigma && Object.keys(sigma).length) {
+        const up = Math.max(O(0), prevClose), dn = Math.min(O(0), prevClose);
+        let was = 0;
+        for (let j = 0; j < n; j++) {
+          const k = off(j), s = sigma[String(k)];
+          if (k < 25 || (k + BM) % 30 || s == null || j + 1 > last || j >= eod || j >= nClosed || j + 1 < NB) continue;
+          const upper = up * (1 + s), lower = dn * (1 - s), z = C(j) > upper ? 1 : C(j) < lower ? -1 : 0;
+          if (z && z !== was) go('szum5', z, j + 1, { upper, lower });
+          was = z;
+        }
+      }
+      if (eod >= NB && eod <= last && eod - 1 < nClosed && C(eod - 1) !== O(eod - NB)) go('last5', C(eod - 1) > O(eod - NB) ? 1 : -1, eod);
+    }
     // 5) wyjście z szumu (i wersja z twardym stopem)
     const nd = cfg.noise_days || 14;
     for (const [nkey, hard, give] of [['noise', false, false], ['noise1r', true, false], ['noise1g', true, true]]) if (prevClose && sigma && Object.keys(sigma).length) {
@@ -273,6 +298,17 @@
         add(key, 1, Math.max(op, prevClose) * (1 + s), openT + (q + BM) * 60e3); add(key, -1, Math.min(op, prevClose) * (1 - s), openT + (q + BM) * 60e3);
       }
     }
+    // pozycje do 5 minut: Szum 5 min tylko przy świeżym wyjściu za granicę, ostatnie 5 minut – cena z początku ostatnich 30 minut
+    if (cfg.scalp_from && new Intl.DateTimeFormat('en-CA', { timeZone: cfg.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(openT)) >= cfg.scalp_from) {
+      let q = Math.max(k, 25); while ((q + BM) % 30) q += BM;
+      const s = prevClose && sigma && sigma[String(q)], up = Math.max(b[0][1], prevClose), dn = Math.min(b[0][1], prevClose);
+      if (s != null && s !== false && q < sessMin - BM) {
+        const j = (q - 30) / BM, s0 = q >= 55 ? sigma[String(q - 30)] : null, c = s0 != null && b[j] ? b[j][4] : null;
+        if (c == null || c <= up * (1 + s0)) add('szum5', 1, up * (1 + s), openT + (q + BM) * 60e3);
+        if (c == null || c >= dn * (1 - s0)) add('szum5', -1, dn * (1 - s), openT + (q + BM) * 60e3);
+      }
+      if (k === sessMin - 2 * BM && nc >= 6) { add('last5', 1, b[nc - 5][1], end); add('last5', -1, b[nc - 5][1], end); }
+    }
     // EMA: cena zamknięcia, przy której EMA 14 przetnie EMA 50 po właściwej stronie EMA 200
     const st = opt.ema || cfg.ema;
     if (st && (st.nd || 0) >= 3 && nc >= 2 && k >= 10 && k < sessMin - 30 && !open('emax') && done.filter(t => t.strategy === 'emax').length < 3) {
@@ -335,7 +371,7 @@
     return s && s.value > 0 && now - Date.parse(s.at) < 6 * 864e5 ? s.value : prev / pc;
   }
 
-  const api = { simulate, ahead, addTick, tickFilter, mergeBars, scaleOf, sessionOpen, sessMinFor };
+  const api = { SCALP, simulate, ahead, addTick, tickFilter, mergeBars, scaleOf, sessionOpen, sessMinFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Assist = api;
 })(typeof window !== 'undefined' ? window : globalThis);

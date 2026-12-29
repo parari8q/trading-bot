@@ -231,3 +231,36 @@ def test_orb5m_same_in_browser(tmp_path, monkeypatch):
     assert any(b["strategy"] == "orb5m" for s in out["_replay"]["sessions"] for b in s["bots"])
     p = subprocess.run(["node", str(root / "tests" / "assist_parity.mjs"), str(tmp_path / "out")], capture_output=True, text=True, cwd=root)
     assert p.returncode == 0, p.stderr
+
+
+def test_scalp_holds_one_bar_starts_on_date_and_matches_browser(tmp_path, monkeypatch):
+    """Pozycje do 5 minut: tylko US100, od SCALP_FROM, wyjście w świecy wejścia, bez zaglądania w przyszłość, te same w przeglądarce."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    df = _bars(days=40)
+    assert not [r for r in C.run_history(df)[0] if r["strategy"] in C.SCALP]        # przed startem nie grają
+    monkeypatch.setattr(C, "SCALP_FROM", "2026-10-01")
+    mine = [r for r in C.run_history(df)[0] if r["strategy"] in C.SCALP]
+    assert {r["strategy"] for r in mine} == set(C.SCALP)
+    assert all(r["dur"] == 5 and r["entry_t"] == r["exit_t"] and r["reason"] in ("czas", "stop") for r in mine)
+    days = [d for _, d in C.split_days(df)]
+    day, prev, pc = days[30], days[:30], float(days[29]["Close"].iloc[-1])
+    full = C._scalp(day, pc, prev, 77)
+    changed = day.copy()
+    changed.iloc[50:] *= 1.05                                                        # późniejsze świece nie zmieniają wcześniejszych sygnałów
+    assert [x for x in C._scalp(changed, pc, prev, 77) if x[2] < 50] == [x for x in full if x[2] < 50]
+    with C.use("US30"):
+        assert not [r for r in C.run_history(df)[0] if r["strategy"] in C.SCALP]
+    if not shutil.which("node"):
+        return
+    root = Path(C.__file__).resolve().parents[1]
+    out = C._export_one(df, pd.Timestamp("2026-12-01", tz="UTC"))
+    (tmp_path / "replay").mkdir()
+    (tmp_path / "cfd.json").write_text(json.dumps({"markets": [{"id": "US100", "assist": out["assist"]}]}))
+    (tmp_path / "replay" / "US100.json").write_text(json.dumps(out["_replay"]))
+    for t in ("assist_parity.mjs", "ahead.mjs", "levels.mjs"):
+        p = subprocess.run(["node", str(root / "tests" / t), str(tmp_path)], capture_output=True, text=True, cwd=root)
+        assert p.returncode == 0, p.stderr
+        assert t != "ahead.mjs" or ("szum5" in p.stdout and "last5" in p.stdout), p.stdout

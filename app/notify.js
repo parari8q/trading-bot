@@ -202,7 +202,7 @@
       const s = E.m.strategies.find(x => x.id === t.strategy); if (!s) continue;
       if (!old(t.entryT)) cfdIn(E.m, s, t);
       // koniec sesji zapowiada przypomnienie 15 min wcześniej (remind), więc samo zamknięcie wpisujemy po cichu
-      if (final(t)) { if (!old(t.exitT)) cfdOut(E.m, s, t, t.r, t.reason === "czas" && t.strategy !== "gap"); }
+      if (final(t)) { if (!old(t.exitT)) cfdOut(E.m, s, t, t.r, t.reason === "czas" && t.strategy !== "gap" && !Assist.SCALP.includes(t.strategy)); }
       else if (t.strategy === "gap" && lastOff >= 55) cfdOut(E.m, s, { ...t, exitT: null, reason: "czas" }, null);
     }
   }
@@ -333,7 +333,7 @@
           if (!s || !(cfg().cfd[m.id] || []).includes(s.id)) continue;
           const tr = { dir: x.dir, entry: x.entry, stop: x.stop, target: x.target, entryT: x.entry_t, exitT: x.exit_t, reason: x.reason };
           if (!old(x.entry_t)) cfdIn(m, s, tr);
-          if (!x.open && x.exit_t && !old(x.exit_t)) cfdOut(m, s, tr, x.r, x.reason === "czas" && s.id !== "gap");
+          if (!x.open && x.exit_t && !old(x.exit_t)) cfdOut(m, s, tr, x.r, x.reason === "czas" && s.id !== "gap" && !Assist.SCALP.includes(s.id));
         }
       }
     }
