@@ -1,49 +1,44 @@
-📊 Plan: GPW 28.12, USA 25.12 (zamknięcie 24.12)
-🌡 VIX 14.8 – spokojnie (-27% w tydzień)
+📊 Plan: GPW 29.12, USA 29.12 (zamknięcie 28.12)
+🌡 VIX 15.4 – spokojnie (-11% w tydzień)
 
 A – odbicie (👑 A1):
-  🟢 KUP Żabka (ZAB): limit 31.44 zł, SL 30.79 zł (-2.1%), 15 szt. = ~472 zł, ryzyko ~10 zł
-     Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 31.46 zł), najpóźniej ok. 13.01 (10 sesji).
-     🧠 Model: 21% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
-     📰 Brak świeżych wiadomości.
+  🔴 SPRZEDAJ Żabka (ZAB) na otwarciu – cel osiągnięty (odbicie); anuluj SL w XTB
   Otwarte:
-   • Pepco (PCO): wejście 49.07 zł, teraz +0.1%, SL 43.49 zł, sprzedaż po zamknięciu > 50.28 zł; max 9 sesji
+   • Pepco (PCO): wejście 49.07 zł, teraz -0.9%, SL 43.49 zł, sprzedaż po zamknięciu > 49.61 zł; max 8 sesji
 B – wybicie (👑 B1): brak sygnałów
   Otwarte:
-   • Orange Polska (OPL): wejście 18.42 zł, teraz +1.5%, SL 17.17 zł (przesuń w XTB); max 13 sesji
+   • Orange Polska (OPL): wejście 18.42 zł, teraz +2.1%, SL 17.35 zł (przesuń w XTB); max 12 sesji
 
 🔍 Prawie sygnały (info; szanse z 12 lat historii):
-  • B: Allegro (ALE) – brak ~0.4% wzrostu do rocznego szczytu; sygnał w 5 ses.: 22% (n=371); po sygnale (spokojnie): 44% zysk., śr. +0.3% (n=239)
-  • B: Visa (V) – brak ~0.0% wzrostu do rocznego szczytu; sygnał w 5 ses.: 19% (n=59); po sygnale (spokojnie): 49% zysk., śr. +1.4% (n=199)
-  • B: CD Projekt (CDR) – brak ~1.6% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1546); po sygnale (spokojnie): 44% zysk., śr. +0.3% (n=239)
+  • B: Allegro (ALE) – brak ~1.2% wzrostu do rocznego szczytu; sygnał w 5 ses.: 19% (n=1202); po sygnale (spokojnie): 44% zysk., śr. +0.3% (n=239)
+  • B: PGE – brak ~2.0% wzrostu do rocznego szczytu; sygnał w 5 ses.: 16% (n=1882); po sygnale (spokojnie): 44% zysk., śr. +0.3% (n=239)
+  • B: CD Projekt (CDR) – brak ~2.3% wzrostu do rocznego szczytu; sygnał w 5 ses.: 15% (n=2091); po sygnale (spokojnie): 44% zysk., śr. +0.3% (n=239)
 
 ⚠️ Dane:
   • USA: brak świeżych notowań, pomijane: AES Corporation (AES), Bio-Techne (TECH)
   • kurs zamrożony (wezwanie/przejęcie/zawieszenie?), pomijane: PTC Inc. (PTC), Bio-Techne (TECH)
 
 💼 Na niby (start 1000 zł):
-  👑 A1: 990 zł (-1.0%), 2 tr., od 06.11
-  👑 B1: 966 zł (-3.4%), 2 tr., od 06.11
+  👑 A1: 989 zł (-1.1%), 2 tr., od 06.11
+  👑 B1: 968 zł (-3.2%), 2 tr., od 06.11
   🥊 A3: 993 zł (-0.7%), 1 tr., od 06.11
-  🥊 A4: 1000 zł (+0.0%), 0 tr., od 11.11
-     • Pepco (PCO) 3 szt. 23.12 po 49.07 zł, teraz +0.1%, SL 43.49 zł
-  🥊 B4: 985 zł (-1.5%), 1 tr., od 11.11
-     • Orange Polska (OPL) 14 szt. 15.12 po 18.42 zł, teraz +1.5%, SL 17.17 zł
-  🧪 C1: 1002 zł (+0.2%), 4 tr., od 11.11
-     ✔️ zamknięta: Orange Polska (OPL) +13.2% (+32.65 zł), limit czasu, 20 ses.
-     • Dino Polska (DNP) 6 szt. 15.12 po 37.06 zł, teraz +0.8%, SL 34.21 zł
-     • PGE 13 szt. 17.12 po 16.40 zł, teraz +0.9%, SL 14.90 zł
-  🥊 B5: 998 zł (-0.2%), 2 tr., od 13.11
-     • Orange Polska (OPL) 14 szt. 15.12 po 18.42 zł, teraz +1.5%, SL 17.17 zł
-     • Cyber_Folks (CBF) 1 szt. 15.12 po 232.90 zł, teraz +9.5%, SL 229.41 zł
-     • Grupa Pracuj (GPP) 3 szt. 18.12 po 59.68 zł, teraz +5.2%, SL 57.35 zł
-  🧪 C2: 1045 zł (+4.5%), 5 tr., od 13.11
-     • Auto Partner (APR) 8 szt. 15.12 po 28.23 zł, teraz +9.8%, SL 28.45 zł
-     • PGE 13 szt. 17.12 po 16.40 zł, teraz +0.9%, SL 14.90 zł
-     • Voxel (VOX) 1 szt. 23.12 po 152.26 zł, teraz +1.8%, SL 139.90 zł
-  🥊 C3: 1027 zł (+2.7%), 3 tr., od 20.11
-     ✔️ zamknięta: Orange Polska (OPL) +13.2% (+32.65 zł), limit czasu, 20 ses.
-     ✔️ zamknięta: Pepco (PCO) -3.9% (-10.19 zł), stop loss, 18 ses.
-     • Dino Polska (DNP) 7 szt. 22.12 po 36.81 zł, teraz +1.5%, SL 33.97 zł
+  🥊 A4: 999 zł (-0.1%), 0 tr., od 11.11
+     • Pepco (PCO) 3 szt. 23.12 po 49.07 zł, teraz -0.9%, SL 43.49 zł
+  🥊 B4: 987 zł (-1.3%), 1 tr., od 11.11
+     • Orange Polska (OPL) 14 szt. 15.12 po 18.42 zł, teraz +2.1%, SL 17.35 zł
+  🧪 C1: 1017 zł (+1.7%), 4 tr., od 11.11
+     • Dino Polska (DNP) 6 szt. 15.12 po 37.06 zł, teraz +1.8%, SL 34.62 zł
+     • PGE 13 szt. 17.12 po 16.40 zł, teraz +6.6%, SL 15.65 zł
+  🥊 B5: 1005 zł (+0.5%), 2 tr., od 13.11
+     • Orange Polska (OPL) 14 szt. 15.12 po 18.42 zł, teraz +2.1%, SL 17.35 zł
+     • Cyber_Folks (CBF) 1 szt. 15.12 po 232.90 zł, teraz +11.1%, SL 233.54 zł
+     • Grupa Pracuj (GPP) 3 szt. 18.12 po 59.68 zł, teraz +6.2%, SL 57.95 zł
+  🧪 C2: 1058 zł (+5.8%), 5 tr., od 13.11
+     • Auto Partner (APR) 8 szt. 15.12 po 28.23 zł, teraz +9.4%, SL 28.45 zł
+     • PGE 13 szt. 17.12 po 16.40 zł, teraz +6.6%, SL 15.65 zł
+     • Voxel (VOX) 1 szt. 23.12 po 152.26 zł, teraz +2.9%, SL 141.12 zł
+  🥊 C3: 1043 zł (+4.3%), 3 tr., od 20.11
+     • Dino Polska (DNP) 7 szt. 22.12 po 36.81 zł, teraz +2.5%, SL 33.97 zł
+     • PGE 14 szt. 28.12 po 16.52 zł, teraz +5.9%, SL 15.06 zł
 👑 mistrz (sygnały wyżej) · 🥊 pretendent · 🧪 eksperyment (tylko na niby). Litera w ID = strategia.
 Sygnały z reguł, nie porada. Limit = ostatnie zamknięcie. W nawiasie symbol w XTB.
