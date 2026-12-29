@@ -135,6 +135,8 @@ nav a i { font-style: normal; margin-right: 5px; }
 .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; margin: 0 0 12px; }
 .seg a { color: var(--muted); padding: 6px 14px; border-radius: 8px; }
 .seg a.on { background: var(--panel2); color: var(--text); }
+.seg.tfseg { display: inline-flex; margin: 0 0 6px; } .tfseg button { background: none; border: 0; color: var(--muted); padding: 5px 14px; border-radius: 8px; font: inherit; cursor: pointer; }
+.tfseg button.on { background: var(--panel2); color: var(--text); }
 .today { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-bottom: 6px; }
 .tcard { display: block; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 a.tcard:hover { border-color: var(--muted); }

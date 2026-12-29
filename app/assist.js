@@ -321,6 +321,28 @@
     };
   }
 
+  // Świece 1-min do wykresu (nie do sygnałów): serwer (indeks) + transakcje ETF-u z przeglądarki przeliczone na indeks.
+  function minuteBars(srv, etf, k, openT, closeT) {
+    return mergeBars(srv || [], k > 0 ? etf || [] : [], k).filter(b => b[0] >= openT && b[0] < closeT);
+  }
+  // Brakujące minuty w środku wykresu: [[od, do], …] (ms)
+  function minuteHoles(bars) {
+    const out = [];
+    for (let i = 1; i < bars.length; i++) if (bars[i][0] - bars[i - 1][0] > 2 * 60e3) out.push([bars[i - 1][0] + 60e3, bars[i][0]]);
+    return out;
+  }
+  // Zagrania są liczone na świecach 5-min, więc ich czas to początek pięciominutówki. Na wykresie 1-min znacznik ma stać
+  // przy minucie, w której cena naprawdę doszła do wejścia albo wyjścia. Zwraca [czas wejścia, czas wyjścia].
+  function minuteOf(tr, bars, BM = 5) {
+    const find = (t, px, from, atEnd) => {
+      const w = bars.filter(b => b[0] >= Math.max(t, from) && b[0] < t + BM * 60e3);
+      if (!w.length) return t;
+      return (atEnd ? w[w.length - 1] : w.find(b => b[3] <= px && px <= b[2]) || w[0])[0];
+    };
+    const a = find(tr.entry_t, tr.entry, 0, false);
+    return [a, tr.exit_t ? find(tr.exit_t, tr.exit, a, tr.reason === 'czas') : tr.exit_t];
+  }
+
   // Świece z serwera (indeks) mają pierwszeństwo przed sklejonymi w przeglądarce. Wyjątek: ostatnia z serwera,
   // bo mogła być jeszcze niepełna w chwili eksportu. f: poprawka na zmianę przelicznika świec z przeglądarki.
   function mergeBars(srv, own, f = 1) {
@@ -335,7 +357,7 @@
     return s && s.value > 0 && now - Date.parse(s.at) < 6 * 864e5 ? s.value : prev / pc;
   }
 
-  const api = { simulate, ahead, addTick, tickFilter, mergeBars, scaleOf, sessionOpen, sessMinFor };
+  const api = { simulate, ahead, addTick, tickFilter, mergeBars, minuteBars, minuteHoles, minuteOf, scaleOf, sessionOpen, sessMinFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Assist = api;
 })(typeof window !== 'undefined' ? window : globalThis);
