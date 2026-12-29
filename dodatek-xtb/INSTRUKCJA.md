@@ -10,6 +10,7 @@ Działa w Chrome i Edge na komputerze.
 
 ## Na co dzień
 - Kliknij ikonę dodatku. Z boku okna otworzy się panel, który zostaje przy przełączaniu kart, także na XTB.
+- Panel dzwoni przy nowym sygnale i przy zamknięciu pozycji, także gdy na wierzchu jest XTB. Pasek u góry włącza i wyłącza dźwięk. Jeśli jest pomarańczowy, kliknij go raz.
 - Aplikacja musi być otwarta w tej samej przeglądarce, z włączonym Asystentem albo na „Na żywo”.
 - Panel pokazuje strategie zaznaczone w ustawieniach Asystenta.
 - Kliknięcie ceny ją kopiuje. Zlecenie wpisujesz i zatwierdzasz samodzielnie.

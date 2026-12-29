@@ -14,11 +14,14 @@
   .d{font-weight:700}.c{display:flex;gap:6px;margin-top:7px}
   .c button{all:unset;cursor:pointer;flex:1;text-align:center;background:#263341;border-radius:6px;padding:5px 2px}.c button:hover{background:#32445a}
   .c span{display:block;font-size:12px;color:#9aa7b4}
+  #snd{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:8px 12px;font-size:13px;color:#9aa7b4;background:#19212a}#snd:hover{background:#263341}
+  #snd.need{color:#12181f;background:#ffb454;font-weight:700}
   #msg{position:sticky;bottom:0;padding:8px 12px;background:#12181f;color:#7ee2b8}#msg:empty{display:none}
 </style>
 </head>
 <body>
 <h1>Sygnały CFD</h1>
+<button id="snd" type="button"></button>
 <div id="b"></div>
 <div id="msg" role="status"></div>
 <script src="panel.js"></script>

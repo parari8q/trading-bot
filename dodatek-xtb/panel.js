@@ -8,7 +8,7 @@
   const body = document.getElementById('b'), msg = document.getElementById('msg');
 
   const hm = t => new Date(t).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
-  let data = {}, shown = '', msgT = null;
+  let data = {}, loaded = false, shown = '', msgT = null;
 
   async function copy(v) {
     let ok = false;
@@ -38,6 +38,54 @@
     if (!s.stop) e.append(h('div', 'warn', 'Ta strategia gra bez stop lossa.'));
     return e;
   }
+  // --- dźwięk: gra panel, bo jest otwarty obok XTB, a karta aplikacji bywa w tle albo zablokowana ---
+  // Chromium pozwala dodatkom grać bez kliknięcia. Gdyby jakaś przeglądarka blokowała, pasek prosi o kliknięcie.
+  const LOUD = 20 * 60e3, SAME = 10 * 60e3, sndB = document.getElementById('snd');
+  let ac = null, sound = true, heard = null;
+  const ready = () => !!ac && ac.state === 'running';
+  function sndLabel() {
+    const t = !sound ? '🔇 Dźwięk wyłączony. Kliknij, żeby włączyć' : ready() ? '🔊 Dźwięk włączony. Kliknij, żeby wyłączyć' : '🔇 Kliknij tutaj, żeby włączyć dźwięk sygnałów';
+    if (sndB.textContent !== t) sndB.textContent = t;
+    sndB.classList.toggle('need', sound && !ready());
+  }
+  async function unlock() {
+    try { ac = ac || new AudioContext(); if (ac.state !== 'running') await ac.resume(); } catch { /* brak dźwięku w przeglądarce */ }
+    sndLabel();
+  }
+  function chime(up) {
+    if (!sound || !ac) return;
+    if (!ready()) { ac.resume().catch(() => {}); return; }
+    [0, 0.22, 0.6, 0.82].forEach((d, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d;
+      o.connect(g); g.connect(ac.destination);
+      o.frequency.value = up ? (i % 2 ? 1175 : 880) : (i % 2 ? 440 : 660);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.start(t); o.stop(t + 0.22);
+    });
+  }
+  sndB.addEventListener('click', async e => {
+    e.stopPropagation();
+    if (sound && !sndB.classList.contains('need')) sound = false;    // decyduje to, co widać na przycisku
+    else { sound = true; await unlock(); chime(true); }
+    chrome.storage.local.set({ dzwiek: sound }); sndLabel();
+  });
+  document.addEventListener('click', () => { if (sound && !ready()) unlock(); });
+  // Nowy sygnał albo koniec pozycji = jeden dźwięk. To, co było już przy otwarciu panelu, pomijamy.
+  function hear(ms) {
+    const first = !heard, now = Date.now(); let play = null;
+    heard = heard || [];
+    if (!ms.some(m => m.demo)) heard = heard.filter(x => !x.demo);      // tryb próbny można puścić drugi raz
+    for (const m of ms) for (const s of m.signals || []) {
+      const st = s.done || s.closeNow ? 2 : 1;
+      const x = heard.find(y => y.id === m.id && y.demo === m.demo && y.name === s.name && y.dir === s.dir && Math.abs(y.t - s.t) <= SAME);
+      if (!x) {
+        heard.push({ id: m.id, demo: m.demo, name: s.name, dir: s.dir, t: s.t, st });
+        if (!first && st === 1 && (m.demo || now - s.t < LOUD)) play = s.dir > 0 ? 'up' : 'down';
+      } else if (st > x.st) { x.st = st; play = play || 'down'; }
+    }
+    if (heard.length > 200) heard = heard.slice(-100);
+    if (play && !first) chime(play === 'up');
+  }
   const openApp = () => { const p = h('p'), a = h('a', '', 'Otwórz Asystenta'); a.href = 'https://parari8q.github.io/trading-bot/#/asystent/US100'; a.target = '_blank'; a.rel = 'noopener'; p.append(a); return p; };
   function render() {
     const now = Date.now(), all = Object.values(data).filter(Boolean), best = new Map();
@@ -47,6 +95,8 @@
       if (m.state !== 'off' && now - m.at < STALE && (!o || m.at > o.at)) best.set(k, m);
     }
     const ms = [...best.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (loaded) hear(ms);
+    sndLabel();
     const view = ms.map(m => ({ ...m, at: 0, tickAt: 0, old: m.state === 'live' && !m.demo && (!m.tickAt || now - m.tickAt > 60e3) }));
     const last = all.filter(m => !m.demo && now - m.at < 12 * 36e5).sort((a, b) => b.at - a.at)[0];
     const why = view.length || !last ? '' : last.state !== 'off' ? 'sleep' : now - last.at < OFF ? 'join' : 'off';
@@ -83,6 +133,8 @@
   });
   chrome.storage.local.get(null).then(all => {
     for (const k of Object.keys(all)) if (k.startsWith('rynek:') && !data[k]) data[k] = all[k];
+    sound = all.dzwiek !== false; loaded = true;
+    unlock();
     render(); setInterval(render, 1000);
   });
 })();

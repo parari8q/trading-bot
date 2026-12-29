@@ -53,6 +53,14 @@ const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent("serviceworker", { 
 ok((await sw.evaluate(() => chrome.sidePanel.getPanelBehavior())).openPanelOnActionClick === true, "Ikona dodatku nie otwiera panelu");
 const panel = await ctx.newPage();
 panel.on("pageerror", (e) => errs.push("Panel: " + e.message));
+// Playwright daje stronie „gest użytkownika” przy każdym evaluate, więc blokadę dźwięku do pierwszego kliknięcia podstawiamy
+await panel.addInitScript(() => {
+  let klik = false; addEventListener("pointerdown", (e) => { klik = klik || e.isTrusted; }, true);
+  const st = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state").get;
+  Object.defineProperty(AudioContext.prototype, "state", { get() { return klik ? st.call(this) : "suspended"; } });
+});
+await panel.addInitScript(() => { window.dzw = 0; const f = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { window.dzw++; return f.apply(this, a); }; });
+const rings = () => panel.evaluate(() => window.dzw / 4);
 await panel.setViewportSize({ width: 360, height: 800 });
 await panel.goto(`chrome-extension://${new URL(sw.url()).host}/panel.html`);
 const text = () => panel.innerText("body");
@@ -61,6 +69,11 @@ async function until(re, ms = 15000) {
   return null;
 }
 ok(await until(/Brak połączenia z aplikacją/), "Panel: brak informacji, że aplikacja nie jest połączona");
+
+// dźwięk: bez kliknięcia przeglądarka go blokuje i panel mówi o tym wprost
+ok(await until(/Kliknij tutaj, żeby włączyć dźwięk/, 3000), "Panel: brak informacji o zablokowanym dźwięku");
+await panel.click("#snd");
+ok(await until(/Dźwięk włączony/, 3000) && (await rings()) === 1, "Panel: kliknięcie nie włącza dźwięku");
 
 // hasło i pola na stronie XTB
 await xtb.fill("#u", "jan@example.com"); await xtb.type("#p", "TajneHaslo123"); await xtb.fill("#cena", "1");
@@ -118,6 +131,19 @@ for (const p of [app, app2]) await say(p, { state: "wait", openT: Date.UTC(2026,
 ok(await until(/Czeka na sesję \(15:30\)/, 4000), "Panel: brak oczekiwania na sesję");
 await app2.close(); await new Promise((r) => setTimeout(r, 1500));
 ok(/Czeka na sesję/.test(await text()), "Panel: zamknięcie drugiej karty zgasiło pierwszą");
+// dźwięk przy karcie XTB na wierzchu: nowy sygnał i wyjście po razie, powtórka tego samego i stary sygnał po cichu
+await xtb.bringToFront();
+{
+  const sig = { entry: "10.5", dir: 1, name: "dzwonek", fresh: true, t: Date.now() }, r0 = await rings();
+  const n = async (signals) => { await say(app, { state: "live", price: "10.5", signals }); await new Promise((r) => setTimeout(r, 400)); return (await rings()) - r0; };
+  ok((await n([sig])) === 1, "Dźwięk: nowy sygnał milczy");
+  ok((await n([{ ...sig, fresh: false, t: sig.t + 300e3 }])) === 1, "Dźwięk: ten sam sygnał dzwoni drugi raz");
+  ok((await n([{ ...sig, done: true }])) === 2, "Dźwięk: koniec pozycji milczy");
+  ok((await n([{ ...sig, name: "dawny", t: Date.now() - 3600e3 }])) === 2, "Dźwięk: sygnał sprzed godziny dzwoni");
+  await panel.click("#snd");
+  ok((await n([{ ...sig, name: "cichy" }])) === 2 && /Dźwięk wyłączony/.test(await text()), "Dźwięk: wyłącznik nie działa");
+  await panel.click("#snd");
+}
 await say(app, { state: "off" });
 ok(await until(/Łączę z aplikacją/, 3000) && await until(/Asystent nie działa/, 9000), "Panel: brak opisu po wyjściu z Asystenta");
 await say(app, { state: "live", price: "100.5", signals: [{ entry: "10.5", dir: 1, name: "stary", fresh: true }] });
@@ -151,7 +177,7 @@ for (const [hash, name] of [["#/asystent/US100", "Asystent"], ["#/cfd/US100", "N
   await live.addInitScript((d) => { const R = Date; window.Date = class extends R { constructor(...x) { if (x.length) super(...x); else super(R.now() + d); } static now() { return R.now() + d; } }; }, now - Date.now());
   await live.addInitScript(() => { const ids = ["orb30", "orb30s", "noise", "noise1r"]; localStorage.setItem("asystent", JSON.stringify({ key: "k", on: true, "s-US100": ids })); });
   await live.goto("https://parari8q.github.io/trading-bot/" + hash);
-  const x = await until(/US100[\s\S]*Wejście/, 12000);
+  const r0 = await rings(), x = await until(/US100[\s\S]*(Wejście|zagranie zakończone)/, 12000);
   ok(x && !/próbny/.test(x) && /US100/.test(x), `${name}: sygnał na żywo nie dotarł do panelu: ${await text()} ${le.join(" | ")}`);
   ok(!le.length, `${name}: ${le.join(" | ")}`);
   if (process.env.SHOT) await panel.screenshot({ path: process.env.SHOT.replace(".png", `-${hash.slice(2, 5)}.png`) });

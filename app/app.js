@@ -2554,15 +2554,18 @@ async function asLive(m, key) {
   };
   const msg = () => {
     const n = Date.now(), s = A.sess;
+    // po odświeżeniu strony przeglądarka blokuje dźwięk do pierwszego kliknięcia
+    const mute = actx && actx.state === 'running' ? '' : ' <span class="down">🔇 Dźwięk zablokowany: kliknij raz w tę stronę, a potem możesz przejść na inną kartę.</span>';
     if (!s) return 'Szukam najbliższej sesji…';
-    if (n < s.openT) return `${A.cfd ? `CFD teraz (OANDA, prawie jak w XTB): <b>${num(A.cfd, 1)}</b> · ` : ''}⏳ <b>Asystent w gotowości.</b> Najbliższa sesja ${esc(m.name)}: <b>${asWhen(s.openT)}</b>. Zostaw tę stronę otwartą z włączonym dźwiękiem – o otwarciu sam zacznie liczyć sygnały.${actx && actx.state !== 'running' ? ' <span class="down">Dotknij strony raz, żeby przeglądarka pozwoliła na dźwięk.</span>' : ''}`;
+    if (n < s.openT) return `${A.cfd ? `CFD teraz (OANDA, prawie jak w XTB): <b>${num(A.cfd, 1)}</b> · ` : ''}⏳ <b>Asystent w gotowości.</b> Najbliższa sesja ${esc(m.name)}: <b>${asWhen(s.openT)}</b>. Zostaw tę stronę otwartą z włączonym dźwiękiem – o otwarciu sam zacznie liczyć sygnały.${mute}`;
     if (!A.ready) return 'Sesja się zaczyna – pobieram parametry…';
     const last = A.bars.at(-1);
     const gap = last ? Math.round((n - last[0]) / 60e3) : null;
     return `🟢 Na żywo: ${esc(sym)} → ${esc(m.xtb)}, ostatnia cena${asOff(m.id) ? ' (jak w XTB)' : ''} <b>${last ? num(D(m.id, last[4]), 1) : '–'}</b>${A.lastTick ? ` (${Math.round((n - A.lastTick) / 1000)} s temu)` : ' · czekam na pierwsze notowania'}`
       + (A.cfd ? ` · CFD (OANDA, jak w XTB): <b>${num(A.cfd, 1)}</b>` : '')
       + (gap != null && gap > 2 * A.a.bar_min ? ` · <span class="down">brak danych od ${gap} min</span>` : '')
-      + (A.hole ? ` · <span class="muted">luka w danych przed włączeniem – sygnały do ${hm(A.hole)} mogą się różnić od bota</span>` : '');
+      + (A.hole ? ` · <span class="muted">luka w danych przed włączeniem – sygnały do ${hm(A.hole)} mogą się różnić od bota</span>` : '')
+      + mute;
   };
   const tick = async () => {
     if (AS !== A) return;
