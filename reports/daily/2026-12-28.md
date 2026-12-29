@@ -1,4 +1,5 @@
 📊 Plan: GPW 29.12, USA 29.12 (zamknięcie 28.12)
+⏰ Sesja GPW 29.12 już trwa (raport z 14:03, Yahoo się spóźnia) – kupuj tylko na limicie lub niżej. Na niby kupujemy od otwarcia; osiągalność sprawdza raport tygodniowy.
 🌡 VIX 15.4 – spokojnie (-11% w tydzień)
 
 A – odbicie (👑 A1):
