@@ -14,11 +14,26 @@
   .d{font-weight:700}.c{display:flex;gap:6px;margin-top:7px}
   .c button{all:unset;cursor:pointer;flex:1;text-align:center;background:#263341;border-radius:6px;padding:5px 2px}.c button:hover{background:#32445a}
   .c span{display:block;font-size:12px;color:#9aa7b4}
+  #snd{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:8px 12px;font-size:13px;color:#9aa7b4;background:#19212a}#snd:hover{background:#263341}
+  #snd.need{color:#12181f;background:#ffb454;font-weight:700}
+  #poz,#f{margin:0;padding:0 12px}
+  .p{margin-top:10px;padding:8px 10px;background:#1d2a3a;border:1px solid #3b5573;border-radius:6px}.p.hot{border-color:#ffb454}.p.now{background:#4a1f1f;border:2px solid #ff7b78}.zam{font-size:19px;font-weight:800;color:#ffb3b1}
+  .up{color:#4cc9b0}.dn{color:#ff7b78}
+  .g{display:inline-block;margin:4px 0 0;padding:1px 7px;border-radius:9px;font-size:12px;font-weight:700;color:#12181f;background:#9aa7b4}.g.ok{background:#4cc9b0}.g.wip{background:#ffb454}.g.fail{background:#ff7b78}
+  .z{margin-top:6px;padding:6px 10px;background:#19212a;border-radius:6px;font-size:13px}
+  .a{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;margin-top:7px;padding:7px;text-align:center;border-radius:6px;background:#2b5f8f;color:#fff;font-weight:600}.a:hover{background:#3774ac}
+  .a.l{background:none;color:#9aa7b4;font-weight:400;font-size:13px;padding:4px}.a.l:hover{color:#e6edf3}
+  #f{margin-top:10px}#f label{display:block;margin-top:6px;font-size:13px;color:#9aa7b4}
+  #f input{box-sizing:border-box;width:100%;padding:6px 8px;font:inherit;color:#e6edf3;background:#0d1217;border:1px solid #3b5573;border-radius:6px}
+  details summary{cursor:pointer}
   #msg{position:sticky;bottom:0;padding:8px 12px;background:#12181f;color:#7ee2b8}#msg:empty{display:none}
 </style>
 </head>
 <body>
 <h1>Sygnały CFD</h1>
+<button id="snd" type="button"></button>
+<div id="poz"></div>
+<form id="f" hidden></form>
 <div id="b"></div>
 <div id="msg" role="status"></div>
 <script src="panel.js"></script>

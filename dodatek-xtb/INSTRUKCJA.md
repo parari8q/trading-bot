@@ -10,8 +10,14 @@ Działa w Chrome i Edge na komputerze.
 
 ## Na co dzień
 - Kliknij ikonę dodatku. Z boku okna otworzy się panel, który zostaje przy przełączaniu kart, także na XTB.
+- Panel dzwoni przy nowym sygnale i przy zamknięciu pozycji, także gdy na wierzchu jest XTB. Pasek u góry włącza i wyłącza dźwięk. Jeśli jest pomarańczowy, kliknij go raz.
 - Aplikacja musi być otwarta w tej samej przeglądarce, z włączonym Asystentem albo na „Na żywo”.
 - Panel pokazuje strategie zaznaczone w ustawieniach Asystenta.
+- „Może być za chwilę” mówi, ilu punktów brakuje do sygnału i o której zapadnie decyzja.
+- „Za późno, odpuść” znaczy, że cena uciekła o ponad ćwierć ryzyka albo minęło 15 minut.
+- Po złożeniu zlecenia w XTB kliknij „Wszedłem” i popraw ceny. Wpis trafi do dziennika w aplikacji.
+- Karta pozycji pokazuje, ile trwa, ile strategia zwykle trzyma i do której najpóźniej. Gdy strategia wyjdzie, zobaczysz „ZAMKNIJ TERAZ”, a panel będzie dzwonił co minutę (do 10 razy), aż klikniesz „Wyszedłem”.
+- Panel nie widzi konta w XTB: nie wie, czy pozycja jest naprawdę otwarta ani czy zadziałał stop.
 - Kliknięcie ceny ją kopiuje. Zlecenie wpisujesz i zatwierdzasz samodzielnie.
 
 ## Czego dodatek nie robi

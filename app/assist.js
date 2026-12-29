@@ -216,7 +216,7 @@
       }
       const lastC = Math.min(last, nClosed - 1);          // sygnały tylko na zamkniętych świecach
       let j = 2, cnt = 0;
-      while (j < lastC && cnt < 3) {
+      while (j <= lastC && j < last && cnt < 3) {       // wejście na otwarciu następnej świecy, także tej, która się dopiero tworzy
         const k = off(j);
         if (k < 10) { j++; continue; }
         if (k >= sessMin - 30) break;
@@ -238,6 +238,54 @@
         if (q == null) break;
         j = q + 1;
       }
+    }
+    return out;
+  }
+
+  // Zapowiedź: jakiej ceny brakuje strategiom do sygnału, z tego, co wiadomo po ostatniej zamkniętej świecy.
+  // Zwraca [{strategy, dir, level, at, touch}]: przy `touch` wystarczy dotknięcie, inaczej o chwili `at` świeca musi się
+  // zamknąć za poziomem. Strategie bez poziomu ceny (ORB 5, luka, momentum) pomijamy. Zgodność z simulate: tests/ahead.mjs.
+  function ahead(bars, prevClose, sigma, cfg, opt = {}) {
+    const BM = cfg.bar_min || 5, openT = opt.openT || (bars[0] && bars[0][0]);
+    const nc = Math.min(opt.nClosed == null ? bars.length : opt.nClosed, bars.length), out = [];
+    if (!nc || opt.complete) return out;
+    const b = bars.slice(0, nc), sessMin = sessMinFor(cfg, openT), k = Math.round((b[nc - 1][0] - openT) / 60e3) + BM;   // k: tworząca się świeca
+    if (b[0][0] !== openT || k !== nc * BM || k >= sessMin - BM) return out;                                          // dziura w świecach albo koniec dnia
+    // tuż po zamknięciu świecy następnej jeszcze nie ma, a sygnał już zapadł – dokładamy ją, żeby go nie zapowiadać drugi raz
+    const c0 = b[nc - 1][4], full = nc < bars.length ? bars : [...bars, [openT + k * 60e3, c0, c0, c0, c0]];
+    const done = simulate(full, prevClose, sigma, cfg, { ...opt, nClosed: nc }), sure = full === bars ? done : simulate(bars, prevClose, sigma, cfg, { ...opt, nClosed: nc });
+    const open = s => done.some(t => t.strategy === s && t.exitI == null);
+    const add = (strategy, dir, level, at, touch = false) => out.push({ strategy, dir, level, at, touch });
+    const end = openT + (k + BM) * 60e3;
+    // wybicia z zakresu: do 150. minuty, raz dziennie
+    for (const [key, nb, ofs, touch] of [['orb15', 3, 0, false], ['orb30', 6, 0, false], ['orb30s', 6, 0, true],
+      ...['orb15d', 'orb15d2'].filter(x => cfg[x]).map(x => [x, 3, cfg[x][0], true])]) {
+      if (nc < nb || k > 150 || (touch ? sure : done).some(t => t.strategy === key)) continue;
+      const hi = Math.max(...b.slice(0, nb).map(x => x[2])) + ofs, lo = Math.min(...b.slice(0, nb).map(x => x[3])) - ofs;
+      if (touch && b.slice(nb).some(x => x[2] >= hi && x[3] <= lo)) continue;                                        // obie strony w jednej świecy = dziś bez gry
+      add(key, 1, hi, end, touch); add(key, -1, lo, end, touch);
+    }
+    // szum: decyzja co pół godziny
+    if (prevClose && sigma) {
+      let q = Math.max(k, 25); while ((q + BM) % 30) q += BM;
+      const s = sigma[String(q)], op = b[0][1];
+      if (s != null && q < sessMin - BM) for (const key of ['noise', 'noise1r', 'noise1g']) if (!open(key)) {
+        add(key, 1, Math.max(op, prevClose) * (1 + s), openT + (q + BM) * 60e3); add(key, -1, Math.min(op, prevClose) * (1 - s), openT + (q + BM) * 60e3);
+      }
+    }
+    // EMA: cena zamknięcia, przy której EMA 14 przetnie EMA 50 po właściwej stronie EMA 200
+    const st = opt.ema || cfg.ema;
+    if (st && (st.nd || 0) >= 3 && nc >= 2 && k >= 10 && k < sessMin - 30 && !open('emax') && done.filter(t => t.strategy === 'emax').length < 3) {
+      let { e14, e50, e200 } = st;
+      const pre = done.filter(t => t.strategy === 'emax').pop();
+      let free = !pre;                                        // po zagraniu następne dopiero, gdy średnie raz przetną się w drugą stronę
+      b.forEach((x, i) => {
+        e14 += 2 / 15 * (x[4] - e14); e50 += 2 / 51 * (x[4] - e50); e200 += 2 / 201 * (x[4] - e200);
+        if (pre && i >= pre.entryI && pre.dir * (e14 - e50) < 0) free = true;
+      });
+      const x = (e50 * (1 - 2 / 51) - e14 * (1 - 2 / 15)) / (2 / 15 - 2 / 51);
+      if (free && e14 <= e50) add('emax', 1, Math.max(x, e200), end);
+      if (free && e14 >= e50) add('emax', -1, Math.min(x, e200), end);
     }
     return out;
   }
@@ -287,7 +335,7 @@
     return s && s.value > 0 && now - Date.parse(s.at) < 6 * 864e5 ? s.value : prev / pc;
   }
 
-  const api = { simulate, addTick, tickFilter, mergeBars, scaleOf, sessionOpen, sessMinFor };
+  const api = { simulate, ahead, addTick, tickFilter, mergeBars, scaleOf, sessionOpen, sessMinFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.Assist = api;
 })(typeof window !== 'undefined' ? window : globalThis);
