@@ -1,47 +1,47 @@
 {
- "date": "2026-12-28",
- "generated_utc": "2026-12-28T07:01:55Z",
+ "date": "2026-12-29",
+ "generated_utc": "2026-12-29T07:05:43Z",
  "calendar_ok": true,
  "calendar": [],
  "quotes": [
   {
    "name": "kontrakt na Nasdaq 100",
-   "date": "2026-12-28",
-   "value": 28059.75,
-   "change_pct": -0.75
+   "date": "2026-12-29",
+   "value": 28216.75,
+   "change_pct": 0.11
   },
   {
    "name": "kontrakt na Dow Jones",
-   "date": "2026-12-28",
-   "value": 50822.0,
-   "change_pct": -0.11
+   "date": "2026-12-29",
+   "value": 50819.0,
+   "change_pct": -0.04
   },
   {
    "name": "Nasdaq 100",
-   "date": "2026-12-24",
-   "value": 28003.51,
-   "change_pct": 0.5
+   "date": "2026-12-28",
+   "value": 27924.63,
+   "change_pct": -0.28
   },
   {
    "name": "Dow Jones",
-   "date": "2026-12-24",
-   "value": 50539.15,
-   "change_pct": 0.86
+   "date": "2026-12-28",
+   "value": 50481.92,
+   "change_pct": -0.11
   },
   {
    "name": "VIX",
-   "date": "2026-12-24",
-   "value": 14.82,
-   "change_pct": -5.48
+   "date": "2026-12-28",
+   "value": 15.43,
+   "change_pct": 4.12
   },
   {
    "name": "rentowność 10-letnich obligacji USA",
-   "date": "2026-12-24",
-   "value": 5.03,
-   "change_pct": 0.0
+   "date": "2026-12-28",
+   "value": 5.04,
+   "change_pct": 0.16
   }
  ],
- "lead": "Inwestorzy na Wall Street przygotowują się na publikację protokołów z posiedzenia Fedu, które mogą wywołać większą zmienność na rynkach.",
+ "lead": "Wydarzenia geopolityczne oraz kwestie polityki monetarnej w USA i Polsce wpływają na nastroje rynkowe.",
  "points": [
   {
    "markets": [
@@ -49,10 +49,9 @@
     "US30",
     "US500"
    ],
-   "text": "Publikacja protokołów z posiedzenia Fedu oraz poszukiwanie wskazówek na temat stóp procentowych będą kluczowymi tematami dla amerykańskich indeksów.",
+   "text": "Atak USA na Kubę oraz obawy o decyzje Rezerwy Federalnej wpływają na nastroje na amerykańskiej giełdzie.",
    "src": [
-    "N9",
-    "N11",
+    "N1",
     "N14"
    ]
   },
@@ -60,43 +59,37 @@
    "markets": [
     "WIG20"
    ],
-   "text": "Analitycy wskazują, że w 2027 roku WIG20 może mieć trudniej, podczas gdy mniejsze spółki i przemysł mogą przejąć inicjatywę na GPW.",
+   "text": "Indeks WIG20 wzrósł o 1,24% na zamknięciu w poniedziałek, a notowania wspierały m.in. spółki energetyczne i Orlen.",
    "src": [
-    "N25",
-    "N32"
+    "N30",
+    "N44"
    ]
   }
  ],
  "news": [
   {
-   "id": "N9",
-   "title": "Investors eye Fed minutes to close out volatile US stocks year",
-   "source": "Hilton Head Island Packet",
-   "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxOUmVCNFNMMkhiLWo0NFRIN1VhRXVhc09mbGcycnZjcXVGSWViV28wRG5tZ2U3azA2ZlBYVTZkSlhGTjRmWEh4WDlERDJZZHFrLUNpdkdZYWc1ZFkzTEJaN0dIaGNIN0ZsOG53X2pLUlZGYXVlTHJDbElScDVnVWUxLXZVaw?oc=5"
-  },
-  {
-   "id": "N11",
-   "title": "US markets eye Fed minutes as rate hike clues sought",
-   "source": "China Labour Bulletin",
-   "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQS1hkOTVralg3Um8yUWJwYWZGVFpnSlJKMGstYWN4YnlMaFVld0NMUTBBRjVwX0tWdnJwY1FqRC1JNTdQRGw2YWpKalFSR2hWLXV4akVFSlZ0SFVSOHctcU9pbXVocXFPanhYLUNhSGYwVUJaSmNxVml3WlExdnRWUlYwSGpSVGRtNmxkX0FMakZNWVVs?oc=5"
+   "id": "N1",
+   "title": "Wall Street ends lower as Cuba attack dampens risk appetite",
+   "source": "Reuters",
+   "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSnB6SzNjajdYZS1iR2hxaEt6bktJenVidkRrQ3BKVU5xeTJROWJNTlVkMnhPdnFlYjNrSlBFaFpORE1sMEU4ZTdtMzRIY2pxZ3RuU2FVSTktQ0pYa1FrREZ6XzNGclFUS01nd3RXbkhEbS1QZ2c0SFlTN1VxQnhUYXdNRF82WV9ZMndwR01rYnN4RzJSQ2pzVXZMMnQzdUZIcDhxazluTUhkUzJKcEQ2Qzg1clp6Y00?oc=5"
   },
   {
    "id": "N14",
-   "title": "The Week Ahead: Fed Minutes Test Stock Market Recovery in Holiday-Shortened Week",
-   "source": "FXEmpire",
-   "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxPdndVOHdjNTZ6dUd2ZXplc0dyZUhtQ1hOcm0tX0hSRjl2bE9YZVRZMUZORzFZeGFsYWJUelJaLW1RUnlFOUtrMjFaNzl6LUlBMzQ2a3ZMbU1jU29OTkQxUUJnZ21YMnJCVjRueDVKeDJBR2J4VWlIQ0wzUWpIYzc0YlpuYkU5b3pPSE9IeC1UOExtUWc2aFpFUkszNjJVQ2RBcmVHNkVHWVNHVXM2bTRiYWhmZ1pfOGhNLTBhbTBpczFhZHcxTlZnc2dR?oc=5"
+   "title": "Trump Fed Feud Deepens With January Rate Hike Odds at 83%",
+   "source": "Gotrade",
+   "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9vNVU1N0h4Z3lvMkd4UEFPeFpqN0lTQ0pRMk9DSTZMY2M3TTB1aHY5NGh0NUNqR2dWclBPbkprXzI2VG52TUh1cWphQk5YOFZpZTMzM2NmeDloU2FsTXM3RlFlRkhtQkVtM3FRM2kwWUpweUU?oc=5"
   },
   {
-   "id": "N25",
-   "title": "Analityk: W 2027 r. WIG20 będzie miał pod górkę. Mniejsze spółki lepszym wyborem",
-   "source": "Parkiet.com",
-   "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOOHJIZHF5d1ZoellJRHoybGRTdGFSSmVkTl9FM0Uza2xKaFdGMFFLZVpqRkVydGFnZkd2VEN2eXRRV1BCTXZnYkI0QlMzeG9uR0FvLXAxUVlXdmRkWGNjSmxQQjVnYUZmbDROc05zc0tHa0dHTmFERjhiRU1SSkstMFRpV256ck5qMnhQd1haMzR2VGlMcGZFYnM0Vk0?oc=5"
+   "id": "N30",
+   "title": "Indeks WIG20 wzrósł o 1,24% na zamknięciu w poniedziałek",
+   "source": "Inwestycje.pl",
+   "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNZm1IM3pPaDJ2eVU4SVNMT0tnTUVZc2xCb3FuZzRoaTEwNmxnRGJlbDhqNjRGU1VoeDl0dHNZVmREUnBoUFl4d2sxXzc3aDA1TEZmWjU2MXJ3NTMwaF9UcEM0TDdoMGMtV0VOSVR2TUhvRjh1SDhvdFcwUW1KZXoyRXIyTEpXekNSVUdRNw?oc=5"
   },
   {
-   "id": "N32",
-   "title": "Przemysł i małe spółki przejmą inicjatywę na GPW. Rekordowe portfele zasilą budownictwo w 2027 r.",
-   "source": "Puls Biznesu",
-   "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNZS1qMVB6X2E3OXEtWnNIYjRNeUtBSmJoVVkwVWRsR3BfVmZ4ajVkWkctMjVCNDQ3N19XX21EOHVHZ19ZYW0zbk1yLWFTaFdycmJnTDJJX2xzZ0JTYl9SU1BhS2tCeGN6d0JHN1VScTRKQU45eHNGUi1PQWFtWVduUHBEb3RyQ29CWFlvWWwtc0RJMnotUTJJaTB0LTEzelFLM3NXQjk1RnV0V0w1Y2ZHVGxoczdUeUxscExFOHlB?oc=5"
+   "id": "N44",
+   "title": "Dzień na GPW: wzrostowy początek sesji; zyskują spółki energetyczne, Orlen i banki",
+   "source": "Strefa Inwestorów",
+   "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNRzRwaTN1ODdKaWJXNEVmdURfQVRKTEdpWjY1YkZnWTJjRjB0YmphVUhMX2RzTEJqcEsxTlhKXy1VTjhqSXEyTDZrQ20wMWh2UnVocC0wS041OFFlbFo1a2RDbENkVldFdFZpY2g4WFNtY0pGV1lrMjE2a2xVMzJIYURJVkxwLTR5TW01a2FtYjg4cTAtMVpRNEdhQm54Wi04VkdhaEREbzJfNXZJclJIamhTTHQzSXhwcU1xNVYxVVVXWjg2UFE?oc=5"
   }
  ],
  "dropped": 0
