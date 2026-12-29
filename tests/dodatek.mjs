@@ -153,6 +153,59 @@ await sw.evaluate(async () => { const a = await chrome.storage.local.get(null); 
 const sl = await until(/Karta aplikacji milczy od/, 4000);
 ok(sl && !/stary|10\.5/.test(sl), "Panel: po uśpieniu karty aplikacji wisi stary sygnał albo brak opisu");
 
+// własna pozycja: „Wszedłem” → dziennik aplikacji → „ZAMKNIJ TERAZ” → „Wyszedłem”
+{
+  const t = Date.now(), base = { sid: "noise1r", name: "Szum testowy", status: "✓ sprawdzona", grade: "ok", why: "bo test", dir: 1, t, entry: "100.0", stop: "90.0", target: "130.0", line: "90.0", hold: 95, until: t + 36e5, age: 1, fresh: true };
+  const live = (price, s = {}, x = {}) => say(app, { state: "live", price, tickAt: Date.now(), closeT: t + 36e5, left: 60, signals: [{ ...base, ...s }], ...x });
+  const jr = (pg) => pg.evaluate((k) => JSON.parse(localStorage.getItem(k) || "[]"), "dziennik");
+  const has = async (re, msg, ms = 4000) => ok(await until(re, ms), `${msg}: ${await text()}`);
+  await live("101.0", {}, { soon: [{ name: "EMA", grade: "wip", dir: 1, level: "105.0", at: t + 6e5 }] });
+  await has(/✓ sprawdzona[\s\S]*Zwykle trwa ok\. 1 godz\. 35 min[\s\S]*Do sygnału \(kupno\) brakuje 4,0 pkt/, "Panel: brak oceny, czasu trwania albo zapowiedzi");
+  ok(!/Za późno/.test(await text()), "Panel: niesłuszne ostrzeżenie o spóźnieniu");
+  await live("103.0"); await has(/Za późno, odpuść: cena uciekła już o 3,0 pkt/, "Panel: brak ostrzeżenia o uciekającej cenie");
+  await live("99.0", { age: 20 }); await has(/od sygnału minęło 20 min/, "Panel: brak ostrzeżenia o starym sygnale");
+  await live("101.0", { grade: "fail" }); await has(/nie przeszła testów\. Lepiej odpuść/, "Panel: brak ostrzeżenia o słabej strategii");
+  await live("101.0"); await until(/✓ sprawdzona/);
+  await panel.click("text=✓ Wszedłem");
+  await panel.fill("#f input >> nth=1", "200"); await panel.click("text=Zapisz wejście");
+  await has(/stop musi być poniżej wejścia/, "Panel: przyjął stop po złej stronie");
+  await live("102.0"); await panel.waitForTimeout(300);
+  ok((await panel.inputValue("#f input >> nth=1")) === "200", "Panel: nowa cena skasowała wpisywane dane");
+  await panel.fill("#f input >> nth=0", "101,5"); await panel.fill("#f input >> nth=1", "90"); await panel.click("text=Zapisz wejście");
+  await has(/Twoja pozycja: US30 long[\s\S]*Trwa 0 min, ta strategia zwykle trzyma ok\. 1 godz\. 35 min[\s\S]*Do stopa 12,0 pkt · do celu 28,0 pkt/, "Panel: zły opis pozycji");
+  await panel.waitForTimeout(500);
+  let j = await jr(app);
+  ok(j.length === 1 && j[0].symbol === "US30" && j[0].dir === "long" && j[0].entry === 101.5 && j[0].stop === 90 && j[0].account === "paper" && j[0].exit == null && j[0].qty > 0 && j[0].sig.s === "noise1r", `Dziennik: zły wpis wejścia ${JSON.stringify(j)}`);
+  ok(!/wpis:/.test(await mem()), "Dodatek: potwierdzony wpis nie zniknął z kolejki");
+  const r0 = await rings();
+  await live("104.0", { fresh: false, done: true, reason: "powrót do szumu", out: t, gone: 0 });
+  await has(/ZAMKNIJ TERAZ[\s\S]*Strategia wyszła o/, "Panel: brak „ZAMKNIJ TERAZ”");
+  ok((await rings()) > r0, "Panel: wyjście strategii milczy");
+  await say(app, { state: "live", price: "104.0", tickAt: Date.now(), left: 50, signals: [] }); await panel.waitForTimeout(500);
+  ok(/ZAMKNIJ TERAZ/.test(await text()), "Panel: „ZAMKNIJ TERAZ” zniknęło razem z sygnałem");
+  // po minucie dzwoni ponownie (cofamy czas ostatniego dzwonka)
+  const r1 = await rings();
+  await sw.evaluate(async () => { const a = await chrome.storage.local.get(null); for (const k of Object.keys(a)) if (k.startsWith("poz:")) { a[k].rang.at -= 61e3; await chrome.storage.local.set({ [k]: a[k] }); } });
+  await panel.waitForTimeout(1500);
+  ok((await rings()) === r1 + 1, "Panel: „ZAMKNIJ TERAZ” nie przypomina po minucie");
+  // panel otwarty na nowo pamięta pozycję
+  await panel.reload(); await has(/ZAMKNIJ TERAZ/, "Panel: po ponownym otwarciu zgubił pozycję");
+  await panel.click("text=✓ Wyszedłem"); await panel.fill("#f input", "104"); await panel.click("text=Zapisz wyjście");
+  await panel.waitForTimeout(500); j = await jr(app);
+  ok(j.length === 1 && j[0].exit === 104 && !!j[0].date_out && !/Twoja pozycja/.test(await text()), `Dziennik: zły wpis wyjścia ${JSON.stringify(j)}`);
+  // wpis zrobiony, gdy żadna karta aplikacji nie słucha, trafia do dziennika po jej otwarciu; pomyłkę można usunąć
+  await live("101.0", { name: "druga", t: t + 12 * 60e3 }); await until(/druga/);
+  await panel.click("text=✓ Wszedłem"); await app.goto("about:blank"); await panel.click("text=Zapisz wejście"); await panel.waitForTimeout(300);
+  ok(/wpis:/.test(await mem()), "Dodatek: wpis bez otwartej aplikacji przepadł");
+  await app.goto("https://parari8q.github.io/trading-bot/"); await app.waitForTimeout(1500);
+  ok((await jr(app)).length === 2 && !/wpis:/.test(await mem()), "Dziennik: zaległy wpis nie dotarł");
+  await panel.click("text=Pomyłka, usuń"); await panel.click("text=Na pewno usunąć?"); await panel.waitForTimeout(500);
+  ok((await jr(app)).length === 1 && !/Twoja pozycja/.test(await text()), "Dziennik: pomyłka nie została usunięta");
+  // obcy kształt nie zapisze się w dzienniku
+  await app.evaluate(() => window.postMessage({ type: "xtb-wpis", key: "wpis:q", id: "xabcdefgh", op: "in", market: "<b>", entry: 1, stop: 2, t: 1 }, "*")); await app.waitForTimeout(200);
+  ok((await jr(app)).length === 1, "Dziennik: przyjął zepsuty wpis");
+}
+
 // zamknięcie karty aplikacji czyści panel
 await app.close();
 ok(await until(/Brak połączenia z aplikacją/, 5000), "Panel: po zamknięciu aplikacji zostały stare sygnały");

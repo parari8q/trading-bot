@@ -2103,16 +2103,50 @@ let AS = null, actx = null;
 const xpSay = x => window.postMessage({ type: 'xtb-panel', ...x }, location.origin);
 const xpWait = (m, openT) => xpSay({ id: m.id, state: 'wait', openT });
 // trades: zagrania z Assist.simulate z polem final; now: teraz (w trybie próbnym czas sesji); f: przelicznik na ceny z XTB
-function xpSend(m, trades, { bars, now, f, tickAt, demo = false }) {
+// eng: dane do zapowiedzi najbliższych sygnałów i końca sesji
+function xpSend(m, trades, { bars, now, f, tickAt, demo = false, eng }) {
   const on = asOn(m), n = bars.length, p = v => (v == null ? null : cpNum(f(v)));
-  const signals = trades.filter(t => on.has(t.strategy) && (!t.final || now - t.exitT < 30 * 60e3)).map(t => {
-    const st = stOf(t.strategy, m.id);
-    return { name: m.strategies.find(s => s.id === t.strategy)?.name || t.strategy, status: st ? ST_LABEL[st.s] : '', dir: t.dir > 0 ? 1 : -1, t: t.entryT,
-      entry: p(t.entry), stop: t.strategy === 'noise' ? null : p(t.stop), target: p(t.target),
+  const nameOf = id => m.strategies.find(s => s.id === id)?.name || id;
+  const signals = trades.filter(t => on.has(t.strategy)).map(t => {
+    const st = stOf(t.strategy, m.id), sm = Assist.sessMinFor(eng.a, eng.openT), typ = typicalHold(m.strategies.find(s => s.id === t.strategy) || {});
+    return { sid: t.strategy, name: nameOf(t.strategy), status: st ? ST_LABEL[st.s] : '', grade: st ? st.s : '', why: st ? st.why : '', dir: t.dir > 0 ? 1 : -1, t: t.entryT,
+      entry: p(t.entry), stop: t.strategy === 'noise' ? null : p(t.stop), target: p(t.target), line: p(t.stop), hold: typ == null ? null : Math.round(typ), until: eng.openT + (asCloseAt(t.strategy, eng.a, sm) + eng.a.bar_min) * 60e3,
+      out: t.final ? t.exitT : null, gone: t.final ? Math.round((now - t.exitT) / 60e3) : null, age: Math.max(0, Math.round((now - t.entryT) / 60e3)),
       fresh: !t.final && t.entryI >= n - 1, closeNow: !!t.closeNow, done: !!t.final, reason: t.final ? REASON_PL[t.reason] || t.reason : '' };
   }).sort((a, b) => a.done - b.done || b.t - a.t);
-  xpSay({ id: m.id, state: 'live', demo, price: p(bars[n - 1][4]), tickAt, signals });
+  // zapowiedzi: tylko bliskie poziomy (do 0,25% ceny); te same poziomy kilku strategii w jednym wierszu
+  const cur = bars[n - 1][4], closeT = eng.openT + Assist.sessMinFor(eng.a, eng.openT) * 60e3, soon = new Map();
+  for (const x of Assist.ahead(bars, eng.prev, eng.a.sigma, eng.a, { nClosed: eng.nClosed, complete: eng.complete, openT: eng.openT })) {
+    if (!on.has(x.strategy) || Math.abs(x.level - cur) > cur * 0.0025) continue;
+    const k = `${x.dir}|${x.level}|${x.at}|${x.touch}`, o = soon.get(k), st = stOf(x.strategy, m.id);
+    if (o) { o.names.push(nameOf(x.strategy)); if (st && st.s === 'ok') o.grade = 'ok'; }
+    else soon.set(k, { names: [nameOf(x.strategy)], grade: st ? st.s : '', dir: x.dir, level: p(x.level), at: x.at, touch: x.touch, d: Math.abs(x.level - cur) });
+  }
+  xpSay({ id: m.id, state: 'live', demo, price: p(cur), tickAt, signals, closeT, left: Math.round((closeT - now) / 60e3),
+    soon: [...soon.values()].sort((a, b) => a.d - b.d).slice(0, 3).map(({ names, d, ...x }) => ({ ...x, name: names.join(', ') })) });
 }
+// „Wszedłem” i „Wyszedłem” z panelu dodatku → dziennik. Wpis czeka w dodatku, aż któraś karta aplikacji go odbierze i potwierdzi.
+const XP_SETUP = { orb5: 'Wybicie z 5 min', orb5m: 'Wybicie z 5 min', orb15: 'Wybicie z 15 min', orb15d: 'Wybicie z 15 min', orb15d2: 'Wybicie z 15 min', orb30: 'Wybicie z 30 min', orb30s: 'Wybicie z 30 min',
+  gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', noise1r: 'Wyjście z szumu', noise1g: 'Wyjście z szumu', mom: 'Momentum dnia', emax: 'Przecięcie EMA' };
+function xpJournal(d) {
+  const ok = v => Number.isFinite(v) && v > 0, all = jrLoad(), old = all.find(x => x.id === d.id);
+  if (d.op === 'in' && !old && CFD_IDX[d.market] && ok(d.entry) && ok(d.stop) && d.entry !== d.stop && ok(d.t)) {
+    const L = lots({ id: d.market }, Math.abs(d.entry - d.stop));
+    all.push({ id: d.id, symbol: d.market, name: CFD_IDX[d.market], dir: d.dir > 0 ? 'long' : 'short', account: 'paper', date_in: tzDate(d.t, 'Europe/Warsaw'), time_in: hm(d.t),
+      entry: d.entry, stop: d.stop, target: ok(d.target) ? d.target : null, qty: Math.round(Math.max(L.lot, L.ml) * L.pv * 100) / 100, fees: null, date_out: null, exit: null,
+      setup: XP_SETUP[d.sid] || '', mistakes: [], note: 'Zapisane z dodatku przy XTB (konto demo). Wielkość pozycji to propozycja aplikacji, popraw ją, jeśli była inna.', sig: { s: d.sid, t: d.sigT } });
+  } else if (d.op === 'out' && old && ok(d.exit) && ok(d.t)) { old.exit = d.exit; old.date_out = tzDate(d.t, 'Europe/Warsaw'); delete old.cmp; }
+  else if (d.op === 'del' && old) all.splice(all.indexOf(old), 1);
+  else return;
+  jrSave(all);
+  if (location.hash.startsWith('#/variants/dziennik')) route();
+}
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (e.source !== window || e.origin !== location.origin || !d || d.type !== 'xtb-wpis' || !/^x[a-z0-9]{6,20}$/.test(d.id)) return;
+  try { xpJournal(d); } catch { return; }                // bez potwierdzenia wpis zostaje w dodatku
+  window.postMessage({ type: 'xtb-wpis-ok', key: d.key }, location.origin);
+});
 // strategie wybrane w Asystencie (domyślnie te na plusie w historii)
 const asOn = m => new Set(asCfg()['s-' + m.id] || m.strategies.filter(s => (s.test?.avg_r ?? 0) >= 0.05).map(s => s.id));
 // ostatnia świeca, na której strategia zamyka pozycję o czasie
@@ -2333,7 +2367,7 @@ function asEval(redraw) {
     else if (t.closeNow && !old.closeNow) asNotify(`${m.xtb}: zamknij pozycję`, `${sname[t.strategy]}: koniec czasu strategii – zamknij po rynku`, false);
     AS.known.set(key, { final: t.final, closeNow: t.closeNow });
   }
-  xpSend(m, trades, { bars, now, f: x => D(m.id, x), tickAt: AS.lastTick, demo: AS.demo });
+  xpSend(m, trades, { bars, now, f: x => D(m.id, x), tickAt: AS.lastTick, demo: AS.demo, eng: { prev: AS.prev, a, nClosed: complete ? n : nClosed, openT: AS.openT, complete } });
   asOrders(trades, sname, now);
   asDraw(trades, redraw);
 }
@@ -2750,7 +2784,7 @@ async function cfdLive(m, t0) {
       x.final = x.exitI != null && (x.reason !== 'czas' || complete || x.exitI < nClosed);
       x.closeNow = !x.final && lastOff >= asCloseAt(x.strategy, a, sessMin);
     }
-    xpSend(m, raw, { bars: L.bars, now: n, f: x => x + xtbOff(m.id), tickAt: L.lastTick });
+    xpSend(m, raw, { bars: L.bars, now: n, f: x => x + xtbOff(m.id), tickAt: L.lastTick, eng: { prev, a, nClosed: complete ? nb : nClosed, openT: L.openT, complete } });
     L.trades = raw.map(x => {
       const final = x.final;
       return { strategy: x.strategy, dir: x.dir, entry_t: x.entryT, entry: x.entry, stop: x.stop, target: x.target,
@@ -2944,6 +2978,7 @@ $fresh.onclick = () => $fresh.classList.toggle('open');
 window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 renderFresh();
 route();
+window.postMessage({ type: 'xtb-gotowa' }, location.origin);      // dodatek może oddać zaległe wpisy do dziennika
 // Odświeżanie danych co minutę, ale widok przebudowuje się TYLKO gdy przyszły nowe dane (nowy eksport, co ~15 min)
 // i tylko na ekranach z danymi na bieżąco (Dziś, Na żywo, Strategie). Nauka, Zadania, dziennik, wykres spółki,
 // asystent nie są ruszane; Na żywo co do sekundy podmienia tylko świece na te z serwera (LV.heal). Gdy ktoś coś wpisuje, przebudowa czeka na następną okazję.
