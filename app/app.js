@@ -1287,6 +1287,24 @@ function rhythmCard(m) {
       <span class="muted">(przy czystym przypadku byłoby ok. ${num(r.first_hour_random_pct, 0)}%, bo pierwsza godzina to już spora część ruchu dnia)</span>.</p></details>`;
 }
 
+// Świece na wykresie Na żywo: 5 min (na nich liczą strategie) albo 1 min (sam podgląd, prośba właściciela 29.12.2026).
+const CFD_TF = 'cfd-tf';
+const tf1 = () => localStorage.getItem(CFD_TF) === '1';
+const loadM1 = mid => load(`m1/${mid}.json`).catch(() => null);
+function m1Note(mid, d, bars, live) {
+  const el = document.getElementById('cfdM1');
+  if (!el) return;
+  let h = '';
+  if (tf1() && !bars.length) h = live ? 'Świece 1-min pojawią się z pierwszymi notowaniami.' : 'Dla tej sesji nie ma świec 1-min (są z ostatnich 5 sesji), więc wykres pokazuje świece 5-min.';
+  else if (tf1()) {
+    const g = d && d.gap_fut, e = d && d.gap_etf, holes = Assist.minuteHoles(bars);
+    h = `Świece 1-min to podgląd: strategie dalej liczą sygnały na świecach 5-min. ${live ? `Bieżące minuty są z transakcji ${LIVE_SRC[mid]} przeliczonych na indeks, a co ok. 15 min zastępują je notowania samego indeksu.` : 'To notowania samego indeksu.'}`
+      + ` Na XTB świece mogą wyglądać trochę inaczej${g ? `: od kontraktu, za którym idzie XTB, minuta różni się zwykle o ${num(g.typ, 1)} pkt, a w 5% minut o więcej niż ${num(g.p95, 1)} pkt` : ''}${live && e ? ` (przeliczenie z ${LIVE_SRC[mid]}: zwykle ${num(e.typ, 1)} pkt)` : ''}.`
+      + (holes.length ? ` <span class="warn">Brakuje minut ${holes.slice(-3).map(([a, b]) => `${hm(a)}–${hm(b)}`).join(', ')}${live ? '; uzupełnią się przy najbliższej aktualizacji' : ''}.</span>` : '');
+  }
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+}
+
 async function viewCfd(mid, day) {
   const c = await load('cfd.json');
   await loadFeatured();
@@ -1320,7 +1338,9 @@ async function viewCfd(mid, day) {
       <span class="small muted">archiwum od 16.12.2026</span></div>` : ''}
     <p class="small"><b>${esc(m.name)}</b> (${esc(m.xtb)} w XTB) · sesja ${m.hours[0]}–${m.hours[1]} · <span id="cfdState">${isArch ? '📼 sesja z archiwum' : STATE[m.session] || ''}${t ? ` · ${isArch ? '' : t.complete ? 'ostatnia pełna sesja ' : 'dzisiaj '}${dmyy(t.date)}, dane do ${hm(lastBar.getTime())}` : ''}</span>
       ${NZOFF ? `<span class="muted small" title="XTB wycenia ${esc(m.xtb)} według kontraktu terminowego">· ceny jak w XTB (indeks ${NZOFF > 0 ? '+' : ''}${num(NZOFF, 1)} pkt)</span> ` : ''}<span class="muted" id="cfdLiveInfo">${isArch ? '' : `· odświeżane co ~15 min${m.id === 'W20' ? ', GPW z opóźnieniem ok. 15 min (darmowych notowań GPW na żywo nie ma)' : ''}`}</span></p>
+    <div class="seg tfseg" id="cfdTf" role="group" aria-label="Długość świecy"><button type="button" data-tf="5">5 min</button><button type="button" data-tf="1">1 min</button></div>
     ${t && t.bars.length ? '<div id="kchart" class="chartbox pzchart"></div>' : `<div class="card muted" id="cfdNoChart">Wykres pojawi się, gdy będą dane z sesji (od ${m.hours[0]}).</div>`}
+    <p class="small muted" id="cfdM1" style="margin:4px 0 0"></p>
     <div class="chips cfdf" id="cfdF"><span class="small muted">Pokaż na wykresie:</span>${featFirst(m.strategies, m.id).map(s => `<label class="chip${isFail(s.id, m.id) ? ' weak' : ''}"${isFeatCfd(s.id, m.id) ? ` title="${esc(FEATURED.cfd[s.id])}"` : ''}><input type="checkbox" value="${s.id}" ${cfdShown().has(s.id) ? 'checked' : ''}><i style="background:${CFD_COLOR[s.id]}"></i>${esc(s.short)}${isFeatCfd(s.id, m.id) ? ' <span class="feat">✓</span>' : ''}</label>`).join('')}
       <button class="btn small" id="cfdAll">wszystkie</button>${Object.keys(FEATURED.cfd).length ? ` <button class="btn small" id="cfdFeat" title="${featMarket(m.id) ? 'Najlepiej sprawdzone na latach danych' : 'Te same strategie, które są sprawdzone na US100'}">${featMarket(m.id) ? 'sprawdzone' : 'jak na US100'}</button>` : ''}</div>
     ${FEATURED.notes[m.id] ? `<p class="small warn">⚠️ ${esc(FEATURED.notes[m.id])}</p>` : ''}
@@ -1365,7 +1385,21 @@ async function viewCfd(mid, day) {
     xs.forEach(i => { i.checked = !all; }); apply();
   };
   allBtn();
-  if (t && t.bars.length) { await mountCfdChart({ ...m, today: t }); cfdFocusTap(); cfdFocus(null, true); }
+  // wykres poza trybem na żywo (archiwum, po sesji, bez klucza); w trybie na żywo rysuje go cfdLive (LV.remount)
+  const draw = async () => {
+    if (!t || !t.bars.length) { m1Note(m.id, null, [], true); return; }
+    const d = tf1() ? await loadM1(m.id) : null, m1 = (d && d.days[t.date]) || [];
+    if (!document.getElementById('kchart')) return;
+    await mountCfdChart({ ...m, today: t, m1: m1.length ? m1 : null }); cfdFocusTap(); cfdFocus(null, true);
+    m1Note(m.id, d, m1, false);
+  };
+  const tfUi = () => $view.querySelectorAll('#cfdTf button').forEach(b => { const on = (b.dataset.tf === '1') === tf1(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  tfUi();
+  $view.querySelectorAll('#cfdTf button').forEach(b => b.onclick = async () => {
+    localStorage.setItem(CFD_TF, b.dataset.tf); tfUi();
+    if (LV && LV.remount) await LV.remount(); else await draw();
+  });
+  await draw();
   const et = document.getElementById('cfdEmaT');
   if (et) et.onchange = () => { localStorage.setItem(CFD_EMA, et.checked ? '1' : '0'); cfdEma(t); };
   if (!isArch) cfdLive(m, t);
@@ -1397,7 +1431,15 @@ if (window.klinecharts && !window.__emaSesReg) {
       const seed = ind.extendData;
       if (!seed) return list.map(() => ({}));
       const e = { e14: seed.e14, e50: seed.e50, e200: seed.e200 };
-      return list.map(k => { for (const n of [14, 50, 200]) e['e' + n] += (2 / (n + 1)) * (k.close - e['e' + n]); return { ...e }; });
+      // Świece 1-min: średnie nadal liczone z pięciominutówek (jak w strategii EMA 14/50), w ich trakcie z bieżącej ceny.
+      const five = k => Math.floor(k.timestamp / 3e5);
+      let base = { ...e };
+      return list.map((k, i) => {
+        if (!seed.m1 || (i && five(k) !== five(list[i - 1]))) base = { ...e };
+        for (const n of [14, 50, 200]) e['e' + n] = base['e' + n] + (2 / (n + 1)) * (k.close - base['e' + n]);
+        // na wykresie 1-min średnia pojawia się dopiero w pobliżu ceny; daleka (zwykle 200) spłaszczałaby świece
+        return seed.m1 ? Object.fromEntries(Object.entries(e).filter(([, v]) => Math.abs(v / k.close - 1) < 0.003)) : { ...e };
+      });
     },
   });
 }
@@ -1412,7 +1454,7 @@ function cfdEma(t, force = false) {
   chart.__emaOn = on;
   if (!on) { chart.removeIndicator({ paneId: 'candle_pane', name: 'EMA_SES' }); return; }
   // świece są przesunięte na ceny XTB, więc wartości startowe średnich też
-  chart.createIndicator({ name: 'EMA_SES', paneId: 'candle_pane', extendData: { e14: NZ(seed.e14), e50: NZ(seed.e50), e200: NZ(seed.e200) } }, true);
+  chart.createIndicator({ name: 'EMA_SES', paneId: 'candle_pane', extendData: { m1: !!chart.__m1, e14: NZ(seed.e14), e50: NZ(seed.e50), e200: NZ(seed.e200) } }, true);
 }
 
 // Poziomy strategii na wykresie (prośba właściciela 28.12.2026): zakresy ORB, granice szumu, wczorajsze zamknięcie.
@@ -1525,7 +1567,7 @@ function cfdLevels(c, trades, shown, foc) {
   const many = !foc && Levels.families(ids).length > LV_MAX;
   const groups = many ? [] : Levels.build(foc ? new Set([foc]) : ids, s);
   lvDraw('tr', groups, s, NZOFF, id => CFD_COLOR[id]);
-  lvFit(Levels.fit(ids, s), NZOFF);
+  lvFit(chart.__m1 ? null : Levels.fit(ids, s), NZOFF);      // na świecach 1-min dalekie granice spłaszczyłyby cenę
   cfdEma(null, foc === 'emax');
   if (box) {
     const fmt = { px: v => num(NZ(v), 1), pts: v => num(v, 0), hm, trades };
@@ -1533,6 +1575,12 @@ function cfdLevels(c, trades, shown, foc) {
       : groups.map(g => `<div><span class="dot" style="background:${CFD_COLOR[g.ids[0]]}"></span><b>${Levels.NAME[g.fam]}:</b> ${esc(Levels.text(g, s, fmt))}</div>`).join('');
     if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
   }
+}
+// Zagrania w miejscach, w których mają stać na wykresie (na świecach 1-min: przy właściwej minucie)
+function cfdPlaced(trades) {
+  if (!chart || !chart.__m1) return trades;
+  const bars = chart.__m1();
+  return trades.map(x => { const [a, b] = Assist.minuteOf(x, bars); return { ...x, entry_t: a, exit_t: b }; });
 }
 function cfdDrawTrades(c, trades) {
   if (!chart) return;
@@ -1542,7 +1590,7 @@ function cfdDrawTrades(c, trades) {
   const shown = cfdShown();
   const foc = CFD_FOCUS && shown.has(CFD_FOCUS) ? CFD_FOCUS : null;
   cfdLevels(c, trades, shown, foc);
-  const list = trades.filter(x => shown.has(x.strategy));
+  const list = cfdPlaced(trades).filter(x => shown.has(x.strategy));
   // najpierw przygaszone, na końcu wyróżnione (rysowane na wierzchu)
   list.sort((a, b) => (a.strategy === foc) - (b.strategy === foc));
   for (const tr of list) {
@@ -1574,7 +1622,7 @@ let CFD_PIN = null;
 function cfdHits(x, y, coarse) {
   if (!chart || !CFD_LAST) return [];
   const shown = cfdShown(), w = coarse ? 22 : 12, out = new Map();
-  for (const tr of CFD_LAST[1].filter(t => shown.has(t.strategy))) {
+  for (const tr of cfdPlaced(CFD_LAST[1]).filter(t => shown.has(t.strategy))) {
     for (const [ts, v] of [[tr.entry_t, tr.entry], [tr.exit_t, tr.exit]]) {
       if (!ts || v == null) continue;
       const px = chart.convertToPixel([{ timestamp: ts, value: NZ(v) }], { paneId: 'candle_pane' });
@@ -1627,17 +1675,28 @@ async function mountCfdChart(c) {
   chart.setStyles({ grid: { horizontal: { color: '#1e262f' }, vertical: { color: '#1e262f' } },
     candle: { bar: { upColor: '#26a69a', downColor: '#ef5350', upBorderColor: '#26a69a', downBorderColor: '#ef5350', upWickColor: '#26a69a', downWickColor: '#ef5350' } } });
   if (isSmall()) chart.setStyles({ candle: { tooltip: { showRule: 'follow_cross' } } });
-  const kb = t.bars.map(b => ({ timestamp: b[0], open: NZ(b[1]), high: NZ(b[2]), low: NZ(b[3]), close: NZ(b[4]), volume: b[5] || 0 }));
+  // c.m1: świece 1-min tej sesji; w trybie na żywo LV.m1 rośnie razem z notowaniami
+  const m1 = c.m1 || null;
+  if (m1) chart.__m1 = () => (LV && LV.m1 && LV.m1.length ? LV.m1 : m1);
+  const kb = (m1 || t.bars).map(b => ({ timestamp: b[0], open: NZ(b[1]), high: NZ(b[2]), low: NZ(b[3]), close: NZ(b[4]), volume: b[5] || 0 }));
   chart.setSymbol({ ticker: c.xtb, pricePrecision: 1 });
-  chart.setPeriod({ type: 'minute', span: 5 });
+  chart.setPeriod({ type: 'minute', span: m1 ? 1 : 5 });
   await new Promise(resolve => chart.setDataLoader({ getBars: ({ type, callback }) => { callback(type === 'init' ? kb : [], false); resolve(); },
     subscribeBar: ({ callback }) => { if (LV) LV.feed = callback; } }));
   chart.createIndicator({ name: 'VWAP', paneId: 'candle_pane' }, true);
   cfdEma(t);
   if (t.prev_close) chart.createOverlay({ name: 'horizontalStraightLine', lock: true, styles: { line: { color: '#3a4652', style: 'dashed' } }, points: [{ timestamp: kb[0].timestamp, value: NZ(t.prev_close) }] });
   cfdDrawTrades(c, t.trades);
-  // cała sesja na ekranie: od otwarcia do zamknięcia, z pustym miejscem na resztę dnia
   const w = document.getElementById('kchart').clientWidth - 70;
+  if (m1) {                                             // 1 min: ostatnie ok. 2 godziny (telefon: ok. godzina), resztę dnia się przewija
+    chart.setBarSpace(Math.max(4, Math.min(12, w / (isSmall() ? 60 : 120))));
+    chart.setOffsetRightDistance(isSmall() ? 20 : 60);
+    if (LV) LV.space = 0;
+    chart.scrollToRealTime();
+    window.addEventListener('resize', onResize);
+    return;
+  }
+  // cała sesja na ekranie: od otwarcia do zamknięcia, z pustym miejscem na resztę dnia
   const total = Math.max(c.session_bars || kb.length, kb.length) + 2;
   const space = Math.max(2, Math.min(18, w / total));
   chart.setBarSpace(space);
@@ -2765,12 +2824,21 @@ async function cfdLive(m, t0) {
   const prev = today ? today.prev_close : a.prev_close;
   const bars = Assist.mergeBars(today ? today.bars : [], asSaved(m.id, s.date)).filter(b => b[0] >= s.openT);
   const L = LV = { m, bars, openT: s.openT, closeT: s.closeT, date: s.date, prev, k: Assist.scaleOf(a, prev, q.pc), feed: null, trades: [] };
-  const mount = async () => {
+  // świece 1-min: z serwera (L.srv1) i z transakcji ETF-u zebranych we wspólnym połączeniu (NOTIFY.minutes)
+  const minutes = () => { L.m1 = Assist.minuteBars(L.srv1 && L.srv1.days[L.date], window.NOTIFY.minutes(sym), L.k, L.openT, L.closeT); return L.m1; };
+  const mount = () => (L.mounting ||= mountNow().finally(() => { L.mounting = null; }));   // nie dwa naraz: notowania przychodzą też w trakcie
+  const mountNow = async () => {
+    if (tf1() && !L.srv1) L.srv1 = await loadM1(m.id);
+    if (LV !== L) return;
+    const m1 = tf1() ? minutes() : [];
+    if (!m1.length && !L.bars.length) { m1Note(m.id, null, [], true); return; }
     const ph = document.getElementById('cfdNoChart');
     if (ph) ph.outerHTML = '<div id="kchart" class="chartbox pzchart"></div>';
-    await mountCfdChart({ ...m, today: { date: L.date, prev_close: prev, bars: L.bars, trades: [], ema_seed: today?.ema_seed || (a.ema && a.ema.nd >= 3 ? a.ema : null) } });
-    L.mounted = true;
+    await mountCfdChart({ ...m, today: { date: L.date, prev_close: prev, bars: L.bars, trades: L.trades, ema_seed: today?.ema_seed || (a.ema && a.ema.nd >= 3 ? a.ema : null) }, m1: m1.length ? m1 : null });
+    L.fed = 0; L.mounted = true;
+    cfdFocusTap(); m1Note(m.id, L.srv1, m1, true);
   };
+  L.remount = async () => { await L.mounting; await mount(); if (LV === L) cfdFocus(CFD_FOCUS, true); };
   if (bars.length) await mount(); else xpWait(m, null);
   const sname = Object.fromEntries(m.strategies.map(x => [x.id, x]));
   const update = () => {
@@ -2817,10 +2885,15 @@ async function cfdLive(m, t0) {
       }
       if (!changed) return;
       if (!L.savedAt || Date.now() - L.savedAt > 10e3) { L.savedAt = Date.now(); asSaveBars(m.id, L.date, L.bars); }
-      if (!L.mounted) await mount();
+      if (!L.mounted || L.mounting) await mount();
       else {
-        const b = L.bars.at(-1);
-        L.feed && L.feed({ timestamp: b[0], open: NZ(b[1]), high: NZ(b[2]), low: NZ(b[3]), close: NZ(b[4]), volume: 0 });
+        const one = chart && chart.__m1, src = one ? minutes() : L.bars;
+        if (tf1() && !one && minutes().length) { await L.remount(); return; }      // pierwsza świeca 1-min tej sesji
+        // wszystkie świece od ostatnio podanej: paczka notowań może domknąć jedną minutę i zacząć następną
+        for (const b of L.fed ? src.filter(b => b[0] >= L.fed) : src.slice(-1)) {
+          L.feed && L.feed({ timestamp: b[0], open: NZ(b[1]), high: NZ(b[2]), low: NZ(b[3]), close: NZ(b[4]), volume: 0 });
+          L.fed = b[0];
+        }
         if (added && chart && L.space) chart.setOffsetRightDistance(Math.max(10, (L.total - L.bars.length) * L.space));
       }
       if (!L.lastUi || Date.now() - L.lastUi > 500) { L.lastUi = Date.now(); update(); }
@@ -2833,7 +2906,9 @@ async function cfdLive(m, t0) {
     if (LV !== L || !m2 || !m2.today || m2.today.date !== L.date) return;
     const k = Assist.scaleOf(m2.assist, 0, 0) || L.k, had = JSON.stringify(L.bars);
     L.bars = Assist.mergeBars(m2.today.bars, L.bars, k / L.k).filter(b => b[0] >= L.openT); L.k = k;
-    if (JSON.stringify(L.bars) === had) return;
+    const old1 = L.srv1;
+    if (tf1()) L.srv1 = await loadM1(m.id) || old1; else L.srv1 = null;       // cache jest czyszczony przy nowym eksporcie
+    if (LV !== L || (JSON.stringify(L.bars) === had && !tf1())) return;
     const pos = chartPos();
     await mount();
     if (LV !== L) return;

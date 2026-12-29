@@ -14,6 +14,7 @@ Pliki:
   symbols/<SYM>.json  – notowania (3 lata), sygnały strategii z wyjaśnieniem, transakcje na niby
   puzzles/index.json  – zadania z wykresów (long czy short?) i statystyki układów, puzzles/<id>.json – zadanie
   analysis/index.json – skaner pojęć analizy technicznej (fill the gap, EMA 200, RSI…), analysis/<id>.json
+  m1/<rynek>.json     – świece 1-min z ostatnich sesji (tylko wykres Na żywo)
   cfd.json            – laboratorium CFD na otwarcie Nasdaqa (bot/cfd.py)
   ai/*.json           – teksty Gemini: poranny skrót, komentarz do dziennika, recenzje strategii (bot/ai.py)
   earnings.json       – terminy najbliższych raportów kwartalnych spółek z USA (bot/earnings.py)
@@ -526,6 +527,11 @@ def export(out_dir: Path, live: bool = False) -> dict:
             if rep and rep["sessions"]:
                 _write(out_dir / "replay" / f"{m['id']}.json", rep)
         _write(out_dir / "cfd.json", cfd_out)
+        for m in cfd_out["markets"] if live else []:            # świece 1-min do wykresu Na żywo
+            with CFD.use(m["id"]):
+                m1 = CFD.fetch_minutes()
+            if m1:
+                _write(out_dir / "m1" / f"{m['id']}.json", m1)
     except Exception as e:  # noqa: BLE001 – laboratorium CFD nie może zatrzymać reszty aplikacji
         import logging
         logging.getLogger(__name__).warning("CFD: %s", e)

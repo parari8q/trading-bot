@@ -264,3 +264,40 @@ def test_scalp_holds_one_bar_starts_on_date_and_matches_browser(tmp_path, monkey
         p = subprocess.run(["node", str(root / "tests" / t), str(tmp_path)], capture_output=True, text=True, cwd=root)
         assert p.returncode == 0, p.stderr
         assert t != "ahead.mjs" or ("szum5" in p.stdout and "last5" in p.stdout), p.stdout
+
+
+def _minutes(days=2):
+    """Świece 1-min z drobnym ruchem, jak z Yahoo."""
+    rng = np.random.default_rng(3)
+    frames = []
+    for d in pd.bdate_range("2026-12-28", periods=days):
+        t = pd.date_range(d + pd.Timedelta(hours=9, minutes=30), periods=390, freq="1min", tz=C.TZ).tz_convert("UTC")
+        c = 25000 * np.exp(np.cumsum(rng.normal(0, 0.0002, 390)))
+        o = np.r_[25000, c[:-1]]
+        frames.append(pd.DataFrame({"Open": o, "High": np.maximum(o, c) + 2, "Low": np.minimum(o, c) - 2, "Close": c, "Volume": 10.0}, index=t))
+    return pd.concat(frames)
+
+
+def test_minute_bars_drop_bad_prices_and_keep_real_jumps():
+    df = _minutes(1)
+    bad = df.copy()
+    bad.iloc[50, bad.columns.get_loc("High")] *= 1.02          # sam knot
+    bad.iloc[100, bad.columns.get_loc("Close")] *= 0.97        # błędne zamknięcie
+    out = C.clean_minutes(bad)
+    assert len(out) == 389 and df.index[100] not in out.index
+    assert out["High"].max() <= df["High"].max() * 1.001 and out["Low"].min() >= df["Low"].min() * 0.999
+    jump = df.copy()
+    jump.iloc[200:, :4] *= 1.01                                # prawdziwy skok, który zostaje (np. dane z gospodarki)
+    pd.testing.assert_frame_equal(C.clean_minutes(jump), jump)
+
+
+def test_fetch_minutes_days_and_gap():
+    ndx = _minutes()
+    src = {"^NDX": ndx, "QQQ": ndx.assign(**{k: ndx[k] / 41 for k in ("Open", "High", "Low", "Close")}),
+           "NQ=F": ndx.assign(**{k: ndx[k] * 1.004 + np.tile([1.0, -1.0], 390) for k in ("Open", "High", "Low", "Close")})}
+    m = C.fetch_minutes(lambda s: src[s])
+    assert list(m["days"]) == ["2026-12-28", "2026-12-29"] and all(len(b) == 390 for b in m["days"].values())
+    b = m["days"]["2026-12-28"]
+    assert b[1][0] - b[0][0] == 60_000 and len(b[0]) == 6 and b[0][5] == 10
+    assert m["gap_etf"]["typ"] == 0 and 0.8 <= m["gap_fut"]["typ"] <= 1.2
+    assert C.fetch_minutes(lambda s: None) is None

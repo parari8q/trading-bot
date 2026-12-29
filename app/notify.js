@@ -25,6 +25,19 @@
   const sieve = {};
   const clean = xs => xs.flatMap(x => x.s.includes(":") ? [x]
     : (sieve[x.s] ||= Assist.tickFilter(Object.values(H.src).includes(x.s) ? {} : { tol: 0.01, need: 3, hold: false }))(x));
+  // Świece 1-min do wykresu Na żywo, w cenach ETF-u, zbierane z każdej karty aplikacji (Asystent, Dziś…), więc po przejściu
+  // na wykres nie ma dziury. Knot świecy 1-min ma kilkanaście punktów, dlatego odsiew jest tu ciaśniejszy niż dla sygnałów:
+  // cena dalej niż 0,04% od ostatnich (ok. 10 pkt na US100) musi się potwierdzić kolejnymi transakcjami.
+  const MKEY = "minuty-", KEEPM = 960, minutes = {};
+  const minOf = s => minutes[s] ||= { bars: read(MKEY + s, []).filter(b => b[0] > Date.now() - 20 * 36e5), f: Assist.tickFilter({ tol: 0.0004, need: 4, span: 1500, hold: false }), saved: 0 };
+  function collect(xs) {
+    for (const x of xs) if (Object.values(H.src).includes(x.s)) {
+      const M = minOf(x.s);
+      for (const y of M.f(x)) Assist.addTick(M.bars, y.t, y.p, 0, 1);
+      if (M.bars.length > KEEPM) M.bars.splice(0, M.bars.length - KEEPM);
+      if (Date.now() - M.saved > 10e3) { M.saved = Date.now(); write(MKEY + x.s, M.bars); }
+    }
+  }
   const raw = o => { if (hub.ws && hub.ws.readyState === 1) hub.ws.send(JSON.stringify(o)); };
   function hubOpen() {
     clearTimeout(hub.timer);
@@ -39,6 +52,7 @@
       if (d.type === "trade" && d.data) {
         d.data = clean(d.data);
         if (!d.data.length) return;
+        collect(d.data);
         ev = { data: JSON.stringify(d) };
       }
       const syms = d.type === "trade" && d.data ? new Set(d.data.map(x => x.s)) : null;
@@ -377,5 +391,5 @@
   }
   // Dla reszty aplikacji: jedno powiadomienie na klucz, powtórzony klucz jest pomijany.
   window.appNotify = (key, title, body, o = {}) => push({ id: key, t: Date.now(), title, body, href: o.href || location.hash || "#/", up: !!o.up });
-  window.NOTIFY = { remind, init, socket, push, cfdIn, cfdOut, alerts, addAlert, dropAlert, start, touched, live: s => !!H.cfg().key && (US(s) || !!IDX[s.sym]), sync: exported };
+  window.NOTIFY = { remind, init, socket, minutes: s => minOf(s).bars, push, cfdIn, cfdOut, alerts, addAlert, dropAlert, start, touched, live: s => !!H.cfg().key && (US(s) || !!IDX[s.sym]), sync: exported };
 })();

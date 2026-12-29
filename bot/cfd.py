@@ -335,6 +335,74 @@ def fetch(period: str = "60d") -> pd.DataFrame:
     return _clean(None)
 
 
+MINUTE_DAYS = 5          # tyle ostatnich sesji ma w aplikacji świece 1-min (Yahoo daje je tylko za ok. tydzień)
+
+
+def _near(price: pd.Series, tol: float = 0.003) -> pd.Series:
+    """Mediana z sąsiednich 5 minut – punkt odniesienia dla pojedynczej błędnej ceny."""
+    med = price.rolling(5, center=True, min_periods=1).median()
+    return (price / med - 1).abs() <= tol
+
+
+def clean_minutes(df: pd.DataFrame) -> pd.DataFrame:
+    """Świece 1-min bez błędnych cen: zamknięcie daleko od sąsiednich minut wyrzuca świecę, a knot daleko od
+    własnego otwarcia i zamknięcia jest przycinany (prawdziwy ruch o ponad 0,3% zostawia ślad także w sąsiednich minutach)."""
+    if df.empty:
+        return df
+    day = pd.Series(df.index.date, index=df.index)
+    df = df[df.groupby(day)["Close"].transform(_near)].copy()
+    body_hi, body_lo = df[["Open", "Close"]].max(axis=1), df[["Open", "Close"]].min(axis=1)
+    hi_ref = pd.concat([body_hi, body_hi.shift(1), body_hi.shift(-1)], axis=1).max(axis=1)
+    lo_ref = pd.concat([body_lo, body_lo.shift(1), body_lo.shift(-1)], axis=1).min(axis=1)
+    bad_hi, bad_lo = df["High"] > hi_ref * 1.003, df["Low"] < lo_ref * 0.997
+    df.loc[bad_hi, "High"], df.loc[bad_lo, "Low"] = body_hi[bad_hi], body_lo[bad_lo]
+    return df
+
+
+def minute_gap(index: pd.DataFrame, other: pd.DataFrame) -> dict | None:
+    """O ile punktów świece 1-min indeksu różnią się od innego źródła (ETF-u przeliczonego na indeks albo kontraktu,
+    za którym idzie CFD w XTB), po odjęciu stałej różnicy poziomu w danym dniu."""
+    both = pd.concat([index["Close"], other["Close"]], axis=1, keys=["i", "o"]).dropna()
+    both = both[both["o"] > 0]
+    if len(both) < 100:
+        return None
+    k = (both["i"] / both["o"]).groupby(both.index.date).transform("median")
+    d = (both["i"] - both["o"] * k).abs()
+    return {"typ": round(float(d.median()), 1), "p95": round(float(d.quantile(0.95)), 1), "n": int(len(d))}
+
+
+def fetch_minutes(get=None) -> dict | None:
+    """Prawdziwe świece 1-min indeksu z ostatnich sesji, tylko do pokazania na wykresie Na żywo (prośba właściciela
+    29.12.2026). Strategie i dziennik na niby dalej liczą na świecach 5-min."""
+    if get is None:
+        try:
+            import yfinance as yf
+        except ImportError:
+            return None
+
+        def get(sym):
+            return yf.download(sym, period=f"{MINUTE_DAYS}d", interval="1m", auto_adjust=False, progress=False, prepost=False)
+
+    def one(sym):
+        try:
+            return clean_minutes(session_only(_clean(get(sym))))
+        except Exception as e:  # noqa: BLE001
+            log.warning("Yahoo 1 min %s: %s", sym, e)
+            return _clean(None)
+
+    df = one(M.symbols[0])
+    if df.empty:
+        return None
+    etf = one(M.volume_from) if M.volume_from else _clean(None)
+    fut = one(FUTURES[M.id]) if M.id in FUTURES else _clean(None)
+    vol = etf["Volume"].reindex(df.index).fillna(0) if "Volume" in etf else pd.Series(0.0, index=df.index)
+    days: dict[str, list] = {}
+    for ts, r, v in zip(df.index, df.itertuples(), vol):
+        days.setdefault(ts.tz_convert(M.tz).strftime("%Y-%m-%d"), []).append(
+            [int(ts.timestamp() * 1000), round(r.Open, 2), round(r.High, 2), round(r.Low, 2), round(r.Close, 2), int(v)])
+    return {"days": days, "gap_etf": minute_gap(df, etf), "gap_fut": minute_gap(df, fut)}
+
+
 def etf_scale(index: pd.Series, etf: pd.Series) -> dict | None:
     """Przelicznik ETF → indeks (np. QQQ → Nasdaq 100) z ostatnich wspólnych świec 5-min. Przeglądarka skleja
     świece indeksu z transakcji ETF-u; liczenie z zamknięcia podanego przez Finnhub przesuwa wszystko, gdy jest ono nieaktualne."""
