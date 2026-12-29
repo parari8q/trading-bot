@@ -1190,7 +1190,7 @@ async function viewConcept(id) {
 }
 
 // --- laboratorium CFD na otwarcie Nasdaqa (na niby) --------------------------------------------
-const CFD_COLOR = { orb5: '#4c9aff', orb5m: '#90caf9', orb15: '#9ccc65', orb15d: '#f06292', orb15d2: '#ba68c8', orb30: '#f2c14e', orb30s: '#ffb74d', noise1r: '#7986cb', noise1g: '#4db6ac', emax: '#ff7043', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
+const CFD_COLOR = { orb5: '#4c9aff', orb5m: '#90caf9', orb15: '#9ccc65', orb15d: '#f06292', orb15d2: '#ba68c8', orb30: '#f2c14e', orb30s: '#ffb74d', noise1r: '#7986cb', noise1g: '#4db6ac', emax: '#ff7043', szum5: '#80deea', last5: '#dce775', gap: '#b18cff', noise: '#26c6da', mom: '#ff8a65' };
 const hm = ms => new Date(ms).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Warsaw' });
 const rr = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} R</span>`;
 const zl = x => x == null ? '–' : `<span class="${x >= 0 ? 'up' : 'down'}">${x > 0 ? '+' : ''}${num(x, 2)} zł</span>`;
@@ -1202,7 +1202,7 @@ const minTxt = mn => mn >= 60 ? `${Math.floor(mn / 60)} h ${String(Math.round(mn
 function holdTxt(t, a, live) {
   if (!a || !t.entry_t) return '';
   const openT = Assist.sessionOpen(t.entry_t, a.tz, a.open);
-  const closeT = t.strategy === 'gap' ? openT + 60 * 60e3 : openT + Assist.sessMinFor(a, openT) * 60e3;
+  const closeT = Assist.SCALP.includes(t.strategy) ? t.entry_t + a.bar_min * 60e3 : t.strategy === 'gap' ? openT + 60 * 60e3 : openT + Assist.sessMinFor(a, openT) * 60e3;
   const now = live ? Math.min(Date.now(), closeT) : closeT;
   const left = (closeT - Date.now()) / 60e3;
   return ` · ⏱ trwa ${minTxt((now - t.entry_t) / 60e3)}${live && left > 0 ? `, zamknięcie najpóźniej za ${minTxt(left)} (${hm(closeT)})` : ''}`;
@@ -1216,7 +1216,7 @@ function cfdToday(s, today, a, mk) {     // mk: rynek, gdy przy otwartej pozycji
   if (!today) return '<span class="muted">brak danych z sesji</span>';
   if (!trs.length) {
     if (today.complete) return '<span class="muted">bez zagrania w tej sesji</span>';
-    return `<span class="muted">${s.id === 'mom' ? 'czeka – wejście o 21:30' : s.id.startsWith('noise') ? 'czeka na wyjście ceny z szumu (sprawdzane co 30 min)' : s.id === 'orb30' ? 'czeka na wybicie z zakresu 15:30–16:00' : s.id === 'orb15' ? 'czeka na wybicie z zakresu pierwszych 15 minut (linie na wykresie)' : s.id === 'orb15d' ? 'zlecenia oczekujące 5 pkt za liniami zakresu ORB 15' : 'bez zagrania'}</span>`;
+    return `<span class="muted">${s.id === 'mom' ? 'czeka – wejście o 21:30' : Assist.SCALP.includes(s.id) && a && tzDate(Date.now(), a.tz) < a.scalp_from ? `zacznie grać ${dmyy(a.scalp_from)}` : s.id === 'last5' ? 'czeka – wejście 5 minut przed końcem sesji' : s.id === 'szum5' ? 'czeka na świeże wyjście ceny z szumu (sprawdzane co 30 min)' : s.id.startsWith('noise') ? 'czeka na wyjście ceny z szumu (sprawdzane co 30 min)' : s.id === 'orb30' ? 'czeka na wybicie z zakresu 15:30–16:00' : s.id === 'orb15' ? 'czeka na wybicie z zakresu pierwszych 15 minut (linie na wykresie)' : s.id === 'orb15d' ? 'zlecenia oczekujące 5 pkt za liniami zakresu ORB 15' : 'bez zagrania'}</span>`;
   }
   return trs.map(t => {
     const d = t.dir > 0 ? '⬆ long' : '⬇ short';
@@ -1880,7 +1880,7 @@ function trFinish() {
   if (TR.timer) { clearInterval(TR.timer); TR.timer = null; }
   const sumR = TR.trades.reduce((s, x) => s + x.r, 0);
   const st = trLoad(); st.played++; st.sumR = +(st.sumR + sumR).toFixed(3); trSave(st);
-  const CN = { orb5: 'Wybicie z 5 min', orb5m: 'ORB 5 + model', orb15: 'Wybicie z 15 min', orb15d: 'ORB 15 dynamiczne', orb15d2: 'ORB 15 dyn. 10/40', orb30s: 'ORB 30 – zlecenie', noise1r: 'Szum + stop', noise1g: 'Szum + ochrona', emax: 'Przecięcie EMA 14/50', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
+  const CN = { orb5: 'Wybicie z 5 min', orb5m: 'ORB 5 + model', orb15: 'Wybicie z 15 min', orb15d: 'ORB 15 dynamiczne', orb15d2: 'ORB 15 dyn. 10/40', orb30s: 'ORB 30 – zlecenie', noise1r: 'Szum + stop', noise1g: 'Szum + ochrona', emax: 'Przecięcie EMA 14/50', szum5: 'Szum 5 min', last5: 'Ostatnie 5 min', orb30: 'Wybicie z 30 min', gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', mom: 'Momentum dnia' };
   const bots = {};
   for (const x of TR.s.bots) (bots[x.strategy] ||= []).push(x);
   for (const x of TR.s.bots) chart.createOverlay({ name: 'segment', lock: true, styles: { line: { color: CFD_COLOR[x.strategy], style: 'dashed' } },
@@ -1902,7 +1902,7 @@ function trFinish() {
 const JR_KEY = 'dziennik';
 const jrLoad = () => JSON.parse(localStorage.getItem(JR_KEY) || '[]');
 const jrSave = a => localStorage.setItem(JR_KEY, JSON.stringify(a));
-const SETUPS = ['A – odbicie', 'B – wybicie', 'C – powrót nad średnią', 'Wybicie z 5 min', 'Wybicie z 15 min', 'Wybicie z 30 min', 'Zamknięcie luki', 'Wyjście z szumu', 'Momentum dnia', 'Przecięcie EMA', 'EMA 200', 'Formacja', 'Inny'];
+const SETUPS = ['A – odbicie', 'B – wybicie', 'C – powrót nad średnią', 'Wybicie z 5 min', 'Wybicie z 15 min', 'Wybicie z 30 min', 'Zamknięcie luki', 'Wyjście z szumu', 'Momentum dnia', 'Przecięcie EMA', 'Szybkie 5 min', 'EMA 200', 'Formacja', 'Inny'];
 const MISTAKES = ['FOMO (gonienie ceny)', 'Przesunięty stop', 'Brak stopu', 'Za wcześnie zamknięte', 'Za duża pozycja', 'Odegranie się po stracie', 'Poza planem'];
 const CFD_IDX = { US100: 'Nasdaq 100 (US100)', US30: 'Dow Jones (US30)', US500: 'S&P 500 (US500)', W20: 'WIG20 (W20)' };
 function jrCalc(t) {
@@ -2169,7 +2169,7 @@ function xpSend(m, trades, { bars, now, f, tickAt, demo = false, eng }) {
   const signals = trades.filter(t => on.has(t.strategy)).map(t => {
     const st = stOf(t.strategy, m.id), sm = Assist.sessMinFor(eng.a, eng.openT), typ = typicalHold(m.strategies.find(s => s.id === t.strategy) || {});
     return { sid: t.strategy, name: nameOf(t.strategy), status: st ? ST_LABEL[st.s] : '', grade: st ? st.s : '', why: st ? st.why : '', dir: t.dir > 0 ? 1 : -1, t: t.entryT,
-      entry: p(t.entry), stop: t.strategy === 'noise' ? null : p(t.stop), target: p(t.target), line: p(t.stop), hold: typ == null ? null : Math.round(typ), until: eng.openT + (asCloseAt(t.strategy, eng.a, sm) + eng.a.bar_min) * 60e3,
+      entry: p(t.entry), stop: t.strategy === 'noise' ? null : p(t.stop), target: p(t.target), line: p(t.stop), hold: typ == null ? null : Math.round(typ), until: Assist.SCALP.includes(t.strategy) ? t.entryT + eng.a.bar_min * 60e3 : eng.openT + (asCloseAt(t.strategy, eng.a, sm) + eng.a.bar_min) * 60e3,
       out: t.final ? t.exitT : null, gone: t.final ? Math.round((now - t.exitT) / 60e3) : null, age: Math.max(0, Math.round((now - t.entryT) / 60e3)),
       fresh: !t.final && t.entryI >= n - 1, closeNow: !!t.closeNow, done: !!t.final, reason: t.final ? REASON_PL[t.reason] || t.reason : '' };
   }).sort((a, b) => a.done - b.done || b.t - a.t);
@@ -2186,7 +2186,7 @@ function xpSend(m, trades, { bars, now, f, tickAt, demo = false, eng }) {
 }
 // „Wszedłem” i „Wyszedłem” z panelu dodatku → dziennik. Wpis czeka w dodatku, aż któraś karta aplikacji go odbierze i potwierdzi.
 const XP_SETUP = { orb5: 'Wybicie z 5 min', orb5m: 'Wybicie z 5 min', orb15: 'Wybicie z 15 min', orb15d: 'Wybicie z 15 min', orb15d2: 'Wybicie z 15 min', orb30: 'Wybicie z 30 min', orb30s: 'Wybicie z 30 min',
-  gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', noise1r: 'Wyjście z szumu', noise1g: 'Wyjście z szumu', mom: 'Momentum dnia', emax: 'Przecięcie EMA' };
+  gap: 'Zamknięcie luki', noise: 'Wyjście z szumu', noise1r: 'Wyjście z szumu', noise1g: 'Wyjście z szumu', mom: 'Momentum dnia', emax: 'Przecięcie EMA', szum5: 'Szybkie 5 min', last5: 'Szybkie 5 min' };
 function xpJournal(d) {
   const ok = v => Number.isFinite(v) && v > 0, all = jrLoad(), old = all.find(x => x.id === d.id);
   if (d.op === 'in' && !old && CFD_IDX[d.market] && ok(d.entry) && ok(d.stop) && d.entry !== d.stop && ok(d.t)) {
@@ -2409,7 +2409,7 @@ function asEval(redraw) {
     const old = AS.known.get(key);
     t.fresh = t.entryI >= n - 1;
     t.final = t.exitI != null && (t.reason !== 'czas' || complete || t.exitI < nClosed);
-    t.closeNow = !t.final && lastOff >= asCloseAt(t.strategy, a, sessMin);
+    t.closeNow = !t.final && !Assist.SCALP.includes(t.strategy) && lastOff >= asCloseAt(t.strategy, a, sessMin);
     if (!old) {
       if (t.fresh) {
         if (!AS.demo) window.NOTIFY.cfdIn(m, m.strategies.find(s => s.id === t.strategy), t);
@@ -2850,7 +2850,7 @@ async function cfdLive(m, t0) {
     const cur = L.bars[nb - 1][4], sessMin = Assist.sessMinFor(a, L.openT), lastOff = (L.bars[nb - 1][0] - L.openT) / 60e3;
     for (const x of raw) {
       x.final = x.exitI != null && (x.reason !== 'czas' || complete || x.exitI < nClosed);
-      x.closeNow = !x.final && lastOff >= asCloseAt(x.strategy, a, sessMin);
+      x.closeNow = !x.final && !Assist.SCALP.includes(x.strategy) && lastOff >= asCloseAt(x.strategy, a, sessMin);
     }
     xpSend(m, raw, { bars: L.bars, now: n, f: x => x + xtbOff(m.id), tickAt: L.lastTick, eng: { prev, a, nClosed: complete ? nb : nClosed, openT: L.openT, complete } });
     L.trades = raw.map(x => {

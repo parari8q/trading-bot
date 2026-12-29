@@ -6,7 +6,7 @@
   const CAP = 80;                                      // tyle ostatnich zagrań strategii zapisuje bot/cfd.py („recent”)
   const PLTZ = 'Europe/Warsaw';
   const SETUP = { 'Wybicie z 5 min': ['orb5', 'orb5m'], 'Wybicie z 15 min': ['orb15', 'orb15d', 'orb15d2'], 'Wybicie z 30 min': ['orb30s', 'orb30'],
-    'Zamknięcie luki': ['gap'], 'Wyjście z szumu': ['noise1r', 'noise1g', 'noise'], 'Momentum dnia': ['mom'], 'Przecięcie EMA': ['emax'] };
+    'Zamknięcie luki': ['gap'], 'Wyjście z szumu': ['noise1r', 'noise1g', 'noise'], 'Momentum dnia': ['mom'], 'Przecięcie EMA': ['emax'], 'Szybkie 5 min': ['szum5', 'last5'] };
   const has = x => x != null && x !== '';
   const plDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: PLTZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 

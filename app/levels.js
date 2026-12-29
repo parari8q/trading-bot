@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
 
-  const FAM = { noise: 'noise', noise1r: 'noise', noise1g: 'noise', orb30: 'or30', orb30s: 'or30', orb15: 'or15', orb15d: 'or15',
+  const FAM = { noise: 'noise', noise1r: 'noise', noise1g: 'noise', szum5: 'noise', orb30: 'or30', orb30s: 'or30', orb15: 'or15', orb15d: 'or15',
     orb15d2: 'or15', orb5: 'or5', gap: 'gap', mom: 'mom', emax: 'ema' };
   // kolejność ważności, gdy na wykres nie wejdą wszystkie
   const ORDER = ['noise', 'or30', 'or15', 'or5', 'ema', 'gap', 'mom'];
@@ -86,7 +86,7 @@
   // Zdanie pod wykresem. px: formatowanie ceny (z przesunięciem XTB), pts: formatowanie odległości, hm: godzina; trades: zagrania sesji
   function text(g, s, { px, pts, hm, trades }) {
     const cur = s.bars.length ? s.bars[s.bars.length - 1][4] : null;
-    const pos = trades.find(t => t.open && g.ids.includes(t.strategy));
+    const pos = trades.find(t => t.open && t.strategy !== 'szum5' && g.ids.includes(t.strategy));
     if (g.fam === 'noise') {
       if (!g.checks.length) return 'brak danych o zwykłym ruchu dla tej sesji.';
       if (s.complete) return 'między liniami to zwykły ruch. Kropki to sprawdzenia co 30 min: świeca zamknięta nad górną linią = kupno, pod dolną = sprzedaż.';

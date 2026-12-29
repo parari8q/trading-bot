@@ -48,7 +48,12 @@ DYN = {"orb15d": ORB15D, "orb15d2": ORB15D2}
 # – wcześniejsze sesje model już widział przy nauce, więc nie pokazujemy z nich wyniku.
 ORB5M_FILE = ROOT / "config" / "cfd_orb5m.json"
 ORB5M_DAYS = 100
-ONLY = {**DYN, "orb5m": {"US100": True}}
+# Pozycje do 5 minut (29.12.2026): tylko US100 (tam sprawdzone), grają na niby od SCALP_FROM – tydzień wcześniej rusza orb5m,
+# a zasada to jedna zmiana strategiczna na tydzień. Test: research/scalp5.py – żadna nie ma potwierdzonej przewagi.
+SCALP = ("szum5", "last5")
+SCALP_FROM = "2027-01-11"
+SCALP_BARS = 6            # stop = średnia wysokość tylu ostatnich zamkniętych świec 5-min
+ONLY = {**DYN, "orb5m": {"US100": True}, **{k: {"US100": True} for k in SCALP}}
 
 
 @dataclass
@@ -149,7 +154,7 @@ def _clock(offset_min: int) -> str:
 def rule_text(key: str) -> str:
     sm = SESSION_MIN()
     return STRATEGIES[key]["rule"].format(o=_clock(0), o5=_clock(5), o15=_clock(15), o30=_clock(30), o60=_clock(60), lim=_clock(150),
-                                          m30=_clock(sm - 30), c=_clock(sm))
+                                          m30=_clock(sm - 30), m35=_clock(sm - 35), m5=_clock(sm - 5), c=_clock(sm))
 
 STRATEGIES = {
     "orb5": {
@@ -216,6 +221,23 @@ STRATEGIES = {
         "source": "Test 24.12.2026: 1134 zagrania 2019–2026 na świecach 1-min – ten sam średni wynik co „Szum + stop” "
                   "(+0,25 R) przy mniejszych wahaniach (research/cfd_polish.py etap5). Pretendent.",
         "url": "https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy",
+    },
+    "szum5": {
+        "name": "Wyjście z szumu – tylko 5 minut", "short": "Szum 5 min",
+        "rule": "Sygnał jak w „Wyjście z szumu” (sprawdzenie co 30 minut od {o30}), ale tylko gdy cena dopiero wyszła za granicę, "
+                "czyli przy poprzednim sprawdzeniu jeszcze za nią nie była. Wejście od razu, wyjście zawsze po 5 minutach. "
+                "Stop = średnia wysokość 6 ostatnich świec 5-min, bez celu. Minuta spóźnienia przy wejściu psuje wynik.",
+        "source": "Prośba właściciela (29.12.2026, pozycje do 5 minut). Test US100 2019–2026: +0,01 R na zagranie, czyli ok. zera; "
+                  "przy 2× kosztach albo wejściu minutę później na minusie (research/scalp5_app.py). Pretendent od 11.01.2027",
+        "url": "https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy",
+    },
+    "last5": {
+        "name": "Ostatnie 5 minut sesji", "short": "Ostatnie 5 min",
+        "rule": "Kierunek ruchu od {m35} do {m5} = kierunek zagrania. Wejście o {m5}, wyjście na zamknięciu sesji o {c}. "
+                "Stop = średnia wysokość 6 ostatnich świec 5-min, bez celu. Najwyżej jedno zagranie dziennie, zawsze o tej samej porze.",
+        "source": "Prośba właściciela (29.12.2026, pozycje do 5 minut); pomysł z badań o ruchu pod koniec sesji (Baltussen i in. 2021, JFE). "
+                  "Test US100 2019–2026: −0,01 R na zagranie, w 2023–2026 −0,04 R (research/scalp5_app.py). Pretendent od 11.01.2027",
+        "url": "https://www3.nd.edu/~zda/intramom.pdf",
     },
     "emax": {
         "name": "Przecięcie EMA 14/50 z trendem EMA 200", "short": "EMA 14/50",
@@ -754,6 +776,10 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
             r1 = c[i10] / prev_close - 1
             if r1 != 0:
                 add("mom", 1 if r1 > 0 else -1, i1530, 0.004 * o[i1530], None, eod)
+    # 4b) pozycje do 5 minut: wejście na otwarciu świecy i, wyjście na jej zamknięciu
+    if M.id in ONLY["szum5"] and f"{day.index[0].tz_convert(M.tz):%Y-%m-%d}" >= SCALP_FROM:
+        for key, d, i in _scalp(day, prev_close, prev_days, eod):
+            add(key, d, i, float(np.mean(h[i - SCALP_BARS:i] - lo[i - SCALP_BARS:i])), None, i)
     # 5) wyjście z szumu (bez wersji z narzuconym kierunkiem)
     if force_dir is None and prev_close and len(prev_days) >= NOISE_DAYS // 2:
         out.extend(_noise(day, prev_close, prev_days, equity.get("noise", CAPITAL), complete, eod))
@@ -763,6 +789,25 @@ def simulate_day(day: pd.DataFrame, prev_close: float | None, prev_days: list[pd
     # 6) przecięcie EMA 14/50 z trendem EMA 200 (bez wersji z narzuconym kierunkiem)
     if force_dir is None and ema and ema.get("nd", 0) >= EMAX_WARM:
         out.extend(_emax(day, ema, equity.get("emax", CAPITAL), complete, eod))
+    return out
+
+
+def _scalp(day, prev_close, prev_days, eod) -> list[tuple[str, int, int]]:
+    """Sygnały (strategia, kierunek, świeca wejścia) z zamkniętych świec, jak w research/scalp5_app.py."""
+    o = day["Open"].to_numpy(); c = day["Close"].to_numpy()
+    last, out = len(day) - 1, []
+    sig = _sigma(prev_days) if prev_close and len(prev_days) >= NOISE_DAYS // 2 else {}
+    if sig:
+        up, dn, was = max(o[0], prev_close), min(o[0], prev_close), 0
+        for j, k in enumerate(_mins(x) for x in day.index):
+            if k < 25 or (k + BAR_MIN) % 30 or k not in sig or j + 1 > last or j >= eod or j + 1 < SCALP_BARS:
+                continue
+            z = 1 if c[j] > up * (1 + sig[k]) else -1 if c[j] < dn * (1 - sig[k]) else 0
+            if z and z != was:
+                out.append(("szum5", z, j + 1))
+            was = z
+    if SCALP_BARS <= eod <= last and c[eod - 1] != o[eod - SCALP_BARS]:
+        out.append(("last5", 1 if c[eod - 1] > o[eod - SCALP_BARS] else -1, eod))
     return out
 
 
@@ -1070,7 +1115,7 @@ def _export_one(fresh: pd.DataFrame | None, now: pd.Timestamp) -> dict:
            "assist": {**session_params(df, rows)[1], "orb5m_model": orb5m_model(), "open": list(M.open), "close": list(M.close), "tz": M.tz, "bar_min": BAR_MIN,
                       "early_close": {k: list(v) for k, v in EARLY_CLOSE.get(M.id, {}).items()},
                       "spread": M.spread, "slip": M.slip, "open_mult": OPEN_COST_MULT, "open_cost_min": OPEN_COST_MIN, "orb15d": ORB15D.get(M.id), "orb15d2": ORB15D2.get(M.id),
-                      "noise_days": NOISE_DAYS, "basis": basis, "scale": scale},
+                      "noise_days": NOISE_DAYS, "scalp_from": SCALP_FROM if M.id in ONLY["szum5"] else None, "basis": basis, "scale": scale},
            "_replay": replay(df, rows), "_sessions": sessions_archive(df, rows),
            "_journal": {"live_start": live_start, "rows": [
                {k: x.get(k) for k in ("date", "strategy", "dir", "entry_time", "r", "reason", "mfe", "mae", "dur")}
