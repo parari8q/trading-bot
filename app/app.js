@@ -1434,12 +1434,15 @@ if (window.klinecharts && !window.__emaSesReg) {
       // Świece 1-min: średnie nadal liczone z pięciominutówek (jak w strategii EMA 14/50), w ich trakcie z bieżącej ceny.
       const five = k => Math.floor(k.timestamp / 3e5);
       let base = { ...e };
-      return list.map((k, i) => {
+      const rows = list.map((k, i) => {
         if (!seed.m1 || (i && five(k) !== five(list[i - 1]))) base = { ...e };
         for (const n of [14, 50, 200]) e['e' + n] = base['e' + n] + (2 / (n + 1)) * (k.close - base['e' + n]);
-        // na wykresie 1-min średnia pojawia się dopiero w pobliżu ceny; daleka (zwykle 200) spłaszczałaby świece
-        return seed.m1 ? Object.fromEntries(Object.entries(e).filter(([, v]) => Math.abs(v / k.close - 1) < 0.003)) : { ...e };
+        return { ...e };
       });
+      if (!seed.m1 || !rows.length) return rows;
+      // na wykresie 1-min średnia daleka od bieżącej ceny (zwykle 200) jest ukryta w całości, bo spłaszczałaby świece
+      const near = Object.entries(rows.at(-1)).filter(([, v]) => Math.abs(v / list.at(-1).close - 1) < 0.003).map(([n]) => n);
+      return rows.map(r => Object.fromEntries(near.map(n => [n, r[n]])));
     },
   });
 }
@@ -1500,6 +1503,8 @@ function lvSession(a, { bars, prev, sigma, openT, complete, now }) {
 function lvDraw(groupId, groups, s, off, colOf) {
   const text = (col, extendData, t, v) => chart.createOverlay({ name: 'orbLabel', groupId, lock: true, extendData,
     styles: { text: { color: col, backgroundColor: 'transparent', borderSize: 0, size: 12, weight: 'bold' } }, points: [{ timestamp: t, value: v }] });
+  // na świecach 1-min koniec linii bywa daleko za prawym brzegiem, więc podpis stoi przy ostatniej świecy
+  const labT = chart.__m1 ? chart.__m1().at(-1)[0] : Infinity;
   for (const g of groups) {
     const main = colOf(g.ids[0]);
     for (const l of g.lines) {
@@ -1508,7 +1513,7 @@ function lvDraw(groupId, groups, s, off, colOf) {
         points: [{ timestamp: l.t0, value: v }, { timestamp: l.t1, value: v }] });
       // linie „kupno od / sprzedaż od” leżą tuż za zakresem: ich podpisy idą na zewnątrz, a podpisy zakresu do środka
       const inside = !l.thin && g.lines.some(x => x.thin);
-      text(col, { text: `${l.label} ${num(v, 1)}`, side: inside ? -l.side : l.side }, l.t1, v);
+      text(col, { text: `${l.label} ${num(v, 1)}`, side: inside ? -l.side : l.side }, Math.min(l.t1, labT), v);
     }
     // na telefonie bez bladych przyszłych stopni – zasłaniałyby podpisy
     const C = isSmall() && g.next ? g.checks.slice(0, g.checks.indexOf(g.next) + 1) : g.checks;

@@ -301,3 +301,5 @@ def test_fetch_minutes_days_and_gap():
     assert b[1][0] - b[0][0] == 60_000 and len(b[0]) == 6 and b[0][5] == 10
     assert m["gap_etf"]["typ"] == 0 and 0.8 <= m["gap_fut"]["typ"] <= 1.2
     assert C.fetch_minutes(lambda s: None) is None
+    src["QQQ"].iloc[30, src["QQQ"].columns.get_loc("Volume")] = 1e7       # obrót z wielu minut wpisany w jedną
+    assert C.fetch_minutes(lambda s: src[s])["days"]["2026-12-28"][30][5] == 80

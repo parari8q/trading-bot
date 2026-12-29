@@ -396,6 +396,10 @@ def fetch_minutes(get=None) -> dict | None:
     etf = one(M.volume_from) if M.volume_from else _clean(None)
     fut = one(FUTURES[M.id]) if M.id in FUTURES else _clean(None)
     vol = etf["Volume"].reindex(df.index).fillna(0) if "Volume" in etf else pd.Series(0.0, index=df.index)
+    # Yahoo wstawia czasem w jedną minutę obrót z wielu minut; bez ograniczenia VWAP robi wtedy skok
+    # (pierwsza minuta sesji zostaje: duży obrót na otwarciu jest prawdziwy)
+    first = pd.Series(df.index.date, index=df.index).duplicated().eq(False)
+    vol = vol.where(first, vol.clip(upper=8 * vol.rolling(11, center=True, min_periods=1).median().clip(lower=1)))
     days: dict[str, list] = {}
     for ts, r, v in zip(df.index, df.itertuples(), vol):
         days.setdefault(ts.tz_convert(M.tz).strftime("%Y-%m-%d"), []).append(
