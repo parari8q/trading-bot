@@ -3,7 +3,7 @@
 // Użycie: node tests/ahead.mjs <katalog z danymi: cfd.json i replay/*.json>
 import fs from "fs";
 await import("../app/assist.js");
-const A = globalThis.Assist, dir = process.argv[2] || "app/data", LVL = ["orb15", "orb30", "orb30s", "orb15d", "orb15d2", "noise", "noise1r", "noise1g", "emax"];
+const A = globalThis.Assist, dir = process.argv[2] || "app/data", LVL = ["orb15", "orb30", "orb30s", "orb15d", "orb15d2", "noise", "noise1r", "noise1g", "emax", "szum5", "last5"];
 const cfd = JSON.parse(fs.readFileSync(`${dir}/cfd.json`, "utf8"));
 let hits = 0, steps = 0; const bad = [], seen = new Set();
 for (const m of cfd.markets) {
