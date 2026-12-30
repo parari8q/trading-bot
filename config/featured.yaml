@@ -35,8 +35,8 @@ status:
       mom: {s: fail, why: "US100, 2019–2026: Momentum na minusie i gorsze od losowego kierunku."}
       orb15d: {s: fail, why: "US100, 2016–2026: cel 15 pkt i stop 15 pkt tracą w każdym roku – koszty zjadają mały cel."}
       emax: {s: wip, why: "US100, 2019–2026: najlepszy z 8 sprawdzonych wariantów EMA (+0,12 R na sesję, 7 z 8 lat na plusie, przy 3× kosztach +0,04 R), ale po poprawce na liczbę wariantów może to być przypadek. Pretendent od 28.12.2026 – rozstrzygnie gra na niby."}
-      szum5: {s: fail, why: "US100, 2019–2026, pozycja 5 minut: ok. zera (+0,01 R na zagranie), przy 2× kosztach −0,03 R, przy wejściu minutę później −0,02 R. Gra na niby od 11.01.2027 na prośbę właściciela, nie do prawdziwych pieniędzy."}
-      last5: {s: fail, why: "US100, 2019–2026, pozycja 5 minut: −0,01 R na zagranie, w latach 2023–2026 −0,04 R. Gra na niby od 11.01.2027 na prośbę właściciela, nie do prawdziwych pieniędzy."}
+      szum5: {s: fail, why: "US100, 2019–2026, pozycja 5 minut: ok. zera (+0,01 R na zagranie), przy 2× kosztach −0,03 R, przy wejściu minutę później −0,02 R. Gra na niby od 30.12.2026 na prośbę właściciela, nie do prawdziwych pieniędzy."}
+      last5: {s: fail, why: "US100, 2019–2026, pozycja 5 minut: −0,01 R na zagranie, w latach 2023–2026 −0,04 R. Gra na niby od 30.12.2026 na prośbę właściciela, nie do prawdziwych pieniędzy."}
       orb15d2: {s: fail, why: "US100, 2016–2026: na plusie, ale przewaga znika przy 2 pkt kosztu na stronę, a stop 10 pkt jest mniejszy niż typowa świeca wybicia."}
     US500:
       emax: {s: wip, why: "Przecięcie EMA na S&P 500 nie było jeszcze testowane na długich danych – ocenia je gra na niby."}
