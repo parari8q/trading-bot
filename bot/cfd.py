@@ -48,10 +48,10 @@ DYN = {"orb15d": ORB15D, "orb15d2": ORB15D2}
 # – wcześniejsze sesje model już widział przy nauce, więc nie pokazujemy z nich wyniku.
 ORB5M_FILE = ROOT / "config" / "cfd_orb5m.json"
 ORB5M_DAYS = 100
-# Pozycje do 5 minut (29.12.2026): tylko US100 (tam sprawdzone), grają na niby od SCALP_FROM – tydzień wcześniej rusza orb5m,
-# a zasada to jedna zmiana strategiczna na tydzień. Test: research/scalp5.py – żadna nie ma potwierdzonej przewagi.
+# Pozycje do 5 minut (29.12.2026): tylko US100 (tam sprawdzone), grają na niby od SCALP_FROM (start przyspieszony
+# z 11.01.2027 decyzją właściciela z 30.12.2026). Test: research/scalp5.py – żadna nie ma potwierdzonej przewagi.
 SCALP = ("szum5", "last5")
-SCALP_FROM = "2027-01-11"
+SCALP_FROM = "2026-12-30"
 SCALP_BARS = 6            # stop = średnia wysokość tylu ostatnich zamkniętych świec 5-min
 ONLY = {**DYN, "orb5m": {"US100": True}, **{k: {"US100": True} for k in SCALP}}
 
@@ -228,7 +228,7 @@ STRATEGIES = {
                 "czyli przy poprzednim sprawdzeniu jeszcze za nią nie była. Wejście od razu, wyjście zawsze po 5 minutach. "
                 "Stop = średnia wysokość 6 ostatnich świec 5-min, bez celu. Minuta spóźnienia przy wejściu psuje wynik.",
         "source": "Prośba właściciela (29.12.2026, pozycje do 5 minut). Test US100 2019–2026: +0,01 R na zagranie, czyli ok. zera; "
-                  "przy 2× kosztach albo wejściu minutę później na minusie (research/scalp5_app.py). Pretendent od 11.01.2027",
+                  "przy 2× kosztach albo wejściu minutę później na minusie (research/scalp5_app.py). Pretendent od 30.12.2026",
         "url": "https://www.sfi.ch/de/publications/n-24-97-beat-the-market-an-effective-intraday-momentum-strategy-for-s-p500-etf-spy",
     },
     "last5": {
@@ -236,7 +236,7 @@ STRATEGIES = {
         "rule": "Kierunek ruchu od {m35} do {m5} = kierunek zagrania. Wejście o {m5}, wyjście na zamknięciu sesji o {c}. "
                 "Stop = średnia wysokość 6 ostatnich świec 5-min, bez celu. Najwyżej jedno zagranie dziennie, zawsze o tej samej porze.",
         "source": "Prośba właściciela (29.12.2026, pozycje do 5 minut); pomysł z badań o ruchu pod koniec sesji (Baltussen i in. 2021, JFE). "
-                  "Test US100 2019–2026: −0,01 R na zagranie, w 2023–2026 −0,04 R (research/scalp5_app.py). Pretendent od 11.01.2027",
+                  "Test US100 2019–2026: −0,01 R na zagranie, w 2023–2026 −0,04 R (research/scalp5_app.py). Pretendent od 30.12.2026",
         "url": "https://www3.nd.edu/~zda/intramom.pdf",
     },
     "emax": {
