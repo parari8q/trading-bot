@@ -133,6 +133,9 @@
     const id = m.id;
     const e = h('div', `s ${s.dir > 0 ? 'buy' : 'sell'}${s.done || s.closeNow ? ' done' : ''}`);
     const side = s.dir > 0 ? 'KUP' : 'SPRZEDAJ', pos = s.dir > 0 ? 'long' : 'short';
+    const del = h('button', 'x', '✕ Usuń'); del.type = 'button'; del.setAttribute('aria-label', `Usuń z listy: ${s.name}`);
+    del.addEventListener('click', () => { setGone([...gone, { id, demo: !!m.demo, name: s.name, dir: s.dir, t: s.t, at: Date.now() }]); note('Usunięte z listy. Zlecenia w XTB to nie zmienia.'); });
+    e.append(del);
     e.append(h('div', 'd', s.done ? `⏹ ${id} ${pos}: zagranie zakończone` : s.closeNow ? `⏰ ${id} ${pos}: zamknij pozycję`
       : s.fresh ? `${s.dir > 0 ? '⬆' : '⬇'} ${side} ${id} po rynku` : `${s.dir > 0 ? '⬆' : '⬇'} ${id} ${pos} – pozycja trwa`));
     e.append(h('div', 'mu', `${s.name}${s.t ? ` · ${hm(s.t)}` : ''}`));
@@ -188,12 +191,20 @@
     chrome.storage.local.set({ dzwiek: sound }); sndLabel();
   });
   document.addEventListener('click', () => { if (sound && !ready()) unlock(); });
-  const vis = m => (m.signals || []).filter(s => !s.done || !(s.gone > 30));      // starsze wyjścia służą tylko pilnowaniu własnej pozycji
+  // „Usuń z listy”: sygnał znika z panelu i milczy, aż do przywrócenia. Własnej pozycji to nie dotyczy, tej panel pilnuje dalej.
+  let gone = [];
+  const isGone = (s, m) => gone.some(x => x.id === m.id && x.demo === !!m.demo && x.name === s.name && x.dir === s.dir && Math.abs(x.t - s.t) <= SAME);
+  const setGone = l => { hold = 0; chrome.storage.local.set({ ukryte: l.filter(x => Date.now() - x.at < 24 * 36e5).slice(-100) }); };
+  const recent = m => (m.signals || []).filter(s => !s.done || !(s.gone > 30));
+  const vis = m => recent(m).filter(s => !isGone(s, m));      // starsze wyjścia służą tylko pilnowaniu własnej pozycji
   // Nowy sygnał albo koniec pozycji = jeden dźwięk. To, co było już przy otwarciu panelu, pomijamy.
   function hear(ms) {
     const first = !heard, now = Date.now(); let play = null;
     heard = heard || [];
-    if (!ms.some(m => m.demo)) heard = heard.filter(x => !x.demo);      // tryb próbny można puścić drugi raz
+    if (!ms.some(m => m.demo)) {      // tryb próbny można puścić drugi raz
+      heard = heard.filter(x => !x.demo);
+      if (gone.some(x => x.demo)) setGone(gone.filter(x => !x.demo));
+    }
     for (const m of ms) for (const s of vis(m)) {
       const st = s.done || s.closeNow ? 2 : 1;
       const x = heard.find(y => y.id === m.id && y.demo === m.demo && y.name === s.name && y.dir === s.dir && Math.abs(y.t - s.t) <= SAME);
@@ -240,8 +251,13 @@
       if (m.demo) body.append(h('div', 'warn', 'To stara sesja, nie wpisuj tych zleceń.'));
       if (m.state !== 'live') { body.append(h('div', 'mu', m.openT ? `Czeka na sesję (${hm(m.openT)}).` : 'Czeka na pierwsze notowania.')); continue; }
       if (m.old) body.append(h('div', 'warn', 'Notowania stoją od ponad minuty. Sprawdź kartę aplikacji.'));
+      const cut = recent(m).length - vis(m).length;
       if (vis(m).length) vis(m).forEach(s => body.append(signal(s, m)));
-      else body.append(h('div', 'mu', 'Brak otwartych sygnałów.'));
+      else body.append(h('div', 'mu', cut ? 'Brak innych sygnałów.' : 'Brak otwartych sygnałów.'));
+      if (cut) {
+        const b = h('button', 'a l', `Usunięte z listy: ${cut}. Przywróć`); b.type = 'button';
+        b.addEventListener('click', () => setGone(gone.filter(x => x.id !== m.id || x.demo !== !!m.demo))); body.append(b);
+      }
       if (m.soon && m.soon.length && !m.old) { body.append(h('div', 'mu', 'Może być za chwilę:')); m.soon.forEach(s => body.append(soonRow(s, m))); }
     }
   }
@@ -250,6 +266,7 @@
     if (area !== 'local') return;
     for (const [k, v] of Object.entries(ch)) {
       if (k.startsWith('rynek:')) { if (v.newValue) data[k] = v.newValue; else delete data[k]; }
+      if (k === 'ukryte') { gone = v.newValue || []; shown = ''; }
       if (k.startsWith('poz:')) { mine = mine.filter(p => `poz:${p.id}` !== k); if (v.newValue) mine.push(v.newValue); mine.sort((a, b) => a.t - b.t); shown = ''; }
     }
     render();
@@ -257,6 +274,7 @@
   chrome.storage.local.get(null).then(all => {
     for (const k of Object.keys(all)) if (k.startsWith('rynek:') && !data[k]) data[k] = all[k];
     mine = Object.keys(all).filter(k => k.startsWith('poz:')).map(k => all[k]).sort((a, b) => a.t - b.t);
+    gone = all.ukryte || [];
     sound = all.dzwiek !== false; loaded = true;
     unlock();
     render(); setInterval(render, 1000);

@@ -201,6 +201,22 @@ ok(sl && !/stary|10\.5/.test(sl), "Panel: po uśpieniu karty aplikacji wisi star
   ok((await jr(app)).length === 2 && !/wpis:/.test(await mem()), "Dziennik: zaległy wpis nie dotarł");
   await panel.click("text=Pomyłka, usuń"); await panel.click("text=Na pewno usunąć?"); await panel.waitForTimeout(500);
   ok((await jr(app)).length === 1 && !/Twoja pozycja/.test(await text()), "Dziennik: pomyłka nie została usunięta");
+  // „Usuń”: sygnał znika i milczy, inne zostają, „Przywróć” cofa; własna pozycja jest dalej pilnowana
+  const two = (x = {}) => say(app, { state: "live", price: "101.0", tickAt: Date.now(), closeT: t + 36e5, left: 60, signals: [{ ...base, sid: "orb30", name: "spóźniony", dir: -1, stop: "110.0", target: "80.0", line: "110.0", ...x }, { ...base, name: "zostaje", t: t + 24 * 60e3 }] });
+  await two(); await until(/spóźniony/);
+  await panel.click(".s:has-text('spóźniony') >> text=✓ Wszedłem"); await panel.click("text=Zapisz wejście"); await until(/Twoja pozycja/);
+  await panel.click("[aria-label='Usuń z listy: spóźniony']"); await has(/Usunięte z listy: 1\. Przywróć/, "Panel: brak możliwości przywrócenia");
+  ok(!(await panel.innerText("#b")).includes("spóźniony") && /zostaje/.test(await text()), "Panel: usunięty sygnał został albo zniknął też inny");
+  await two(); await panel.reload(); await has(/Usunięte z listy: 1/, "Panel: po ponownym otwarciu zapomniał o usunięciu");
+  ok(!(await panel.innerText("#b")).includes("spóźniony"), "Panel: usunięty sygnał wrócił");
+  await two({ fresh: false, done: true, reason: "cel", out: t, gone: 0 }); await has(/ZAMKNIJ TERAZ/, "Panel: po usunięciu sygnału przestał pilnować pozycji");
+  await panel.click("text=Pomyłka, usuń"); await panel.click("text=Na pewno usunąć?"); await panel.waitForTimeout(300);
+  await two(); await panel.waitForTimeout(300);
+  const r2 = await rings();
+  await two({ fresh: false, done: true, reason: "cel", out: t, gone: 0 }); await panel.waitForTimeout(400);
+  ok((await rings()) === r2, "Panel: usunięty sygnał dalej dzwoni");
+  await panel.click("text=Przywróć"); await until(/spóźniony/, 3000);
+  ok((await panel.innerText("#b")).includes("spóźniony"), "Panel: „Przywróć” nie działa");
   // obcy kształt nie zapisze się w dzienniku
   await app.evaluate(() => window.postMessage({ type: "xtb-wpis", key: "wpis:q", id: "xabcdefgh", op: "in", market: "<b>", entry: 1, stop: 2, t: 1 }, "*")); await app.waitForTimeout(200);
   ok((await jr(app)).length === 1, "Dziennik: przyjął zepsuty wpis");
