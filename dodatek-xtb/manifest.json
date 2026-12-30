@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sygnały CFD przy XTB",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Boczny panel z sygnałem, stopem i celem z Twojej aplikacji. Nie ma dostępu do strony XTB i nie składa zleceń.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "sidePanel"],
