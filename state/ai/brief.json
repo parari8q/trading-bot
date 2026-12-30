@@ -1,47 +1,57 @@
 {
- "date": "2026-12-29",
- "generated_utc": "2026-12-29T07:05:43Z",
+ "date": "2026-12-30",
+ "generated_utc": "2026-12-30T07:06:29Z",
  "calendar_ok": true,
- "calendar": [],
+ "calendar": [
+  {
+   "time": "20:00",
+   "country": "USA",
+   "name": "Protokół z posiedzenia Fed",
+   "title": "FOMC Meeting Minutes",
+   "impact": "High",
+   "forecast": null,
+   "previous": null
+  }
+ ],
  "quotes": [
   {
    "name": "kontrakt na Nasdaq 100",
-   "date": "2026-12-29",
-   "value": 28216.75,
-   "change_pct": 0.11
+   "date": "2026-12-30",
+   "value": 28125.75,
+   "change_pct": 0.37
   },
   {
    "name": "kontrakt na Dow Jones",
-   "date": "2026-12-29",
-   "value": 50819.0,
-   "change_pct": -0.04
+   "date": "2026-12-30",
+   "value": 50838.0,
+   "change_pct": 0.05
   },
   {
    "name": "Nasdaq 100",
-   "date": "2026-12-28",
-   "value": 27924.63,
-   "change_pct": -0.28
+   "date": "2026-12-29",
+   "value": 27755.77,
+   "change_pct": -0.6
   },
   {
    "name": "Dow Jones",
-   "date": "2026-12-28",
-   "value": 50481.92,
-   "change_pct": -0.11
+   "date": "2026-12-29",
+   "value": 50455.94,
+   "change_pct": -0.05
   },
   {
    "name": "VIX",
-   "date": "2026-12-28",
-   "value": 15.43,
-   "change_pct": 4.12
+   "date": "2026-12-29",
+   "value": 15.55,
+   "change_pct": 0.78
   },
   {
    "name": "rentowność 10-letnich obligacji USA",
-   "date": "2026-12-28",
-   "value": 5.04,
-   "change_pct": 0.16
+   "date": "2026-12-29",
+   "value": 5.06,
+   "change_pct": 0.56
   }
  ],
- "lead": "Wydarzenia geopolityczne oraz kwestie polityki monetarnej w USA i Polsce wpływają na nastroje rynkowe.",
+ "lead": "Głównym wydarzeniem dnia jest publikacja protokołu z posiedzenia Fed o 20:00, podczas gdy polski WIG20 wzrósł powyżej 4 200 pkt.",
  "points": [
   {
    "markets": [
@@ -49,47 +59,72 @@
     "US30",
     "US500"
    ],
-   "text": "Atak USA na Kubę oraz obawy o decyzje Rezerwy Federalnej wpływają na nastroje na amerykańskiej giełdzie.",
+   "text": "O godzinie 20:00 opublikowany zostanie protokół z posiedzenia Fed, co może wywołać większy ruch na rynku. Inwestorzy czekają na publikację po sesji, w której spadki indeksów wywołały obawy o sektor AI oraz rosnące rentowności obligacji.",
    "src": [
+    "K",
     "N1",
-    "N14"
+    "N2"
+   ]
+  },
+  {
+   "markets": [
+    "US100",
+    "US30"
+   ],
+   "text": "Indeks Nasdaq 100 spadł o -0,6%, a Dow Jones o -0,05%, podczas gdy rentowność 10-letnich obligacji USA wzrosła o 0,56% do 5,06. Z kolei wskaźnik VIX wzrósł o 0,78% do 15,55, co wskazuje na rosnącą ostrożność na rynku.",
+   "src": [
+    "Q",
+    "N5"
    ]
   },
   {
    "markets": [
     "WIG20"
    ],
-   "text": "Indeks WIG20 wzrósł o 1,24% na zamknięciu w poniedziałek, a notowania wspierały m.in. spółki energetyczne i Orlen.",
+   "text": "Indeks WIG20 wzrósł o 1,60% na wtorkowym zamknięciu i przekroczył poziom 4 200 pkt. Do wzrostów i zbliżenia się giełdy do rekordów przyczyniły się przede wszystkim spółki bankowe, Orlen oraz Tauron.",
    "src": [
+    "N28",
     "N30",
-    "N44"
+    "N40"
    ]
   }
  ],
  "news": [
   {
    "id": "N1",
-   "title": "Wall Street ends lower as Cuba attack dampens risk appetite",
+   "title": "Equities end lower as AI worries, rising yields stir caution",
    "source": "Reuters",
-   "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSnB6SzNjajdYZS1iR2hxaEt6bktJenVidkRrQ3BKVU5xeTJROWJNTlVkMnhPdnFlYjNrSlBFaFpORE1sMEU4ZTdtMzRIY2pxZ3RuU2FVSTktQ0pYa1FrREZ6XzNGclFUS01nd3RXbkhEbS1QZ2c0SFlTN1VxQnhUYXdNRF82WV9ZMndwR01rYnN4RzJSQ2pzVXZMMnQzdUZIcDhxazluTUhkUzJKcEQ2Qzg1clp6Y00?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNVzVIY2VFOGlvR29YLS1CTVRMMjhWNEFZS0dmQmU2OWZidGZEcTB3TDVLdUdJZUZnYnpRSE5sX01QRlVZWmM2SGoxMXBEZDd4VGhyeVJZYTF1bER0TmpBNnpLSzhHUUxCbFhqU05HWFdBWkdQV2pBa0lfTzN6aUR2RFkxbnFycGpORFh2RkNZZEc0elZJeWd5X3VkQkhfTzBMQndmUl9lLWlmOWF2?oc=5"
   },
   {
-   "id": "N14",
-   "title": "Trump Fed Feud Deepens With January Rate Hike Odds at 83%",
-   "source": "Gotrade",
-   "url": "https://news.google.com/rss/articles/CBMic0FVX3lxTE9vNVU1N0h4Z3lvMkd4UEFPeFpqN0lTQ0pRMk9DSTZMY2M3TTB1aHY5NGh0NUNqR2dWclBPbkprXzI2VG52TUh1cWphQk5YOFZpZTMzM2NmeDloU2FsTXM3RlFlRkhtQkVtM3FRM2kwWUpweUU?oc=5"
+   "id": "N2",
+   "title": "U.S. stock futures muted after Wall St ends lower; Fed mins awaited",
+   "source": "Yahoo Finance",
+   "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNZktPVS10SDFCXzdTY252bWFwUmIzTjRDZkJza0JfODV3aXBkamlXdDZyRW91dGRZVjBmSTk5Nm01UWg3TFVDRE1TN0pON3RfeTJ5WHJiWDJ2dVcxb0NvWmU3NjdPVXd2cEJNQU1oT0lsTU5WZkpCTmdVTWZEUGt3SGV5VUFnRnk2YkNzbURaSkhELUVzd2c?oc=5"
+  },
+  {
+   "id": "N5",
+   "title": "U.S. Stocks Slip as Treasury Yields Climb",
+   "source": "WSJ",
+   "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOYVlnQW1NeUZKOGkxeWExQlgxX0JDZ1oyVDZZVXpHX010RGFJdEN2TzlkNFhOckZlWFVpZUs0R0hCUlctNVJYMjkxU3Y1emgtNFhSbk1iQVh6SGMyTEp6bnVEcGJidFpYT0c1YzlrS21hbGVjSElrWElsdmNTZ3VIdnZKb2ZGSTNRaDdkUg?oc=5"
+  },
+  {
+   "id": "N28",
+   "title": "Giełda w Warszawie blisko historycznych rekordów. Banki i Orlen napędzają wzrosty",
+   "source": "Strefa Biznesu",
+   "url": "https://news.google.com/rss/articles/CBMivwFBVV95cUxPaDVHMVRSUDJpZlhYRnlNTlF3OVRCQ2FxY05jdGxydzF4Y2ZvLURCM1MtYzdZQ3lLaUxxZ0J4QzVuT2ZXQmdYNjNUamNKS3ZFUENoWl95N1BFSm03M3Y2bm5raDFob2ExbTNUUHk2QXNOa3hEMXlLM3d0UzNzbmM4OUphb25LTllfQ1hFRWxFcFFyejdReG0yMUxFem1ORFhIS1VrQlZlSm9EOGEtbVhWM0ZDN2ZRYmV3RDloeTd4TQ?oc=5"
   },
   {
    "id": "N30",
-   "title": "Indeks WIG20 wzrósł o 1,24% na zamknięciu w poniedziałek",
+   "title": "Indeks WIG20 wzrósł o 1,60% na zamknięciu we wtorek",
    "source": "Inwestycje.pl",
-   "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNZm1IM3pPaDJ2eVU4SVNMT0tnTUVZc2xCb3FuZzRoaTEwNmxnRGJlbDhqNjRGU1VoeDl0dHNZVmREUnBoUFl4d2sxXzc3aDA1TEZmWjU2MXJ3NTMwaF9UcEM0TDdoMGMtV0VOSVR2TUhvRjh1SDhvdFcwUW1KZXoyRXIyTEpXekNSVUdRNw?oc=5"
+   "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQRVA1Y3otSy05NkNub2Q5bDA0ZjRyalhjWUdrdzVpZ042YTh5Q2xXdGdpVzRNWDY1S1BudEZGTFN4N3VpaGhNMHNsYmdxZGROeVlXeHpQMTVKRzhSLTFONEtUVmRwaXp1bUN4b21Ed2ZYOHp5dnJYRUlKdmJzWHQxWENhU2hjQQ?oc=5"
   },
   {
-   "id": "N44",
-   "title": "Dzień na GPW: wzrostowy początek sesji; zyskują spółki energetyczne, Orlen i banki",
-   "source": "Strefa Inwestorów",
-   "url": "https://news.google.com/rss/articles/CBMixgFBVV95cUxNRzRwaTN1ODdKaWJXNEVmdURfQVRKTEdpWjY1YkZnWTJjRjB0YmphVUhMX2RzTEJqcEsxTlhKXy1VTjhqSXEyTDZrQ20wMWh2UnVocC0wS041OFFlbFo1a2RDbENkVldFdFZpY2g4WFNtY0pGV1lrMjE2a2xVMzJIYURJVkxwLTR5TW01a2FtYjg4cTAtMVpRNEdhQm54Wi04VkdhaEREbzJfNXZJclJIamhTTHQzSXhwcU1xNVYxVVVXWjg2UFE?oc=5"
+   "id": "N40",
+   "title": "WIG20 przekracza 4 200 pkt! Tauron i Orlen liderami wzrostów, banki kontynuują rajd",
+   "source": "Inwestycje.pl",
+   "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPTFo1LURvQzFTYmlVeXlSTV9NOUs3bjRKNjR6Y3hyMnhzUS1aVklBR3F0STFVMkZUQlhKSWxPZzRZMzBQZzhDLWxrR3FIb3RZMDdQNUN0THpfM2I1VUZKTmFhS2U3dDBCbHVGQmFCOGFJOEJsWEtrc19vcjVoX2V1REdCNmRoaVRGTURsTzVTaVNCMnRXOWpKTGp6SXg1RkNMNW02SDB6eXloaGMyVGNDRQ?oc=5"
   }
  ],
  "dropped": 0

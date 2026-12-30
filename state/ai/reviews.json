@@ -408,5 +408,51 @@
     "weight": "średnia"
    }
   ]
+ },
+ "szum5": {
+  "hash": "fe2f427ecd81",
+  "date": "2026-12-30",
+  "verdict": "słaba",
+  "summary": "Strategia próbuje łapać krótkie wybicia z szumu rynkowego na indeksie US100 w oknie 5-minutowym. Wynik testu na danych historycznych z lat 2019-2026 to zaledwie +0,01 R na zagranie, co oznacza wynik oscylujący wokół zera. Strategia całkowicie traci zyskowność i przechodzi na minus przy uwzględnieniu realistycznych kosztów transakcyjnych lub nawet lekkiego opóźnienia w wejściu.",
+  "holes": [
+   {
+    "title": "Brak odporności na koszty transakcyjne",
+    "text": "Wynik strategii na poziomie +0,01 R na zagranie jest bliski zera. Wszelkie testy pokazują, że podwojenie kosztów transakcyjnych lub opóźnienie wejścia o zaledwie jedną minutę spycha wynik strategii na głęboki minus.",
+    "test": "Przeprowadzić test symulacyjny na danych 1-minutowych, zwiększając domyślny spread i poślizg o 50% oraz dodając losowe opóźnienie wejścia o 1 do 2 minut dla każdego zagrań.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Zbyt mały ruch docelowy w porównaniu do kosztów stałych",
+    "text": "Typowy ruch na 5-minutowych świecach wynosi średnio około 21 punktów (przy ruchu w 5 minut rzędu 14 punktów), podczas gdy koszty wejścia i wyjścia zjadają znaczną część tego zakresu. Przy tak małych ruchach prowizje i spread uniemożliwiają wypracowanie stabilnej przewagi statystycznej.",
+    "test": "Sprawdzić w dzienniku transakcji, jaki jest średni zysk brutto w punktach przed odliczeniem kosztów, i porównać go z sumą spreadu oraz poślizgu dla każdego zagrania.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Zależność od idealnego momentu wejścia",
+    "text": "Strategia wymaga natychmiastowego wejścia w pozycję dokładnie w momencie pojawienia się sygnału. Opóźnienie o jedną minutę psuje cały wynik, co w realnym tradingu i przy standardowym poślizgu cenowym uniemożliwia powtórzenie wyników z backtestu.",
+    "test": "Wprowadzić w kodzie symulacji stałe opóźnienie wykonania zlecenia o 1 świecę (1 minutę) i sprawdzić, jak drastycznie spadnie łączny wynik R.",
+    "weight": "średnia"
+   }
+  ]
+ },
+ "last5": {
+  "hash": "a990a2fd78be",
+  "date": "2026-12-30",
+  "verdict": "słaba",
+  "summary": "Strategia „Ostatnie 5 minut sesji” zakłada zajmowanie pozycji na podstawie ruchu w końcówce dnia handlowego na US100. Wyniki testów historycznych dla lat 2019–2026 pokazują ujemną stopę zwrotu (−0,01 R, a w podokresie 2023–2026 aż −0,04 R na zagranie), co oznacza, że strategia nie radzi sobie lepiej niż losowy kierunek i jest zjadana przez koszty transakcyjne.",
+  "holes": [
+   {
+    "title": "Ujemna oczekiwana stopa zwrotu i koszty transakcyjne",
+    "text": "Wyniki testów na US100 wprost wskazują na ujemny wynik (−0,01 R do −0,04 R na zagranie). Przy tak krótkim horyzoncie (pozycje do 5 minut) spread oraz poślizg cenowy pożerają znikomą przewagę statystyczną.",
+    "test": "Uruchomić pełną symulację z uwzględnieniem podwojonego poślizgu cenowego i sprawdzić, czy krzywa kapitału nadal spada.",
+    "weight": "wysoka"
+   },
+   {
+    "title": "Zależność od szumu mikrostrukturalnego",
+    "text": "Strategia opiera się na 5-minutowym wycinku sesji tuż przed jej zamknięciem, kiedy zmienność często wynika z zamknięcia dużych pozycji instytucjonalnych (rebalancing), a nie z trwałego trendu.",
+    "test": "Przetestować skuteczność sygnału po odfiltrowaniu dni z wysokim wolumeniem na zamknięciu i sprawdzić współczynnik trafień.",
+    "weight": "wysoka"
+   }
+  ]
  }
 }
