@@ -1,8 +1,8 @@
 {
   "variant": "C1",
-  "last_date": "2026-12-28",
+  "last_date": "2026-12-29",
   "cash": 563.04213,
-  "equity": 1016.737137,
+  "equity": 1023.657131,
   "positions": [
     {
       "symbol": "DNP.WA",
@@ -10,13 +10,13 @@
       "shares": 6.0,
       "entry_date": "2026-12-15",
       "entry_price": 37.0555,
-      "stop": 34.61958344879388,
+      "stop": 35.146040488165745,
       "initial_stop": 34.12259203581635,
       "cost_pln": 222.33300000000003,
       "risk_pln": 17.597447785101892,
-      "days_held": 8,
+      "days_held": 9,
       "pending_exit": null,
-      "last_close": 37.709999
+      "last_close": 38.169998
     },
     {
       "symbol": "PGE.WA",
@@ -24,24 +24,24 @@
       "shares": 13.0,
       "entry_date": "2026-12-17",
       "entry_price": 16.404568998500004,
-      "stop": 15.651006155299944,
+      "stop": 15.962363144207092,
       "initial_stop": 14.897088551445574,
       "cost_pln": 213.25939698050004,
       "risk_pln": 19.59724581170759,
-      "days_held": 6,
+      "days_held": 7,
       "pending_exit": null,
-      "last_close": 17.495001
+      "last_close": 17.815001
     }
   ],
   "pending": [
     {
-      "symbol": "EBP.WA",
+      "symbol": "PKO.WA",
       "market": "GPW",
-      "date": "2026-12-28",
-      "close": 750.200012,
-      "stop": 699.5554644182074,
-      "score": 1.0853834175186778,
-      "atr": 20.257819032717048
+      "date": "2026-12-29",
+      "close": 108.839996,
+      "stop": 102.01428164093363,
+      "score": 1.0310023104663482,
+      "atr": 2.7302857436265464
     }
   ]
 }

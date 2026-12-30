@@ -1,8 +1,8 @@
 {
   "variant": "A1",
-  "last_date": "2026-12-28",
-  "cash": 370.111303,
-  "equity": 989.371285,
+  "last_date": "2026-12-29",
+  "cash": 842.052328,
+  "equity": 991.302328,
   "positions": [
     {
       "symbol": "PCO.WA",
@@ -14,24 +14,20 @@
       "initial_stop": 43.48638923645786,
       "cost_pln": 147.22050000000002,
       "risk_pln": 16.761332290626427,
-      "days_held": 2,
-      "pending_exit": null,
-      "last_close": 48.619999
-    },
+      "days_held": 3,
+      "pending_exit": "signal",
+      "last_close": 49.75
+    }
+  ],
+  "pending": [
     {
       "symbol": "ZAB.WA",
       "market": "GPW",
-      "shares": 15.0,
-      "entry_date": "2026-12-28",
-      "entry_price": 31.477145,
-      "stop": 30.780711349626472,
-      "initial_stop": 30.780711349626472,
-      "cost_pln": 472.157175,
-      "risk_pln": 10.446504755602923,
-      "days_held": 1,
-      "pending_exit": "signal",
-      "last_close": 31.559999
+      "date": "2026-12-29",
+      "close": 31.49,
+      "stop": 30.882858454524865,
+      "score": 1.1095458876747735,
+      "atr": 0.2023805151583777
     }
-  ],
-  "pending": []
+  ]
 }
