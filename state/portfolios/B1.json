@@ -1,8 +1,8 @@
 {
   "variant": "B1",
-  "last_date": "2026-12-29",
+  "last_date": "2026-12-30",
   "cash": 704.514376,
-  "equity": 971.144376,
+  "equity": 971.704362,
   "positions": [
     {
       "symbol": "OPL.WA",
@@ -10,13 +10,13 @@
       "shares": 14.0,
       "entry_date": "2026-12-15",
       "entry_price": 18.4175839985,
-      "stop": 17.620353144349917,
+      "stop": 17.71711241975349,
       "initial_stop": 17.04753384073003,
       "cost_pln": 257.846175979,
       "risk_pln": 19.180702208779586,
-      "days_held": 9,
+      "days_held": 10,
       "pending_exit": null,
-      "last_close": 19.045
+      "last_close": 19.084999
     }
   ],
   "pending": []
