@@ -5,7 +5,8 @@ A – odbicie (👑 A1):
   🟢 KUP Żabka (ZAB): limit 31.50 zł, SL 30.90 zł (-1.9%), 15 szt. = ~472 zł, ryzyko ~9 zł
      Wyjście: SL od razu w XTB; sprzedaj na 🔴 SPRZEDAJ – po zamknięciu powyżej średniej 5 dni (dziś ok. 31.48 zł), najpóźniej ok. 18.01 (10 sesji).
      🧠 Model: 24% szans na zysk (słabsza połowa – wersja z modelem pominęłaby)
-     📰 Brak świeżych wiadomości.
+     📰 Sprawdź przed kupnem:
+       – 31.12 Allegro największym wygranym 2026 roku. Dino na minusie, Pepco i LPP mocno w górę (DlaHandlu.pl)
 B – wybicie (👑 B1): brak sygnałów
   Otwarte:
    • Orange Polska (OPL): wejście 18.42 zł, teraz +3.6%, SL 17.72 zł (przesuń w XTB); max 10 sesji
