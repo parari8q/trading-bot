@@ -1,91 +1,131 @@
 {
- "date": "2026-12-31",
- "generated_utc": "2026-12-31T07:06:04Z",
+ "date": "2027-01-01",
+ "generated_utc": "2027-01-01T07:06:07Z",
  "calendar_ok": true,
- "calendar": [],
+ "calendar": [
+  {
+   "time": null,
+   "country": "USA",
+   "name": "Bank Holiday",
+   "title": "Bank Holiday",
+   "impact": "Holiday",
+   "forecast": null,
+   "previous": null
+  }
+ ],
  "quotes": [
   {
    "name": "kontrakt na Nasdaq 100",
    "date": "2026-12-31",
-   "value": 27770.5,
-   "change_pct": -0.18
+   "value": 27493.25,
+   "change_pct": -1.17
   },
   {
    "name": "kontrakt na Dow Jones",
    "date": "2026-12-31",
-   "value": 50146.0,
-   "change_pct": -0.34
+   "value": 49806.0,
+   "change_pct": -1.01
   },
   {
    "name": "Nasdaq 100",
-   "date": "2026-12-30",
-   "value": 27555.18,
-   "change_pct": -0.72
+   "date": "2026-12-31",
+   "value": 27264.36,
+   "change_pct": -1.06
   },
   {
    "name": "Dow Jones",
-   "date": "2026-12-30",
-   "value": 49962.51,
-   "change_pct": -0.98
+   "date": "2026-12-31",
+   "value": 49520.78,
+   "change_pct": -0.88
   },
   {
    "name": "VIX",
-   "date": "2026-12-30",
-   "value": 16.82,
-   "change_pct": 8.17
+   "date": "2026-12-31",
+   "value": 17.69,
+   "change_pct": 5.17
   },
   {
    "name": "rentowność 10-letnich obligacji USA",
-   "date": "2026-12-30",
-   "value": 5.06,
-   "change_pct": -0.16
+   "date": "2026-12-31",
+   "value": 5.2,
+   "change_pct": 2.85
   }
  ],
- "lead": "Dzisiejszy kalendarz publikacji gospodarczych jest całkowicie pusty, a notowania kontraktów w USA wskazują na lekkie uspokojenie po wcześniejszym wzroście zmienności.",
+ "lead": "Dziś w USA przypada dzień wolny, a uwaga inwestorów po spadkowym końcu roku koncentruje się wokół obaw o kolejne podwyżki stóp procentowych przez Fed.",
  "points": [
   {
    "markets": [
     "US100",
-    "US30"
+    "US30",
+    "US500"
    ],
-   "text": "Kontrakty terminowe na Nasdaq 100 spadają o 0,18%, a na Dow Jones zniżkują o 0,34% po wczorajszym skoku indeksu zmienności VIX o 8,17%. Wyższy poziom zmienności może przełożyć się na dynamiczniejsze wahania cen podczas handlu na indeksach.",
+   "text": "W Stanach Zjednoczonych trwa Bank Holiday, co oznacza brak regularnej sesji giełdowej i znacznie niższą płynność handlu. Taka sytuacja może sprzyjać gwałtowniejszym reakcjom cen przy ewentualnym pojawieniu się nowych impulsów.",
    "src": [
-    "Q"
+    "K"
+   ]
+  },
+  {
+   "markets": [
+    "US100",
+    "US30",
+    "US500"
+   ],
+   "text": "Ostatnia sesja 2026 roku zakończyła się spadkami, gdzie kontrakt na Nasdaq 100 zniżkował o 1,17%, a rentowność 10-letnich obligacji USA wzrosła do 5,2%. Doniesienia o możliwych dalszych podwyżkach stóp procentowych przez Fed podtrzymują podwyższoną zmienność na amerykańskich indeksach.",
+   "src": [
+    "Q",
+    "N1",
+    "N6",
+    "N12"
    ]
   },
   {
    "markets": [
     "WIG20"
    ],
-   "text": "Indeks WIG20 zamknął środową sesję spadkiem o 0,26% w ramach końcoworocznej korekty. Brak bieżących wydarzeń gospodarczych sprzyja rozliczaniu pozycji po całym roku, co może ograniczać obroty na parkiecie.",
+   "text": "W Polsce inflacja w grudniu wyniosła 3,2%, podczas gdy WIG20 zakończył 2026 rok wzrostem o niemal 33%. Decyzje Rady Polityki Pieniężnej dotyczące stóp w nowym roku będą głównym czynnikiem determinującym kierunek dla krajowych spółek.",
    "src": [
-    "N14",
-    "N22"
-   ]
-  },
-  {
-   "markets": [
-    "US500",
-    "US100"
-   ],
-   "text": "W oficjalnym kalendarzu nie zaplanowano na dzisiaj żadnych odczytów, podczas gdy rentowność 10-letnich obligacji USA wynosi 5,06% po spadku o 0,16%. Pusty harmonogram danych makroekonomicznych w sylwestrowy dzień może oznaczać niższą płynność i podatność rynku na nagłe impulsy.",
-   "src": [
-    "Q"
+    "N28",
+    "N33",
+    "N35"
    ]
   }
  ],
  "news": [
   {
-   "id": "N14",
-   "title": "Indeks WIG20 spadł o 0,26% na zamknięciu w środę",
-   "source": "Inwestycje.pl",
-   "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQVnVVT0VJTDdGa0pzMW9CRW5PM09KYXZFZUpoaG9YQ2ljTzJZamFOc01meW5oamtPWVo5UmFaODN6bXhKWi04UEFqTVdTQ01tNGlNOUVEdjJ4X09SU2xuRVVIRURscUJlRVpDaXJpb2NjZ2xxRUJCcHE5U0dTaWVGemxCS08?oc=5"
+   "id": "N1",
+   "title": "Nasdaq, Dow Jones, S&P 500 Fall for Fourth Session as Wall Street Ends 2026 Lower; 3 Factors Behind the Sell-Off",
+   "source": "Kotak Neo",
+   "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxOMFlGTjdjV0t2TDFQc3hfc3J3Z1pZbHV5NFhaWXo0eEVQb1dKYWk0eWMzTl8yNE5acjVfX0R4d213aHNaQ29TNXNTbDJwaGVmNU5OMTZrMGNvNlJZZVd3SDdqYlZheUpLRFpwTWNGS1h2d1kyVFItcDRPd19XbUx4ZVVuaFRad0RpZmg3MTA2MDUwTE1lYWJtTzFacS1lcFRGNGx6SzFBcFByZFBGN1JRYU9kemVUTDVEdldHMkRoNFRJcjRTeVY0aEFUMDIwZVUyYTlSdWJSNVIxd0d0VlhoQ1Yybmh1ZHZwSHc?oc=5"
   },
   {
-   "id": "N22",
-   "title": "Dzień na GPW: ostatnia sesja roku z lekką korektą WIG20 i mWIG40, sWIG80 rośnie",
-   "source": "Strefa Inwestorów",
-   "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQYmJPR3kySnp5S3A1NjFVLTRHR1kyTmgyTXZHQTc0MnVPUGphRkRQRGxNeVdaRTlpc0tjVU0yQ3BwSGZnYnM4bFlZc1drSWhzaVJpZDVmYjlsa3BacXVEajVPRFotNkQ1NzYwRHphRTZmYlJzSFJ1Q05TUVpUYnpyY2hnano1eHZpYXdJUHgxOHBaRzg3Z2FJb3k0dXhtUjBsUTFIU0FCRmpmWHFWSFdSV0dHS3ZDTWZfd3YtUjRWZ2hJTmc?oc=5"
+   "id": "N6",
+   "title": "Stock Market Today: Dow Jones, S&P 500, Nasdaq 100 Futures Fall After Fed Minutes Hint at Further Rate Hi",
+   "source": "Benzinga",
+   "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxPZTFjYTMtckx2cUNiWTFMQTBoZTdmTDdSUm5jWm0yT3hseE1VSUV4VlM0YlRkcnRwU0dqTUpMRWhPeXZocUpoOXNsaHluNmFsMlp1TWJnd3dxY205RFdpWDF1ZGlPa0V3YmdsUXRsN2VDajB4NHRTWVF2MEZYNzUtNjdNbXJ4UVo4OEV4anNLYTg4VzhILTk2N2R3NU90YUZtQlpzbkN3TUE5bHcyeFo2aGZ2cDJkRjgxb0lGcFg0bjQ1UHRJTUlMTUhLM2RUenhTX0N0Mlpvekl4eUtoSDNlVGlNVTNUVjNtYUJWME1yT2ZEMmktaGhpVDRWcHpScHM5?oc=5"
+  },
+  {
+   "id": "N12",
+   "title": "Fed rate hikes likely in early 2027 as oil surge fuels inflation concerns",
+   "source": "The Economic Times",
+   "url": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxQd2RZSDBwQVU5bUlEMU9MNG15a1FnTExTZ3M2eXNoZGxYM3hNYVRsMmtudUVXWExsMTlVVW0xMzcwRUsyM2ViWmlQR3NIYkRKajRsaWY2VTBGUlBnM3NvM1N0b2duamVDM1k2eVNwa3MtV2dndS1jeE1pM2w4NmNzS1g0Ml9nX0VMU1pxcGNaVUh4VUY3Vkt6M1Nsek51QmptRmgxaVZSd2lIR2xmWXpCRE9XdGhfcEliNkhGdkQtUmxlbzdSOUhFODdUWnZrOW5Ha2tzOU9weTlhaWpjUktkZ3U3cnrSAeoBQVVfeXFMUFpPNTdIM3U3dXZNS1ljeEJxS0I0TWVSdXZlUlZRWWsyTHJaUTQxMHU2WGFRdWpFamRjcklYNGlwYVUtRWxsX2V1RFZFY3l4OXBiVkpVZXZCeUJINV9DVUtpMF95dUdNT0VjLW1meFY4Y0FnVjRSY1pVQ2p5a2JkcnVmN0dCN0tsS2VUVFdlMl8zNmhWblpzOGlLdElzbHN2bHhrYmJlWjh1SmhYNERUaUdUODMxeVVDakR6bHdXNHF1S0RFcnVOUTZyVXFYY3N3QW9WZHhXcWNmVEtWVzRva0lFYlZqaVJCRmJ3?oc=5"
+  },
+  {
+   "id": "N28",
+   "title": "Hossa na warszawskiej giełdzie. WIG20 wzrósł o niemal 33 procent",
+   "source": "Radio ESKA",
+   "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxQc21wTlJlb09hZzJ2ejFoRGZxbDFGb295ekdRMUZjQ2F3cUJJS2MwUXVjcVNyM19vdWhXYVNuYVF0d21LLWJSSXZ6R21VLVN3RFZJOTFrWkUxRWVpYnl2X0cyX0szTzdzM1pVSjI2YW9OWVhKZTk4VTB1N2k4ZjhpYV9TS19LaUs4ZE10cGFCdXZjaDM0aWdiRjFmWUhBakEwMG9hQWFRd3lkcE9Vbk90TjBnTVFxNTg0WlE?oc=5"
+  },
+  {
+   "id": "N33",
+   "title": "Stabilizacja inflacji w grudniu wspiera scenariusz płaskich stóp procentowych NBP w 2027.",
+   "source": "Serwis Ekonomiczny ING",
+   "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9DbDJTMzdmeTVNcGVvWW5oRldiYXkwSzA3aDZrTzhkczNEX3ZPci0xaHQyeTY1cUxVYUdrZXdodkIxTWR6a2hJSS1lUXpwTk9RWEVyMWQyMA?oc=5"
+  },
+  {
+   "id": "N35",
+   "title": "W budżecie 2,8 proc., u NBP 4,2 proc. A inflacja w grudniu już 3,2 proc.",
+   "source": "https://dzienniknarodowy.pl/",
+   "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxOekR2aWFtejBCamMwZmF6Rk14UWhmMmtzNENydGQ4dWdEeXVHNkh6WF8zVF9ERElrUC1LUVc1azZaSW43Z24tQjd5bWxnSWYybjJiajVIeTBrcVdra241WF9xRWhCRDBQVEpkeW9iWHhqcTBSZEFEOHNOb2dnOWpnVFFtWnFVV0p1S25TUzF1WWVzb0xKQkV0LWlB?oc=5"
   }
  ],
  "dropped": 0
