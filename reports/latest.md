@@ -1,5 +1,5 @@
-📊 Plan: GPW 04.01, USA 31.12 (zamknięcie 30.12)
-🌡 VIX 16.8 – spokojnie (-3% w tydzień)
+📊 Plan: GPW 04.01, USA 01.01 (zamknięcie 31.12)
+🌡 VIX 17.7 – spokojnie (+13% w tydzień)
 
 A – odbicie (👑 A1):
   🟢 KUP Żabka (ZAB): limit 31.50 zł, SL 30.90 zł (-1.9%), 15 szt. = ~472 zł, ryzyko ~9 zł

@@ -1,5 +1,5 @@
 {
-  "data_until": "2026-12-30",
+  "data_until": "2026-12-31",
   "variants": {
     "A1": {
       "strategy": "A_reversal",
@@ -35,7 +35,7 @@
       "return_pct": -2.83,
       "max_drawdown_pct": -4.07,
       "return_after_tax_pct": -2.83,
-      "sharpe": -3.4,
+      "sharpe": -3.36,
       "win_rate_pct": 0.0,
       "avg_r": -1.019,
       "profit_factor": 0.0,
@@ -98,7 +98,7 @@
       "return_pct": -0.94,
       "max_drawdown_pct": -2.18,
       "return_after_tax_pct": -0.94,
-      "sharpe": -1.77,
+      "sharpe": -1.74,
       "win_rate_pct": 0.0,
       "avg_r": -1.017,
       "profit_factor": 0.0,
@@ -168,7 +168,7 @@
       "return_pct": 1.12,
       "max_drawdown_pct": -3.68,
       "return_after_tax_pct": 1.12,
-      "sharpe": 1.18,
+      "sharpe": 1.16,
       "win_rate_pct": 0.0,
       "avg_r": -1.019,
       "profit_factor": 0.0,
@@ -211,7 +211,7 @@
       "return_pct": 6.69,
       "max_drawdown_pct": -4.85,
       "return_after_tax_pct": 6.34,
-      "sharpe": 3.24,
+      "sharpe": 3.19,
       "win_rate_pct": 40.0,
       "avg_r": 0.307,
       "profit_factor": 1.4,
