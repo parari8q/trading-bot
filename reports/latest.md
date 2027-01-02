@@ -1,4 +1,4 @@
-📊 Plan: GPW 04.01, USA 01.01 (zamknięcie 31.12)
+📊 Plan: GPW 04.01, USA 04.01 (zamknięcie 31.12)
 🌡 VIX 17.7 – spokojnie (+13% w tydzień)
 
 A – odbicie (👑 A1):
