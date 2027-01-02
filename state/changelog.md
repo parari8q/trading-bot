@@ -224,3 +224,14 @@ z datą i uzasadnieniem. Widać ją w aplikacji (Dziennik zmian).
 - **2026-12-29** – Druga wersja recenzji Gemini do PR 79: zarzut błędnego poziomu w zapowiedzi „Ostatnie 5 min” sprawdzony i nietrafiony. Kierunek zależy od tego, czy świeca kończąca się o 21:55 zamknie się nad czy pod ceną z 21:25, a zapowiedź pokazuje właśnie tę cenę z warunkiem zamknięcia, nie dotknięcia. Test `tests/ahead.mjs` na zapisanych sesjach US100 z wcześniejszym startem: zapowiedzi zgodne z sygnałami (598 sygnałów łącznie, bez różnic). Bez zmian w kodzie.
 - **2026-12-30** – Decyzja właściciela: „Szum 5 min” (`szum5`) i „Ostatnie 5 min” (`last5`) grają na niby **już od 30.12.2026**, a nie od 11.01.2027. To świadomy wyjątek od zasady jednej zmiany strategicznej na tydzień (28.12 ruszyło `emax`, 4.01 rusza `orb5m`). Każda strategia ma osobny wirtualny portfel i dziennik, więc ich wyniki się nie mieszają. Zasady i znaczek „✗ nie przeszła” bez zmian.
 - **2026-12-30** – Dodatek do XTB 1.4.0 (prośba właściciela): przy każdym sygnale w panelu jest „✕ Usuń”, na przykład gdy jest już za późno na wejście. Usunięty sygnał znika i nie dzwoni, a „Przywróć” cofa usunięcie. Własna pozycja jest dalej pilnowana. Zleceń w XTB dodatek nie rusza. Strategie i uprawnienia bez zmian.
+- **2027-01-02** – Cotygodniowy przegląd (dane do 31.12.2026): codzienne przebiegi bota, Gemini i tygodniowa optymalizacja
+  działają; wyniki na niby i kontrola danych bez nowych problemów (kalibracja „Prawie sygnałów”: zapowiadane 16%, faktycznie 17%).
+  Dwie naprawy bez wpływu na strategie i dzienniki: (1) **aplikacja nie odświeżała się na otwarciu sesji w USA.** Samotest przed
+  publikacją sprawdzał linie zakresów ORB, które w pierwszych 30 minutach sesji jeszcze nie istnieją, więc każda publikacja
+  w godz. 14:30–15:00 UTC padała (28, 29, 30 i 31.12 – 11 nieudanych publikacji). Teraz te sprawdzenia czekają, aż trwająca
+  sesja ma co najmniej 7 świec 5-min; w pozostałych publikacjach działają jak dotąd. Sprawdzone na danych z 31.12 przyciętych
+  do 3 świec: bez poprawki te same 2 błędy co na GitHubie, z poprawką 528 sprawdzeń OK. Test notowań na żywo (`tests/live.mjs`),
+  który w nocy 1 i 2.01 padał bez opisu (brak wykresu), teraz zgłasza, co pokazała strona – do zdiagnozowania przy następnym razie.
+  (2) **raport podawał dzień sesji w USA bez świąt NYSE** („Plan: USA 01.01”, a 1 stycznia giełda była zamknięta); to samo
+  liczenie dawało termin „najpóźniej ok.” przy wyjściach ze spółek z USA. Teraz pomija święta z `us_holidays` – najbliższe:
+  Dzień Martina Luthera Kinga 18.01.2027. Test w `tests/test_data.py`.

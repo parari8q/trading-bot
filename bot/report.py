@@ -6,7 +6,7 @@ import json
 import pandas as pd
 
 from . import variants as V
-from .data import ROOT, MarketData, display_name, load_config, next_gpw_session
+from .data import ROOT, MarketData, display_name, is_session, load_config, next_gpw_session
 from .engine import Result
 from .metrics import summary
 from .strategies import STRATEGIES
@@ -20,7 +20,12 @@ def _fmt_price(x: float, market: str) -> str:
 
 
 def next_session(d: pd.Timestamp, market: str = "GPW") -> pd.Timestamp:
-    return next_gpw_session(d) if market == "GPW" else d + pd.offsets.BDay(1)
+    if market == "GPW":
+        return next_gpw_session(d)
+    n = pd.Timestamp(d).normalize() + pd.offsets.BDay(1)
+    while not is_session(n, market):        # święta na NYSE (np. 1.01, Dzień Martina Luthera Kinga)
+        n += pd.offsets.BDay(1)
+    return n
 
 
 def _nth_session(start: pd.Timestamp, n: int, market: str) -> pd.Timestamp:

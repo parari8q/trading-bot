@@ -280,3 +280,13 @@ def test_hourly_fill_scaled_by_dividend_adjustment(monkeypatch):
     out, filled = data.fill_gaps_from_hourly(adj.drop(gap), "MUR.WA", "GPW", now=pd.Timestamp("2026-12-19 10:00", tz="UTC"))
     assert filled == [gap]
     assert abs(out.loc[gap, "Close"] / adj.loc[gap, "Close"] - 1) < 1e-9
+
+
+def test_next_session_skips_us_holidays():
+    # raport z 31.12.2026 podawał „USA 01.01”, choć 1 stycznia NYSE jest zamknięta
+    from bot.report import _nth_session, next_session
+    assert next_session(pd.Timestamp("2026-12-31"), "US") == pd.Timestamp("2027-01-04")
+    assert next_session(pd.Timestamp("2027-01-15"), "US") == pd.Timestamp("2027-01-19")   # Dzień MLK
+    assert next_session(pd.Timestamp("2026-12-30"), "US") == pd.Timestamp("2026-12-31")
+    assert next_session(pd.Timestamp("2026-12-30"), "GPW") == pd.Timestamp("2027-01-04")
+    assert _nth_session(pd.Timestamp("2027-01-14"), 3, "US") == pd.Timestamp("2027-01-19")

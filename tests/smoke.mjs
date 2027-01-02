@@ -335,6 +335,11 @@ for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m
   // filtr strategii na wykresie Na żywo: tylko „szum”, potem wszystkie
   // z kluczem Finnhub poza sesją (sama cena CFD) – tu był błąd: po zmianie filtra znikały wszystkie zagrania
   await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("asystent") || "{}"); c.key = c.key || "test"; localStorage.setItem("asystent", JSON.stringify(c)); });
+  // na otwarciu sesji w USA zakresy ORB (5, 15, 30 min) jeszcze się nie zamknęły, więc ich linii być nie może. Publikacja idzie
+  // co 15 min, więc bez tego samotest blokował co dzień aktualizację aplikacji w godz. 14:30–15:00 UTC (28–31.12.2026).
+  // Te sprawdzenia przechodzą w każdej innej publikacji (wieczorem, w weekend i od 35. minuty sesji).
+  const t100 = JSON.parse(fs.readFileSync(path.join(ROOT, "data/cfd.json"))).markets.find(m => m.id === "US100")?.today;
+  const orbReady = !t100 || t100.complete || (t100.bars || []).length >= 7;
   await go("#/cfd/US100", "Na żywo: filtr strategii", "#cfdF");
   await page.waitForTimeout(800);
   // domyślnie na wykresie tylko najlepiej sprawdzone strategie (config/featured.yaml)
@@ -387,7 +392,7 @@ for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m
   await page.hover('#cfdF label.chip:has(input[value="orb15d"])'); await page.waitForTimeout(300);
   const orb = await page.evaluate(() => window.appChart.getOverlays().filter(o => o.name === 'orbLabel').length);
   await page.mouse.move(5, 5); await page.waitForTimeout(200);
-  ok(orb === 4, `Na żywo: brak linii zakresu ORB 15 (${orb})`);
+  ok(orb === 4 || !orbReady, `Na żywo: brak linii zakresu ORB 15 (${orb})`);
   check("Na żywo: filtr strategii");
   // poziomy strategii (28.12.2026): Szum ma obie granice, każda strategia z poziomami pokazuje je po wyróżnieniu, przy wszystkich naraz ich nie ma
   const lv = () => page.evaluate(() => { const o = window.appChart.getOverlays(); return { noise: o.filter(x => x.name === 'noiseLine').length, lab: o.filter(x => x.name === 'orbLabel').length, txt: document.getElementById('cfdLevels').textContent }; });
@@ -395,12 +400,12 @@ for (const m of ["US100", "US30", "US500"]) await go(`#/cfd/${m}`, `Na żywo ${m
   for (const [id, noise, lab] of [["noise1r", 2, 0], ["orb30s", 0, 2], ["orb5", 0, 2], ["orb15d2", 0, 4], ["gap", 0, 1], ["mom", 0, 1]]) {
     await page.hover(`#cfdF label.chip:has(input[value="${id}"])`); await page.waitForTimeout(250);
     const g = await lv();
-    ok(g.noise === noise && g.lab === lab && g.txt.length > 20, `Na żywo: poziomy ${id}: ${JSON.stringify(g)}`);
+    ok(g.noise === noise && (g.lab === lab || (!orbReady && id.startsWith("orb"))) && g.txt.length > 20, `Na żywo: poziomy ${id}: ${JSON.stringify(g)}`);
     await page.mouse.move(5, 5); await page.waitForTimeout(150);
   }
   await page.click("#cfdFeat"); await page.waitForTimeout(400);
   const def = await lv();
-  ok(def.noise === 2 && def.lab === 2 && /Szum:/.test(def.txt), `Na żywo: domyślny widok bez granic szumu (${JSON.stringify(def)})`);
+  ok(def.noise === 2 && (def.lab === 2 || !orbReady) && /Szum:/.test(def.txt), `Na żywo: domyślny widok bez granic szumu (${JSON.stringify(def)})`);
   // granice muszą mieścić się na wykresie, nawet gdy cena do nich nie doszła
   ok(await page.evaluate(() => { const c = window.appChart, h = document.getElementById('kchart').clientHeight;
     return c.getOverlays().filter(o => o.name === 'noiseLine').every(o => { const p = c.convertToPixel([o.points[o.extendData.at * 3 + 1]], { paneId: 'candle_pane' }); const y = (Array.isArray(p) ? p[0] : p).y; return y > 0 && y < h; }); }), "Na żywo: granice szumu poza wykresem");

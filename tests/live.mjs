@@ -82,7 +82,11 @@ for (const [hash, name, one] of [["#/cfd/US100", "Na żywo"], ["#/cfd/US100", "N
     await ctx.route(/data\/m1\/US100\.json/, (r) => r.fulfill({ json: { days: { [date]: Array.from({ length: 10 }, (_, i) => [openT + i * 6e4, ny, ny + 3, ny - 3, ny + 1, 5]) }, gap_etf: { typ: 1.5, p95: 5, n: 900 }, gap_fut: { typ: 2.5, p95: 8, n: 900 } } }));
   }
   await page.goto(base + hash);
-  await page.waitForFunction(() => window.appChart && window.appChart.getDataList().length >= 6, null, { timeout: 15000 }).catch(() => ok(false, `${name}: brak świec na żywo ${errs.join(" | ")}`));
+  // bez wykresu dalsze sprawdzenia nie mają sensu: zgłoś, co pokazała strona, zamiast paść na window.appChart (1–2.01.2027)
+  if (!(await page.waitForFunction(() => window.appChart && window.appChart.getDataList().length >= 6, null, { timeout: 15000 }).then(() => true, () => false))) {
+    ok(false, `${name}: brak świec na żywo (${(await page.textContent("#view").catch(() => "")).replace(/\s+/g, " ").slice(0, 200)}) ${errs.join(" | ")}`);
+    await ctx.close(); continue;
+  }
   await page.waitForTimeout(1500);
   const bars = () => page.evaluate(() => window.appChart.getDataList().map((b) => [b.timestamp, b.high, b.low, b.close]));
   const b1 = await bars(), top = Math.max(...b1.map((b) => b[1]));
