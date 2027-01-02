@@ -1,6 +1,45 @@
 {
  "reports": [
   {
+   "date": "2027-01-02",
+   "week": "2027-01-02",
+   "generated_utc": "2027-01-02T02:21:46Z",
+   "trades": 2148,
+   "min_trades": 50,
+   "summary": "Różne strategie pokazują odmienną efektywność, przy czym w części z nich widoczne jest znaczne oddawanie wypracowanych zysków. Niektóre z nich osiągają wyniki zbliżone do losowych, co świadczy o braku przewagi.",
+   "watch": "W następnym tygodniu warto obserwować skalę oddawania zysków przed wyjściem z pozycji w strategiach opartych na szumie.",
+   "items": [
+    {
+     "id": "noise1r",
+     "kind": "CFD",
+     "name": "Szum + stop",
+     "n": 210,
+     "enough": true,
+     "title": "Oddawanie zysków przed wyjściem",
+     "text": "Średnio najdalej na plus pozycja docierała szacunkowo do 1,6 R, jednak wygrane oddawały średnio 1,12 R od najlepszego momentu. Strategia ma 210 zagrań (z tego na niby 18 ze średnim wynikiem 1,03 R) przy ogólnym średnim wyniku 0,25 R."
+    },
+    {
+     "id": "orb15",
+     "kind": "CFD",
+     "name": "ORB 15",
+     "n": 198,
+     "enough": true,
+     "title": "Brak przewagi nad losowym kierunkiem",
+     "text": "Średni wynik strategii wynosi -0,0 R przy 198 zagraniach, podczas gdy losowy kierunek osiągnął średnio 0,03 R, co wskazuje na brak przewagi. W samej grze na niby wykonano 28 zagrań ze średnim wynikiem 0,42 R."
+    },
+    {
+     "id": "szum5",
+     "kind": "CFD",
+     "name": "Szum 5 min",
+     "n": 3,
+     "enough": false,
+     "title": "Wczesna obserwacja ze zbyt małą próbą",
+     "text": "Strategia zaliczyła dopiero 3 zagrania (z tego na niby 3) ze średnim wynikiem 0,53 R. Przy mniej niż 50 zagraniach jest to wyłącznie wczesna obserwacja, dlatego nie należy wyciągać z niej wniosków ani proponować zmian zasad."
+    }
+   ],
+   "dropped": 0
+  },
+  {
    "date": "2026-12-26",
    "week": "2026-12-26",
    "generated_utc": "2026-12-26T00:18:07Z",
